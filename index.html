@@ -1067,7 +1067,7 @@ function residentBillModal(m) {
   <div class="bview" id="bprev" style="--bh:calc(92dvh - 170px)"><span class="muted">Preparing bill…</span></div>
   ${bacts([!bill.carried && balance(bill) > 0 && bOn("resident", "payNow") && `<button class="btn sm pri" data-a="payNow">Pay now</button>`, bOn("resident", "print") && `<button class="btn sm" data-a="print1" data-m="${m}" data-id="${esc(h.id)}">Print</button>`, bOn("resident", "pdf") && `<button class="btn sm" data-a="pdf1" data-m="${m}" data-id="${esc(h.id)}">PDF</button>`, bOn("resident", "img") && `<button class="btn sm" data-a="img1" data-m="${m}" data-id="${esc(h.id)}">Image</button>`])}
   ${bill.carried ? `<div class="info">This balance was carried into your ${mLabel(bill.carriedTo)} bill.</div>` : ""}
-  ${pays ? `<h3>Payments</h3><table class="tbl" style="margin-bottom:14px"><tr><th>Date</th><th>Method</th><th>Amount</th></tr>${pays}</table>` : ""}`, true);
+  ${paySummary(bill)}${pays ? `<h3>Payments</h3><table class="tbl" style="margin-bottom:14px"><tr><th>Date</th><th>Method</th><th>Amount</th></tr>${pays}</table>` : ""}`, true);
   billPreview(m, bill);
 }
 function payNowModal() {
@@ -1239,11 +1239,15 @@ async function generateBills(m, dueDate) {
   });
   if (ok) { S.billMonth = m; toast(Object.keys(b).length + " bills generated"); }
 }
+function paySummary(b) {
+  const bal = balance(b), c = bal > 0 ? "var(--red)" : "var(--grn)";
+  return `<div class="grid" style="margin:4px 0 14px"><div class="stat"><span>Bill amount</span><b>${money(b.total)}</b></div><div class="stat"><span>Amount paid</span><b style="color:var(--grn)">${money(b.paid)}</b></div><div class="stat"><span>${bal < 0 ? "Advance (extra paid)" : "Net balance"}</span><b style="color:${c}">${money(Math.abs(bal))}</b></div></div>`;
+}
 function acts(list, style) { const b = list.filter(Boolean); return b.length ? `<div class="actions" style="${style}">${b.join("")}</div>` : ""; }
 function billModal(m, hid) {
   const bill = S.bills[m] && S.bills[m].b && S.bills[m].b[hid]; if (!bill) return;
   const s = status(bill), bal = balance(bill), isLatest = m === latestBillMonth();
-  const pays = (bill.payments || []).map((p, i) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.method)}</td><td>${money(p.amt)}</td><td>${esc(p.note || "")}${p.rcpt ? ` <button class="btn sm" data-a="rcptView" data-v="${esc(p.rcpt)}">📎 Screenshot</button>` : ""}</td><td>${isLatest && !bill.carried && bOn("admin", "delPay") ? `<button class="btn sm red" data-a="delPay" data-m="${m}" data-id="${esc(hid)}" data-i="${i}">×</button>` : ""}</td></tr>`).join("");
+  let runA = num(bill.total); const pays = (bill.payments || []).map((p, i) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.method)}</td><td>${money(p.amt)}</td><td>${money(runA = r2(runA - num(p.amt)))}</td><td>${esc(p.note || "")}${p.rcpt ? ` <button class="btn sm" data-a="rcptView" data-v="${esc(p.rcpt)}">📎 Screenshot</button>` : ""}</td><td>${isLatest && !bill.carried && bOn("admin", "delPay") ? `<button class="btn sm red" data-a="delPay" data-m="${m}" data-id="${esc(hid)}" data-i="${i}">×</button>` : ""}</td></tr>`).join("");
   const open = isLatest && !bill.carried;
   const btns = [open && bOn("admin", "pay") && `<button class="btn sm pri" data-a="pay" data-m="${m}" data-id="${esc(hid)}">Record payment</button>`, open && bOn("admin", "arr") && `<button class="btn sm" data-a="arr1" data-m="${m}" data-id="${esc(hid)}">Previous balance</button>`, open && bOn("admin", "fine") && `<button class="btn sm" data-a="fine" data-m="${m}" data-id="${esc(hid)}">Add fine</button>`, open && num(bill.fine) && bOn("admin", "unfine") && `<button class="btn sm red" data-a="unfine" data-m="${m}" data-id="${esc(hid)}">Remove fine</button>`,
     bOn("admin", "wa") && `<button class="btn sm grn" data-a="waOne" data-m="${m}" data-id="${esc(hid)}">WhatsApp</button>`, bOn("admin", "email") && `<button class="btn sm" data-a="email1" data-m="${m}" data-id="${esc(hid)}" title="${esc(emailOf(hid) || "No email address")}">Email${bill.emailSentAt ? " ✓" : ""}</button>`, bOn("admin", "print") && `<button class="btn sm" data-a="print1" data-m="${m}" data-id="${esc(hid)}">Print</button>`, bOn("admin", "pdf") && `<button class="btn sm" data-a="pdf1" data-m="${m}" data-id="${esc(hid)}">PDF</button>`, bOn("admin", "img") && `<button class="btn sm" data-a="img1" data-m="${m}" data-id="${esc(hid)}">Image</button>`];
@@ -1253,7 +1257,7 @@ function billModal(m, hid) {
   ${bacts(btns)}
   ${bill.carried ? `<div class="info">This balance has been carried into the ${mLabel(bill.carriedTo)} bill. Record payments there. <button class="btn sm" data-a="bill" data-m="${bill.carriedTo}" data-id="${esc(hid)}">Open ${mLabel(bill.carriedTo)} bill</button></div>` : ""}
   ${bill.phone ? "" : `<p class="muted" style="font-size:13px;margin:0 0 12px"><b>No mobile number is saved for this plot.</b></p>`}
-  ${pays ? `<h3>Payments</h3><table class="tbl" style="margin-bottom:14px"><tr><th>Date</th><th>Method</th><th>Amount</th><th>Note</th><th></th></tr>${pays}</table>` : ""}`, true);
+  ${paySummary(bill)}${pays ? `<h3>Payments</h3><table class="tbl" style="margin-bottom:14px"><tr><th>Date</th><th>Method</th><th>Amount paid</th><th>Balance after</th><th>Note</th><th></th></tr>${pays}</table>` : ""}`, true);
   billPreview(m, bill);
 }
 function waLink(m, b) {
