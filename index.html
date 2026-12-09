@@ -1303,66 +1303,82 @@ async function billCanvas(m, b) {
   const x = c.getContext("2d"); x.textBaseline = "middle";
   const TV = themeVars(themeColor()), P = TV.pri, R = W - 70, L = 70;
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-  const tx = (t, px, y, size, o = {}) => { x.save(); x.textAlign = o.align || "left"; x.font = (o.bold ? "700 " : "400 ") + size + "px " + LAT; x.fillStyle = o.color || "#16201c"; x.fillText(String(t), px, y); const w = x.measureText(String(t)).width; x.restore(); return w; };
+  const tx = (t, px, y, size, o = {}) => { x.save(); x.textAlign = o.align || "left"; x.font = (o.bold ? "700 " : "400 ") + size + "px " + LAT; x.fillStyle = o.color || "#16201c"; let str = String(t); if (o.max) { while (str.length > 1 && x.measureText(str).width > o.max) str = str.slice(0, -2) + "…"; } x.fillText(str, px, y); const w = x.measureText(str).width; x.restore(); return w; };
   const rs = n => (n < 0 ? "- " : "") + "Rs " + Math.abs(Math.round(n) || 0).toLocaleString("en-PK");
   // header
-  x.fillStyle = P; x.fillRect(0, 0, W, 210);
-  tx(s.name, L, 78, 56, { bold: true, color: "#fff" });
-  tx("Water & Maintenance Bill", L, 140, 30, { color: TV.soft });
-  if (s.address) tx(s.address, L, 182, 22, { color: TV.soft2 });
-  tx(mLabel(m).toUpperCase(), R, 78, 40, { bold: true, color: "#fff", align: "right" });
-  tx("Billing month", R, 128, 22, { color: TV.soft2, align: "right" });
+  x.fillStyle = P; x.fillRect(0, 0, W, 170);
+  tx(s.name, L, 66, 52, { bold: true, color: "#fff" });
+  tx("Water & Maintenance Bill", L, 120, 28, { color: TV.soft });
+  if (s.address) tx(s.address, L, 152, 20, { color: TV.soft2 });
+  tx(mLabel(m).toUpperCase(), R, 66, 38, { bold: true, color: "#fff", align: "right" });
+  tx("Billing month", R, 112, 21, { color: TV.soft2, align: "right" });
   // info box
-  let y = 250; x.strokeStyle = "#d5dedb"; x.lineWidth = 2; x.strokeRect(L, y, W - 2 * L, 290);
-  const kv = (label, val, left, yy) => { tx(label, left, yy, 24, { color: "#66736e" }); tx(String(val), left, yy + 34, 30, { bold: true }); };
+  let y = 200; x.strokeStyle = "#d5dedb"; x.lineWidth = 2; x.strokeRect(L, y, W - 2 * L, 260);
+  const kv = (label, val, left, yy) => { tx(label, left, yy, 22, { color: "#66736e" }); tx(String(val), left, yy + 32, 28, { bold: true, max: (W - 2 * L) / 3 - 40 }); };
   const c1 = L + 30, c2 = L + 30 + (W - 2 * L) / 3, c3 = L + 30 + 2 * (W - 2 * L) / 3;
-  kv("Plot No.", b.no, c1, y + 40); kv("Street No.", b.street || "-", c2, y + 40); kv("Area", b.marla + " marla", c3, y + 40);
-  kv("Owner", b.owner || "-", c1, y + 130); kv("Subscriber Code", b.code || "-", c2, y + 130); kv("Meter No.", b.meter || "-", c3, y + 130);
-  kv("Issue Date", fmtDate((doc.generatedAt || "").slice(0, 10)), c1, y + 220); kv("Due Date", fmtDate(doc.dueDate), c2, y + 220); kv("Bill Status", status(b).t, c3, y + 220);
+  kv("Plot No.", b.no, c1, y + 36); kv("Street No.", b.street || "-", c2, y + 36); kv("Area", b.marla + " marla", c3, y + 36);
+  kv("Owner", b.owner || "-", c1, y + 116); kv("Subscriber Code", b.code || "-", c2, y + 116); kv("Meter No.", b.meter || "-", c3, y + 116);
+  kv("Issue Date", fmtDate((doc.generatedAt || "").slice(0, 10)), c1, y + 196); kv("Due Date", fmtDate(doc.dueDate), c2, y + 196); kv("Bill Status", status(b).t, c3, y + 196);
   // table
-  y = 580;
-  x.fillStyle = P; x.fillRect(L, y, W - 2 * L, 66);
-  tx("Description", L + 25, y + 34, 28, { bold: true, color: "#fff" }); tx("Amount", R - 25, y + 34, 28, { bold: true, color: "#fff", align: "right" });
-  y += 66;
+  y = 490;
+  x.fillStyle = P; x.fillRect(L, y, W - 2 * L, 60);
+  tx("Description", L + 25, y + 30, 26, { bold: true, color: "#fff" }); tx("Amount", R - 25, y + 30, 26, { bold: true, color: "#fff", align: "right" });
+  y += 60;
   const line = () => { x.strokeStyle = "#e2e8e6"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L, y); x.lineTo(W - L, y); x.stroke(); };
   const row = (label, amt, o = {}) => {
-    const h = o.h || 68; if (o.bg) { x.fillStyle = o.bg; x.fillRect(L, y, W - 2 * L, h); }
-    const w = tx(label, L + 25, y + h / 2, o.size || 28, { bold: o.bold, color: o.color });
-    if (o.detail) tx(o.detail, L + 25 + w + 14, y + h / 2, 23, { color: "#66736e" });
-    if (amt !== null && amt !== undefined) tx(rs(amt), R - 25, y + h / 2, o.size || 28, { bold: true, color: o.color, align: "right" });
+    const h = o.h || 58; if (o.bg) { x.fillStyle = o.bg; x.fillRect(L, y, W - 2 * L, h); }
+    const w = tx(label, L + 25, y + h / 2, o.size || 26, { bold: o.bold, color: o.color });
+    if (o.detail) tx(o.detail, L + 25 + w + 14, y + h / 2, 22, { color: "#66736e" });
+    if (amt !== null && amt !== undefined) tx(rs(amt), R - 25, y + h / 2, o.size || 26, { bold: true, color: o.color, align: "right" });
     y += h; line();
   };
   row("Maintenance charges", b.marlaCharge, { detail: "(" + b.marla + " marla × Rs " + b.marlaRate + ")" });
   row("Water charges", b.water, { detail: b.noReading ? "" : "(" + b.units + " units × Rs " + b.unitRate + ")" });
-  x.fillStyle = "#f6f9f8"; x.fillRect(L, y, W - 2 * L, 60);
-  if (b.noReading) tx("No meter reading this month — the units will be billed next month.", L + 25, y + 30, 22, { color: "#8a5a00" });
-  else { let px = L + 25; [["Previous reading", b.prev], ["Current reading", b.curr], ["Units used", b.units]].forEach(([l, v]) => { const w = tx(l + ":", px, y + 30, 22, { color: "#66736e" }); const w2 = tx(v, px + w + 10, y + 30, 23, { bold: true }); px += w + w2 + 60; }); }
-  y += 60; line();
+  x.fillStyle = "#f6f9f8"; x.fillRect(L, y, W - 2 * L, 52);
+  if (b.noReading) tx("No meter reading this month — the units will be billed next month.", L + 25, y + 26, 21, { color: "#8a5a00" });
+  else { let px = L + 25; [["Previous reading", b.prev], ["Current reading", b.curr], ["Units used", b.units]].forEach(([l, v]) => { const w = tx(l + ":", px, y + 26, 21, { color: "#66736e" }); const w2 = tx(v, px + w + 10, y + 26, 22, { bold: true }); px += w + w2 + 60; }); }
+  y += 52; line();
   const arr = num(b.arrears);
   row(arr < 0 ? "Advance payment (deducted)" : "Previous balance (arrears)", arr);
   row("Late fine", num(b.fine));
-  row("Total amount payable", b.total, { bg: TV.pri2, bold: true, size: 33, h: 80, color: P });
+  const totalY = y;
+  row("Total amount payable", b.total, { bg: TV.pri2, bold: true, size: 31, h: 72, color: P });
   if (num(b.paid) > 0) { row("Amount paid", b.paid, { color: "#1b7a3d" }); row("Balance due", balance(b), { bold: true, color: balance(b) > 0 ? "#b3261e" : "#1b7a3d" }); }
   // due
-  y += 24;
-  x.fillStyle = "#fff3dc"; x.fillRect(L, y, W - 2 * L, 76);
-  const w = tx("Due date:", L + 25, y + 38, 30, { bold: true, color: "#7a4500" }); tx(fmtDate(doc.dueDate), L + 25 + w + 14, y + 38, 30, { bold: true, color: "#7a4500" });
-  tx("A late fine may apply after the due date.", R - 25, y + 38, 22, { color: "#7a4500", align: "right" });
-  y += 108;
+  y += 20;
+  x.fillStyle = "#fff3dc"; x.fillRect(L, y, W - 2 * L, 64);
+  const w = tx("Due date:", L + 25, y + 32, 28, { bold: true, color: "#7a4500" }); tx(fmtDate(doc.dueDate), L + 25 + w + 14, y + 32, 28, { bold: true, color: "#7a4500" });
+  tx("A late fine may apply after the due date.", R - 25, y + 32, 21, { color: "#7a4500", align: "right" });
+  y += 92;
   // payment section
-  tx("How to pay", L, y + 16, 32, { bold: true, color: P }); y += 64;
-  const qr = await loadImg(s.qr); const qs = 270;
+  tx("How to pay", L, y + 12, 30, { bold: true, color: P }); y += 52;
+  const qr = await loadImg(s.qr); const qs = 210;
   const lines = [];
   if (s.jazzNumber) { lines.push(["JazzCash number", s.jazzNumber]); if (s.jazzTitle) lines.push(["Account title", s.jazzTitle]); }
   if (s.bankName || s.bankAcc) { lines.push(["Bank", s.bankName || "-"]); if (s.bankTitle) lines.push(["Account title", s.bankTitle]); if (s.bankAcc) lines.push(["Account number", s.bankAcc]); if (s.iban) lines.push(["IBAN", s.iban]); }
   if (!lines.length) lines.push(["Contact", s.phone || "-"]);
-  let ly = y + 8; lines.forEach(([l, v]) => { tx(l + ":", L, ly, 24, { color: "#66736e" }); tx(String(v), L + 230, ly, 27, { bold: true }); ly += 48; });
-  if (qr) { const sc = Math.min(qs / qr.width, qs / qr.height); const dw = qr.width * sc, dh = qr.height * sc, qx = R - qs; x.drawImage(qr, qx + (qs - dw) / 2, y - 14 + (qs - dh) / 2, dw, dh); x.strokeStyle = "#d5dedb"; x.strokeRect(qx - 6, y - 20, qs + 12, qs + 12); tx("Scan to pay", qx + qs / 2, y + qs + 24, 22, { color: "#66736e", align: "center" }); }
+  let ly = y + 6; lines.slice(0, 6).forEach(([l, v]) => { tx(l + ":", L, ly, 22, { color: "#66736e" }); tx(String(v), L + 210, ly, 25, { bold: true, max: R - qs - 40 - (L + 210) }); ly += 40; });
+  if (qr) { const sc = Math.min(qs / qr.width, qs / qr.height); const dw = qr.width * sc, dh = qr.height * sc, qx = R - qs; x.drawImage(qr, qx + (qs - dw) / 2, y - 14 + (qs - dh) / 2, dw, dh); x.strokeStyle = "#d5dedb"; x.strokeRect(qx - 6, y - 20, qs + 12, qs + 12); tx("Scan to pay", qx + qs / 2, y + qs + 16, 20, { color: "#66736e", align: "center" }); }
   // paid stamp
-  if (balance(b) <= 0) { x.save(); x.translate(700, 908); x.rotate(-0.18); x.strokeStyle = "rgba(27,122,61,.7)"; x.lineWidth = 5; x.strokeRect(-105, -40, 210, 80); tx("PAID", 0, 2, 44, { bold: true, color: "rgba(27,122,61,.8)", align: "center" }); x.restore(); }
-  // footer
-  x.fillStyle = "#f1f5f4"; x.fillRect(0, H - 100, W, 100);
-  tx("After paying, please send the receipt or a screenshot on WhatsApp" + (s.phone ? ": " + s.phone : "."), W / 2, H - 50, 24, { color: "#3b4a45", align: "center" });
+  if (balance(b) <= 0) { x.save(); x.translate(700, totalY - 60); x.rotate(-0.18); x.strokeStyle = "rgba(27,122,61,.7)"; x.lineWidth = 5; x.strokeRect(-105, -40, 210, 80); tx("PAID", 0, 2, 44, { bold: true, color: "rgba(27,122,61,.8)", align: "center" }); x.restore(); }
+  // customer note
+  const OT = 1350;
+  tx("After paying, please send the receipt or a screenshot on WhatsApp" + (s.phone ? ": " + s.phone : "."), W / 2, OT - 46, 22, { color: "#3b4a45", align: "center" });
+  // ---- office copy (tear-off) ----
+  x.save(); x.setLineDash([14, 10]); x.strokeStyle = "#8a958f"; x.lineWidth = 2; x.beginPath(); x.moveTo(30, OT - 14); x.lineTo(W - 30, OT - 14); x.stroke(); x.restore();
+  x.fillStyle = "#fff"; x.fillRect(W / 2 - 80, OT - 30, 160, 32); tx("✂  cut here", W / 2, OT - 14, 18, { color: "#8a958f", align: "center" });
+  x.fillStyle = "#f6f9f8"; x.fillRect(0, OT, W, H - OT);
+  x.fillStyle = P; x.fillRect(L, OT + 20, 230, 48);
+  tx("OFFICE COPY", L + 115, OT + 44, 24, { bold: true, color: "#fff", align: "center" });
+  tx(s.name + "  ·  Water & Maintenance Bill  ·  " + mLabel(m), R, OT + 44, 22, { bold: true, color: "#3b4a45", align: "right", max: W - 2 * L - 260 });
+  const gx = L, gw = (W - 2 * L) / 4, cell = (col, yy, label, val, o = {}) => { const px = gx + col * gw + 14; tx(label, px, yy, 19, { color: "#66736e" }); if (val != null) tx(String(val), px, yy + 30, o.size || 25, { bold: true, color: o.color, max: gw - 28 }); };
+  const box = (yy, hh) => { x.strokeStyle = "#cfd8d4"; x.lineWidth = 1.5; x.strokeRect(L, yy, W - 2 * L, hh); for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(gx + i * gw, yy); x.lineTo(gx + i * gw, yy + hh); x.stroke(); } };
+  let oy = OT + 88; x.fillStyle = "#fff"; x.fillRect(L, oy, W - 2 * L, 176); box(oy, 88); box(oy + 88, 88);
+  cell(0, oy + 26, "Plot No.", b.no, { size: 30 }); cell(1, oy + 26, "Owner", b.owner || "-"); cell(2, oy + 26, "Subscriber Code", b.code || "-"); cell(3, oy + 26, "Units used", b.noReading ? "No reading" : b.units + "  (" + b.prev + " → " + b.curr + ")");
+  const fineAfter = num(s.fineDefault);
+  cell(0, oy + 114, "Due Date", fmtDate(doc.dueDate)); cell(1, oy + 114, "Total payable", rs(b.total), { color: P, size: 28 }); cell(2, oy + 114, fineAfter ? "Payable after due date" : "Previous balance", fineAfter ? rs(num(b.total) + fineAfter) : rs(arr)); cell(3, oy + 114, "Bill Status", status(b).t);
+  oy += 192; x.fillStyle = "#fff"; x.fillRect(L, oy, W - 2 * L, 104); box(oy, 104);
+  [["Amount received (Rs)"], ["Date received"], ["Receipt No. / TID"], ["Received by (sign & stamp)"]].forEach(([l], i) => { cell(i, oy + 24, l, null); x.strokeStyle = "#b8c2be"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(gx + i * gw + 14, oy + 82); x.lineTo(gx + (i + 1) * gw - 14, oy + 82); x.stroke(); });
   return c;
 }
 function canvasJpeg(c) { return new Promise(r => c.toBlob(bl => bl.arrayBuffer().then(ab => r({ bytes: new Uint8Array(ab), w: c.width, h: c.height })), "image/jpeg", 0.85)); }
