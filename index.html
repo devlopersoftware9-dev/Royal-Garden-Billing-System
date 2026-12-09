@@ -440,6 +440,8 @@ const D = {
   async updateBills(m, map) { await D.batched(Object.entries(map).map(([hid, f]) => b => b.update(doc(fs, "bills", m + "_" + hid), f))); },
   createProof: p => setDoc(doc(collection(fs, "proofs")), p),
   newProofId: () => doc(collection(fs, "proofs")).id,
+  saveReceiptImg: (id, image, meta) => setDoc(doc(fs, "private", "rcpt_" + id), Object.assign({ image }, meta)),
+  getReceiptImg: id => getDoc(doc(fs, "private", "rcpt_" + id)).then(d => d.exists() ? d.data().image : ""),
   createProofWithId: (id, p) => setDoc(doc(fs, "proofs", id), p),
   sendMsg: m => setDoc(doc(collection(fs, "messages")), m),
   updateMsg: (id, f) => updateDoc(doc(fs, "messages", id), f),
@@ -664,7 +666,7 @@ function vBills() {
   return sel + `<div class="grid"><div class="stat"><span>Total billed (${rows.length})</span><b>${money(billed)}</b></div><div class="stat"><span>Collected</span><b style="color:var(--grn)">${money(coll)}</b></div><div class="stat"><span>Outstanding</span><b style="color:var(--red)">${money(pend)}</b></div><div class="stat"><span>Due date</span><b>${fmtDate(bill.dueDate)}</b></div></div>
   ${isLatest && (changed || newSold) ? `<div class="note">${changed ? changed + " reading(s) changed after these bills were generated. " : ""}${newSold ? newSold + " newly sold plot(s) are not in this bill run. " : ""}Tap "Regenerate" — payments and fines are kept.</div>` : ""}
   ${!isLatest ? `<div class="info">This is an older bill run. Its balances have been carried into the next month's bills; record payments there.</div>` : ""}
-  <div class="actions"><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button>${isLatest ? `<button class="btn" data-a="arrAll">Previous balances</button><button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
+  <div class="actions"><button class="btn pri" data-a="rcvPay">Receive payment</button><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button>${isLatest ? `<button class="btn" data-a="arrAll">Previous balances</button><button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}"><div class="chips">${[["all", "All"], ["unpaid", "Unpaid"], ["paid", "Paid"]].map(([k, t]) => `<button class="chip ${f === k ? "on" : ""}" data-a="bf" data-v="${k}">${t}</button>`).join("")}</div></div>
   <div class="list">${list.map(b => `<div class="item" data-a="bill" data-m="${m}" data-id="${esc(b.hid)}"><div class="hno">${esc(b.no)}</div><div class="m"><b>${esc(b.owner || "—")}</b><small>Marla ${money(b.marlaCharge)} · Water ${money(b.water)} (${b.units} u)${num(b.arrears) ? " · Arrears " + money(b.arrears) : ""}${num(b.fine) ? " · Fine " + money(b.fine) : ""}${b.noReading ? " · no reading" : ""}${b.waSentAt ? " · ✓ sent on WhatsApp" : ""}</small></div><div><div class="amt">${money(b.total)}</div><div style="text-align:right">${badge(status(b))}</div></div></div>`).join("") || `<div class="empty">No bills</div>`}</div>`;
 }
@@ -683,7 +685,7 @@ function pendingList() {
 function vPending() {
   const list = pendingList(), tot = list.reduce((s, x) => s + x.bal, 0);
   return proofsBlock() + `<div class="grid"><div class="stat"><span>Plots with dues</span><b>${list.length}</b></div><div class="stat"><span>Total outstanding</span><b style="color:var(--red)">${money(tot)}</b></div></div>
-  <div class="actions"><button class="btn pri" data-a="recv">Receivables report</button></div>
+  <div class="actions"><button class="btn grn" data-a="rcvPay">Receive payment</button><button class="btn pri" data-a="recv">Receivables report</button></div>
   <div class="list">${list.map(x => `<div class="item" data-a="bill" data-m="${x.m}" data-id="${esc(x.h.id)}"><div class="hno">${esc(x.h.no)}</div><div class="m"><b>${esc(x.h.owner || "—")}</b><small>${mLabel(x.m)} · Due ${fmtDate(S.bills[x.m].dueDate)}${num(x.b.arrears) > 0 ? " · includes arrears" : ""}</small></div><div><div class="amt" style="color:var(--red)">${money(x.bal)}</div><div style="text-align:right">${badge(status(x.b))}</div></div></div>`).join("") || `<div class="empty">No pending bills 🎉</div>`}</div>`;
 }
 
@@ -1241,7 +1243,7 @@ function acts(list, style) { const b = list.filter(Boolean); return b.length ? `
 function billModal(m, hid) {
   const bill = S.bills[m] && S.bills[m].b && S.bills[m].b[hid]; if (!bill) return;
   const s = status(bill), bal = balance(bill), isLatest = m === latestBillMonth();
-  const pays = (bill.payments || []).map((p, i) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.method)}</td><td>${money(p.amt)}</td><td>${esc(p.note || "")}</td><td>${isLatest && !bill.carried && bOn("admin", "delPay") ? `<button class="btn sm red" data-a="delPay" data-m="${m}" data-id="${esc(hid)}" data-i="${i}">×</button>` : ""}</td></tr>`).join("");
+  const pays = (bill.payments || []).map((p, i) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.method)}</td><td>${money(p.amt)}</td><td>${esc(p.note || "")}${p.rcpt ? ` <button class="btn sm" data-a="rcptView" data-v="${esc(p.rcpt)}">📎 Screenshot</button>` : ""}</td><td>${isLatest && !bill.carried && bOn("admin", "delPay") ? `<button class="btn sm red" data-a="delPay" data-m="${m}" data-id="${esc(hid)}" data-i="${i}">×</button>` : ""}</td></tr>`).join("");
   const open = isLatest && !bill.carried;
   const btns = [open && bOn("admin", "pay") && `<button class="btn sm pri" data-a="pay" data-m="${m}" data-id="${esc(hid)}">Record payment</button>`, open && bOn("admin", "arr") && `<button class="btn sm" data-a="arr1" data-m="${m}" data-id="${esc(hid)}">Previous balance</button>`, open && bOn("admin", "fine") && `<button class="btn sm" data-a="fine" data-m="${m}" data-id="${esc(hid)}">Add fine</button>`, open && num(bill.fine) && bOn("admin", "unfine") && `<button class="btn sm red" data-a="unfine" data-m="${m}" data-id="${esc(hid)}">Remove fine</button>`,
     bOn("admin", "wa") && `<button class="btn sm grn" data-a="waOne" data-m="${m}" data-id="${esc(hid)}">WhatsApp</button>`, bOn("admin", "email") && `<button class="btn sm" data-a="email1" data-m="${m}" data-id="${esc(hid)}" title="${esc(emailOf(hid) || "No email address")}">Email${bill.emailSentAt ? " ✓" : ""}</button>`, bOn("admin", "print") && `<button class="btn sm" data-a="print1" data-m="${m}" data-id="${esc(hid)}">Print</button>`, bOn("admin", "pdf") && `<button class="btn sm" data-a="pdf1" data-m="${m}" data-id="${esc(hid)}">PDF</button>`, bOn("admin", "img") && `<button class="btn sm" data-a="img1" data-m="${m}" data-id="${esc(hid)}">Image</button>`];
@@ -1276,6 +1278,37 @@ function payModal(m, hid) {
   <label class="f"><span>Method</span><select name="method"><option>Cash</option><option>JazzCash</option><option>Bank</option><option>Easypaisa</option></select></label>
   <label class="f"><span>Note / transaction ID</span><input type="text" name="note"></label></div>
   <button class="btn pri block">Save payment</button></form>`);
+}
+/* ---- Receive payment (admin enters a payment the resident sent on WhatsApp etc.) ---- */
+function openBillFor(hid) { const lm = billMonths().reverse().find(mm => S.bills[mm].b && S.bills[mm].b[hid] && !S.bills[mm].b[hid].carried); return lm ? { m: lm, b: S.bills[lm].b[hid] } : null; }
+function rcvModal(hid) {
+  const opts = soldHouses().map(h => { const ob = openBillFor(h.id); return ob ? `<option value="${esc(h.id)}" ${h.id === hid ? "selected" : ""}>${esc(h.no)} — ${esc(h.owner || "")} — due ${money(balance(ob.b))}</option>` : ""; }).join("");
+  const ob = hid ? openBillFor(hid) : null;
+  openModal(`<h3>Receive payment<button class="x" data-a="close">×</button></h3>
+  <form data-f="rcvPay"><label class="f"><span>Plot</span><select name="hid" id="rcvHid" required><option value="">— Choose plot —</option>${opts}</select></label>
+  <p class="muted" id="rcvInfo" style="margin:0 0 10px">${ob ? `${mLabel(ob.m)} bill · Total ${money(ob.b.total)} · Paid ${money(ob.b.paid)} · <b>Balance due ${money(balance(ob.b))}</b>` : "Choose a plot to see its balance."}</p>
+  <div class="f2"><label class="f"><span>Amount received (Rs)</span><input type="number" name="amt" id="rcvAmt" value="${ob ? Math.max(0, Math.round(balance(ob.b))) : ""}" min="1" step="1" required></label>
+  <label class="f"><span>Date received</span><input type="date" name="date" value="${todayISO()}"></label>
+  <label class="f"><span>Method</span><select name="method"><option>JazzCash</option><option>Cash</option><option>Bank</option><option>Easypaisa</option></select></label>
+  <label class="f"><span>TID / Receipt No.</span><input type="text" name="tid" placeholder="e.g. 0123456789"></label></div>
+  <label class="f"><span>Note (optional)</span><input type="text" name="note" placeholder="e.g. Sent on WhatsApp"></label>
+  <label class="f"><span>Payment screenshot (optional)</span><input type="file" name="img" accept="image/*"></label>
+  <button class="btn pri block">Save payment</button></form>`);
+  const sel = $("#rcvHid"); if (sel) sel.onchange = () => rcvModal(sel.value);
+}
+async function saveRcv(form) {
+  const fd = new FormData(form), hid = String(fd.get("hid") || ""); const ob = openBillFor(hid); if (!ob) return toast("Choose a plot");
+  const amt = num(fd.get("amt")); if (amt <= 0) return toast("Enter an amount");
+  const btn = form.querySelector("button.pri"); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  const f = fd.get("img"); let image = ""; if (f && f.size) image = await shrinkImage(f, 900, 0.6);
+  const tid = String(fd.get("tid") || "").trim(), note = String(fd.get("note") || "").trim();
+  const rid = image ? Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : "";
+  const pay = { amt, date: fd.get("date") || todayISO(), method: fd.get("method"), note: (tid ? "TID " + tid : "") + (tid && note ? " · " : "") + note, at: new Date().toISOString(), by: "admin" };
+  if (rid) pay.rcpt = rid;
+  const payments = (ob.b.payments || []).concat([pay]); const paid = r2(payments.reduce((s, p) => s + num(p.amt), 0));
+  const ok = await write(async () => { if (rid) await D.saveReceiptImg(rid, image, { hid, month: ob.m, amt, at: pay.at }); await D.updateBill(ob.m, hid, { payments, paid }); });
+  if (ok) { toast("Payment of " + money(amt) + " saved for plot " + ob.b.no); setTimeout(() => billModal(ob.m, hid), 150); }
+  else if (btn) { btn.disabled = false; btn.textContent = "Save payment"; }
 }
 async function savePay(form) {
   const m = form.dataset.m, hid = form.dataset.id, b = S.bills[m].b[hid]; const fd = new FormData(form);
@@ -1749,6 +1782,8 @@ document.addEventListener("click", async e => {
     case "pay": payModal(m, id); break;
     case "fine": fineModal(m, id); break;
     case "recv": recvModal(); break;
+    case "rcvPay": rcvModal(id || ""); break;
+    case "rcptView": { const img = await D.getReceiptImg(t.dataset.v).catch(() => ""); if (!img) { toast("Screenshot not found"); break; } const w = window.open(); if (w) w.document.write(`<img src="${img}" style="max-width:100%">`); else toast("Allow pop-ups to view"); break; }
     case "recvSort": S.recvSort = t.dataset.v; recvModal(); break;
     case "recvPrint": recvPrint(); break;
     case "recvCsv": recvCsv(); break;
@@ -1864,6 +1899,7 @@ document.addEventListener("submit", async e => {
   else if (k === "reading") saveReading(f, (e.submitter && e.submitter.value) || "next");
   else if (k === "issue") { const iss = readIssue(f); if (!iss) return toast("Choose a problem or write a note"); const h = S.houses.find(x => x.id === f.dataset.id); if (await write(() => D.addIssue(h, S.readMonth, iss))) { closeModal(); toast("Plot " + h.no + ": meter problem noted"); } }
   else if (k === "pay") savePay(f);
+  else if (k === "rcvPay") saveRcv(f);
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arr1") { const m = f.dataset.m, id = f.dataset.id; const n = await setArrears(m, { [id]: num(fd.get("amt")) }); if (n >= 0) { toast(n ? "Previous balance saved" : "No change"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arrAll") { const m = f.dataset.m, map = {}; for (const [k2, v] of fd.entries()) if (S.bills[m].b[k2]) map[k2] = num(v); const n = await setArrears(m, map); if (n >= 0) { closeModal(); toast(n ? "Previous balance saved for " + n + " plot(s)" : "No change"); } }
