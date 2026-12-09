@@ -1370,13 +1370,13 @@ async function billCanvas(m, b) {
   x.fillStyle = "#f6f9f8"; x.fillRect(0, OT, W, H - OT);
   x.fillStyle = P; x.fillRect(L, OT + 20, 230, 48);
   tx("OFFICE COPY", L + 115, OT + 44, 24, { bold: true, color: "#fff", align: "center" });
-  tx(s.name + "  ·  Water & Maintenance Bill  ·  " + mLabel(m), R, OT + 44, 22, { bold: true, color: "#3b4a45", align: "right", max: W - 2 * L - 260 });
+  tx(s.name + "  ·  " + mLabel(m) + "  ·  Due " + fmtDate(doc.dueDate), R, OT + 44, 22, { bold: true, color: "#3b4a45", align: "right", max: W - 2 * L - 260 });
   const gx = L, gw = (W - 2 * L) / 4, cell = (col, yy, label, val, o = {}) => { const px = gx + col * gw + 14; tx(label, px, yy, 19, { color: "#66736e" }); if (val != null) tx(String(val), px, yy + 30, o.size || 25, { bold: true, color: o.color, max: gw - 28 }); };
   const box = (yy, hh) => { x.strokeStyle = "#cfd8d4"; x.lineWidth = 1.5; x.strokeRect(L, yy, W - 2 * L, hh); for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(gx + i * gw, yy); x.lineTo(gx + i * gw, yy + hh); x.stroke(); } };
   let oy = OT + 88; x.fillStyle = "#fff"; x.fillRect(L, oy, W - 2 * L, 176); box(oy, 88); box(oy + 88, 88);
   cell(0, oy + 26, "Plot No.", b.no, { size: 30 }); cell(1, oy + 26, "Owner", b.owner || "-"); cell(2, oy + 26, "Subscriber Code", b.code || "-"); cell(3, oy + 26, "Units used", b.noReading ? "No reading" : b.units + "  (" + b.prev + " → " + b.curr + ")");
   const fineAfter = num(s.fineDefault);
-  cell(0, oy + 114, "Due Date", fmtDate(doc.dueDate)); cell(1, oy + 114, "Total payable", rs(b.total), { color: P, size: 28 }); cell(2, oy + 114, fineAfter ? "Payable after due date" : "Previous balance", fineAfter ? rs(num(b.total) + fineAfter) : rs(arr)); cell(3, oy + 114, "Bill Status", status(b).t);
+  cell(0, oy + 114, "This month's bill", rs(num(b.total) - arr)); cell(1, oy + 114, arr < 0 ? "Advance (deducted)" : "Previous balance", rs(arr)); cell(2, oy + 114, "Total payable", rs(b.total), { color: P, size: 28 }); cell(3, oy + 114, fineAfter ? "Payable after due date" : "Bill Status", fineAfter ? rs(num(b.total) + fineAfter) : status(b).t);
   oy += 192; x.fillStyle = "#fff"; x.fillRect(L, oy, W - 2 * L, 104); box(oy, 104);
   [["Amount received (Rs)"], ["Date received"], ["Receipt No. / TID"], ["Received by (sign & stamp)"]].forEach(([l], i) => { cell(i, oy + 24, l, null); x.strokeStyle = "#b8c2be"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(gx + i * gw + 14, oy + 82); x.lineTo(gx + (i + 1) * gw - 14, oy + 82); x.stroke(); });
   return c;
