@@ -143,6 +143,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .sw .pill{height:22px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .sw .tint{height:14px;border-radius:5px}
 .sw .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:6px}.ibtn .dot{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;padding:0 4px;text-align:center}
+.npbox{border:2px solid #e9b949;background:#fff8e6}.npbox h2{color:#8a5a00}
 .item.rc{align-items:flex-start}.rcw{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}.rq{margin-top:5px;font-size:13.5px;white-space:normal;word-break:break-word}
 .rh{max-height:230px;overflow:auto;padding:12px 14px}.rh h2{font-size:14px;margin-bottom:8px}.tl{border-left:3px solid var(--pri2);padding:3px 0 7px 10px;font-size:14px}
 .outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.outs label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:9px 10px;font-size:14px;cursor:pointer}.outs label:has(input:checked){border-color:var(--pri);background:var(--pri2)}.outs input{accent-color:var(--pri);width:18px;height:18px;flex:none}
@@ -965,9 +966,11 @@ const ROUT = { promise: ["Promise to pay", "b-paid"], noans: ["No answer / phone
 const callsOf = hid => S.calls.filter(c => c.hid === hid).sort((a, b) => String(a.at).localeCompare(String(b.at)));
 const callNext = c => c ? (c.out === "promise" ? c.pDate : c.next || null) : null;
 function paidSince(hid, day) { let s = 0; Object.values(S.billDocs).forEach(b => { if (b.hid !== hid) return; (b.payments || []).forEach(p => { if (String(p.date || p.at || "").slice(0, 10) >= day) s += num(p.amt); }); }); return r2(s); }
+const recPhone = h => waPhone(h.phone) ? h.phone : waPhone(h.phone2) ? h.phone2 : "";
+const noPhoneDues = () => pendingList().filter(x => !recPhone(x.h));
 function recRows() {
   const t = todayISO();
-  return pendingList().map(x => {
+  return pendingList().filter(x => recPhone(x.h)).map(x => {
     const cs = callsOf(x.h.id), c = cs[cs.length - 1], nx = callNext(c); let k = "new", got = 0;
     if (c) { if (nx && nx > t) k = "snz"; else if (c.out === "promise") { got = paidSince(x.h.id, c.day); k = got >= num(c.pAmt) ? "kept" : c.pDate === t ? "due" : "broken"; } else k = "back"; }
     return Object.assign({}, x, { cs, c, nx, k, got });
@@ -984,7 +987,7 @@ function recWhy(r) {
 }
 function recItem(r) {
   const c = r.c;
-  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${r.h.phone ? esc(r.h.phone) : "No mobile number"}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">“${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} call${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
+  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${esc(recPhone(r.h))}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">“${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} call${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
 }
 function recHist(hid, title) {
   const cs = callsOf(hid).reverse();
@@ -1007,7 +1010,9 @@ function vRecovery() {
     const list = (tab === "snz" ? snz : call).filter(qf);
     body = list.map(recItem).join("") || `<div class="empty">${tab === "snz" ? "No snoozed plots." : "Nobody to call today ✓"}</div>`;
   }
-  return `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
+  const np = isSuper() ? noPhoneDues() : [];
+  const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></div>`).join("")}</div>` : "";
+  return npBox + `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
   <div class="info">Tap a plot, call the owner, then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["log", "Call log", S.calls.length]].map(([k, t, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="rtab" data-v="${k}">${t} (${n})</button>`).join("")}</div></div>
   <div class="list">${body}</div>`;
@@ -1024,11 +1029,11 @@ function recCallModal(hid) {
   const h = S.houses.find(x => x.id === hid); if (!h) return;
   const x = pendingList().find(p => p.h.id === hid), bal = x ? x.bal : 0, t = todayISO();
   const msg = `Assalam o Alaikum ${h.owner || ""}. ${st().name} office se baat ho rahi hai. Aap ke plot ${h.no} ka water aur maintenance ka ${money(bal)} baqaya hai. Aap kis tareekh tak adaigi kar dein ge?`;
-  const wp = waPhone(h.phone), tel = String(h.phone || "").split(/[,\/]/)[0].replace(/[^\d+]/g, "");
+  const ph = recPhone(h), wp = waPhone(ph), tel = String(ph || "").split(/[,\/]/)[0].replace(/[^\d+]/g, "");
   openModal(`<h3>Plot ${esc(h.no)} · ${esc(h.owner || "")}<button class="x" data-a="close">×</button></h3>
   <p style="margin:0 0 10px">Receivable <b style="color:var(--red)">${money(bal)}</b>${x ? ` <span class="muted">· ${mLabel(x.m)} bill</span>` : ""}</p>
   <div class="info" style="margin-bottom:10px">${esc(msg)}</div>
-  <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(h.phone)}</a>` : `<span class="muted">No mobile number saved for this plot.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}</div>
+  <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(ph)}</a>` : `<span class="muted">No mobile number saved for this plot.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}</div>
   ${recHist(hid, "What the client said before")}
   <form data-f="recCall" data-id="${esc(hid)}"><div style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
   <div class="outs">${Object.entries(ROUT).map(([k, o], i) => `<label><input type="radio" name="out" value="${k}" ${i ? "" : "checked"}><span>${o[0]}</span></label>`).join("")}</div>
