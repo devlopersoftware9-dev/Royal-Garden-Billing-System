@@ -236,7 +236,7 @@ const icon = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
 const DEF = { name: "Royal Garden", address: "", phone: "", marlaRate: 250, unitRate: 0, fineDefault: 0, dueDays: 10, jazzNumber: "", jazzTitle: "", bankName: "", bankTitle: "", bankAcc: "", iban: "", qr: "", readerShowPrev: true, readerShowOwner: true, btns: {} };
 /* Which buttons show on a bill, per login type (Settings → Bill buttons). Missing = shown. */
-const BTNS = [["pay", "Record payment", 1, 0], ["fine", "Add fine", 1, 0], ["unfine", "Remove fine", 1, 0], ["delPay", "Delete a payment (×)", 1, 0], ["payNow", "Pay now", 0, 1], ["print", "Print", 1, 1], ["pdf", "Download PDF", 1, 1], ["img", "Download image", 1, 1], ["wa", "Send picture on WhatsApp", 1, 0], ["email", "Send by email", 1, 0]];
+const BTNS = [["pay", "Record payment", 1, 0], ["fine", "Add fine", 1, 0], ["arr", "Previous balance", 1, 0], ["unfine", "Remove fine", 1, 0], ["delPay", "Delete a payment (×)", 1, 0], ["payNow", "Pay now", 0, 1], ["print", "Print", 1, 1], ["pdf", "Download PDF", 1, 1], ["img", "Download image", 1, 1], ["wa", "Send picture on WhatsApp", 1, 0], ["email", "Send by email", 1, 0]];
 /* Colour scheme (Colors tab). Saved in settings/main.theme, so every login sees the same colours. */
 const THEMES = [["green", "Garden green", "#0f5c4d"], ["teal", "Teal", "#0e6e78"], ["blue", "Royal blue", "#1d4f91"], ["indigo", "Indigo", "#3b3f9e"], ["purple", "Purple", "#6a3d9a"], ["maroon", "Maroon", "#8c1f33"], ["brown", "Brown", "#7a4a1e"], ["orange", "Orange", "#b54d12"], ["olive", "Olive", "#556b1f"], ["slate", "Slate grey", "#334155"], ["black", "Charcoal", "#1f2326"]];
 function mix(hex, to, t) { const a = hex.replace("#", ""), b = to.replace("#", ""); const c = i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0"); return "#" + c(0) + c(2) + c(4); }
@@ -664,7 +664,7 @@ function vBills() {
   return sel + `<div class="grid"><div class="stat"><span>Total billed (${rows.length})</span><b>${money(billed)}</b></div><div class="stat"><span>Collected</span><b style="color:var(--grn)">${money(coll)}</b></div><div class="stat"><span>Outstanding</span><b style="color:var(--red)">${money(pend)}</b></div><div class="stat"><span>Due date</span><b>${fmtDate(bill.dueDate)}</b></div></div>
   ${isLatest && (changed || newSold) ? `<div class="note">${changed ? changed + " reading(s) changed after these bills were generated. " : ""}${newSold ? newSold + " newly sold plot(s) are not in this bill run. " : ""}Tap "Regenerate" — payments and fines are kept.</div>` : ""}
   ${!isLatest ? `<div class="info">This is an older bill run. Its balances have been carried into the next month's bills; record payments there.</div>` : ""}
-  <div class="actions"><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button>${isLatest ? `<button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
+  <div class="actions"><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button>${isLatest ? `<button class="btn" data-a="arrAll">Previous balances</button><button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}"><div class="chips">${[["all", "All"], ["unpaid", "Unpaid"], ["paid", "Paid"]].map(([k, t]) => `<button class="chip ${f === k ? "on" : ""}" data-a="bf" data-v="${k}">${t}</button>`).join("")}</div></div>
   <div class="list">${list.map(b => `<div class="item" data-a="bill" data-m="${m}" data-id="${esc(b.hid)}"><div class="hno">${esc(b.no)}</div><div class="m"><b>${esc(b.owner || "—")}</b><small>Marla ${money(b.marlaCharge)} · Water ${money(b.water)} (${b.units} u)${num(b.arrears) ? " · Arrears " + money(b.arrears) : ""}${num(b.fine) ? " · Fine " + money(b.fine) : ""}${b.noReading ? " · no reading" : ""}${b.waSentAt ? " · ✓ sent on WhatsApp" : ""}</small></div><div><div class="amt">${money(b.total)}</div><div style="text-align:right">${badge(status(b))}</div></div></div>`).join("") || `<div class="empty">No bills</div>`}</div>`;
 }
@@ -1196,12 +1196,12 @@ async function generateBills(m, dueDate) {
   sold.forEach(h => {
     const e = ex && ex.b && ex.b[h.id]; const pb = prev && prev.b && prev.b[h.id];
     const hadBill = months.some(mm => mm < m && S.bills[mm].b && S.bills[mm].b[h.id]);
-    const arrears = pb ? balance(pb) : (hadBill ? 0 : num(h.prevBal));
+    const arrears = e && e.arrManual ? num(e.arrears) : (pb ? balance(pb) : (hadBill ? 0 : num(h.prevBal)));
     const prevR = prevReading(h, m), cur = readingOf(h.id, m), noReading = cur == null;
     const units = noReading ? 0 : Math.max(0, r2(cur - prevR));
     const marlaRate = e ? num(e.marlaRate) : num(s.marlaRate), unitRate = e ? num(e.unitRate) : num(s.unitRate);
     const marlaCharge = r2(num(h.marla) * marlaRate), water = r2(units * unitRate), fine = e ? num(e.fine) : 0;
-    b[h.id] = { hid: h.id, no: h.no, street: h.street || "", code: h.code || "", owner: h.owner || "", phone: h.phone || "", marla: num(h.marla), meter: h.meter || "", marlaRate, unitRate, marlaCharge, prev: prevR, curr: noReading ? null : cur, units, water, arrears, fine, total: r2(marlaCharge + water + arrears + fine), paid: e ? num(e.paid) : 0, payments: e ? (e.payments || []) : [], noReading };
+    b[h.id] = { hid: h.id, no: h.no, street: h.street || "", code: h.code || "", owner: h.owner || "", phone: h.phone || "", marla: num(h.marla), meter: h.meter || "", marlaRate, unitRate, marlaCharge, prev: prevR, curr: noReading ? null : cur, units, water, arrears, fine, total: r2(marlaCharge + water + arrears + fine), paid: e ? num(e.paid) : 0, payments: e ? (e.payments || []) : [], noReading, arrManual: !!(e && e.arrManual) };
   });
   const ok = await write(async () => {
     await D.saveBillRun(m, { month: m, generatedAt: (ex && ex.generatedAt) || new Date().toISOString(), dueDate }, b, prevM, prev ? Object.keys(b).filter(id => prev.b[id]) : []);
@@ -1214,7 +1214,7 @@ function billModal(m, hid) {
   const s = status(bill), bal = balance(bill), isLatest = m === latestBillMonth();
   const pays = (bill.payments || []).map((p, i) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.method)}</td><td>${money(p.amt)}</td><td>${esc(p.note || "")}</td><td>${isLatest && !bill.carried && bOn("admin", "delPay") ? `<button class="btn sm red" data-a="delPay" data-m="${m}" data-id="${esc(hid)}" data-i="${i}">×</button>` : ""}</td></tr>`).join("");
   const open = isLatest && !bill.carried;
-  const btns = [open && bOn("admin", "pay") && `<button class="btn sm pri" data-a="pay" data-m="${m}" data-id="${esc(hid)}">Record payment</button>`, open && bOn("admin", "fine") && `<button class="btn sm" data-a="fine" data-m="${m}" data-id="${esc(hid)}">Add fine</button>`, open && num(bill.fine) && bOn("admin", "unfine") && `<button class="btn sm red" data-a="unfine" data-m="${m}" data-id="${esc(hid)}">Remove fine</button>`,
+  const btns = [open && bOn("admin", "pay") && `<button class="btn sm pri" data-a="pay" data-m="${m}" data-id="${esc(hid)}">Record payment</button>`, open && bOn("admin", "arr") && `<button class="btn sm" data-a="arr1" data-m="${m}" data-id="${esc(hid)}">Previous balance</button>`, open && bOn("admin", "fine") && `<button class="btn sm" data-a="fine" data-m="${m}" data-id="${esc(hid)}">Add fine</button>`, open && num(bill.fine) && bOn("admin", "unfine") && `<button class="btn sm red" data-a="unfine" data-m="${m}" data-id="${esc(hid)}">Remove fine</button>`,
     bOn("admin", "wa") && `<button class="btn sm grn" data-a="waOne" data-m="${m}" data-id="${esc(hid)}">WhatsApp</button>`, bOn("admin", "email") && `<button class="btn sm" data-a="email1" data-m="${m}" data-id="${esc(hid)}" title="${esc(emailOf(hid) || "No email address")}">Email${bill.emailSentAt ? " ✓" : ""}</button>`, bOn("admin", "print") && `<button class="btn sm" data-a="print1" data-m="${m}" data-id="${esc(hid)}">Print</button>`, bOn("admin", "pdf") && `<button class="btn sm" data-a="pdf1" data-m="${m}" data-id="${esc(hid)}">PDF</button>`, bOn("admin", "img") && `<button class="btn sm" data-a="img1" data-m="${m}" data-id="${esc(hid)}">Image</button>`];
   const rows = Math.ceil(btns.filter(Boolean).length / 4);
   openModal(`<h3>Plot ${esc(bill.no)} · ${mLabel(m)} ${badge(s)}<button class="x" data-a="close">×</button></h3>
@@ -1258,6 +1258,31 @@ async function savePay(form) {
 function fineModal(m, hid) {
   const b = S.bills[m].b[hid];
   openModal(`<h3>Add fine · Plot ${esc(b.no)}<button class="x" data-a="close">×</button></h3><form data-f="fine" data-m="${m}" data-id="${esc(hid)}"><label class="f"><span>Fine amount (Rs) — current fine: ${money(b.fine)}</span><input type="number" name="amt" value="${num(st().fineDefault) || ""}" min="1" step="1" required></label><button class="btn pri block">Add fine</button></form>`);
+}
+function arrModal(m, hid) {
+  const b = S.bills[m].b[hid];
+  openModal(`<h3>Previous balance · Plot ${esc(b.no)}<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">${esc(b.owner || "")} · ${mLabel(m)} bill. The amount you enter replaces the previous balance on this bill and the total is updated. Use a minus amount for an advance payment.</p><form data-f="arr1" data-m="${m}" data-id="${esc(hid)}"><label class="f"><span>Previous balance (Rs)</span><input type="number" name="amt" value="${num(b.arrears) || ""}" step="1" placeholder="0" autofocus></label><button class="btn pri block">Save</button></form>`);
+}
+function arrAllModal(m) {
+  const rows = Object.values(S.bills[m].b).sort((a, b) => hsort({ no: a.no }, { no: b.no }));
+  openModal(`<h3>Previous balances · ${mLabel(m)}<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">Type each plot's previous balance and press <b>Save all</b>. It is added to the ${mLabel(m)} bill and the total is updated. Leave 0 or empty for no balance.</p>
+  <form data-f="arrAll" data-m="${m}"><input type="search" id="arrq" placeholder="Search plot no. or name…" style="margin-bottom:10px"><div class="list" style="max-height:55dvh;overflow:auto">${rows.map(b => `<label class="item arr-row" data-k="${esc((b.no + " " + (b.owner || "")).toLowerCase())}" style="cursor:default"><div class="hno">${esc(b.no)}</div><div class="m"><b>${esc(b.owner || "—")}</b><small>Bill now ${money(b.total)}</small></div><input type="number" name="${esc(b.hid)}" value="${num(b.arrears) || ""}" step="1" placeholder="0" style="width:120px;text-align:right"></label>`).join("")}</div><button class="btn pri block" style="margin-top:12px">Save all</button></form>`, true);
+  const q = $("#arrq"); if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); document.querySelectorAll(".arr-row").forEach(r => r.style.display = !v || r.dataset.k.includes(v) ? "" : "none"); };
+}
+async function setArrears(m, map) {
+  const u = {}, hu = {};
+  Object.entries(map).forEach(([hid, v]) => {
+    const b = S.bills[m] && S.bills[m].b[hid]; if (!b) return; v = r2(v);
+    if (v === r2(num(b.arrears))) return;
+    u[hid] = { arrears: v, arrManual: true, total: r2(num(b.total) - num(b.arrears) + v) };
+    const first = !billMonths().some(mm => mm < m && S.bills[mm].b && S.bills[mm].b[hid]); if (first) hu[hid] = v;
+  });
+  if (!Object.keys(u).length) return 0;
+  const ok = await write(async () => {
+    await D.updateBills(m, u);
+    if (Object.keys(hu).length) await D.saveHouses(S.houses.map(h => h.id in hu ? Object.assign({}, h, { prevBal: hu[h.id] }) : h));
+  });
+  return ok ? Object.keys(u).length : -1;
 }
 async function setFine(m, hid, fine) {
   const b = S.bills[m].b[hid]; fine = Math.max(0, r2(fine));
@@ -1678,6 +1703,8 @@ document.addEventListener("click", async e => {
     case "bill": billModal(m, id); break;
     case "pay": payModal(m, id); break;
     case "fine": fineModal(m, id); break;
+    case "arr1": arrModal(m, id); break;
+    case "arrAll": arrAllModal(S.billMonth); break;
     case "unfine": if (await setFine(m, id, 0)) { toast("Fine removed"); setTimeout(() => billModal(m, id), 150); } break;
     case "delPay": { if (!(await ask("Delete this payment?", "This payment record will be removed.", "Delete", true))) { billModal(m, id); break; } const b = S.bills[m].b[id]; const payments = (b.payments || []).filter((_, i) => i !== +t.dataset.i); const paid = r2(payments.reduce((s, p) => s + num(p.amt), 0)); if (await write(() => D.updateBill(m, id, { payments, paid }))) toast("Payment deleted"); setTimeout(() => billModal(m, id), 150); break; }
     case "bulkFine": { const mm = S.billMonth, bill = S.bills[mm]; const list = Object.values(bill.b).filter(b => balance(b) > 0 && !num(b.fine)); if (!list.length) { toast("No unpaid bills without a fine"); break; } openModal(`<h3>Fine all unpaid bills<button class="x" data-a="close">×</button></h3><p>A fine will be added to ${list.length} unpaid bill(s) that don't have one yet.</p><form data-f="bulkFine"><label class="f"><span>Fine (Rs)</span><input type="number" name="amt" value="${num(st().fineDefault) || ""}" min="1" required></label><button class="btn pri block">Apply</button></form>`); break; }
@@ -1789,6 +1816,8 @@ document.addEventListener("submit", async e => {
   else if (k === "issue") { const iss = readIssue(f); if (!iss) return toast("Choose a problem or write a note"); const h = S.houses.find(x => x.id === f.dataset.id); if (await write(() => D.addIssue(h, S.readMonth, iss))) { closeModal(); toast("Plot " + h.no + ": meter problem noted"); } }
   else if (k === "pay") savePay(f);
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
+  else if (k === "arr1") { const m = f.dataset.m, id = f.dataset.id; const n = await setArrears(m, { [id]: num(fd.get("amt")) }); if (n >= 0) { toast(n ? "Previous balance saved" : "No change"); setTimeout(() => billModal(m, id), 150); } }
+  else if (k === "arrAll") { const m = f.dataset.m, map = {}; for (const [k2, v] of fd.entries()) if (S.bills[m].b[k2]) map[k2] = num(v); const n = await setArrears(m, map); if (n >= 0) { closeModal(); toast(n ? "Previous balance saved for " + n + " plot(s)" : "No change"); } }
   else if (k === "bulkFine") {
     const m = S.billMonth, amt = num(fd.get("amt")); if (amt <= 0) return; const u = {};
     Object.values(S.bills[m].b).forEach(b => { if (balance(b) > 0 && !num(b.fine)) u[b.hid] = { fine: amt, total: r2(num(b.total) + amt) }; });
