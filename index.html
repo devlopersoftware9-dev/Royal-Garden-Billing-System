@@ -436,6 +436,7 @@ const D = {
     (prevIds || []).forEach(hid => ops.push(b => b.update(doc(fs, "bills", prevM + "_" + hid), { carried: true, carriedTo: m })));
     await D.batched(ops);
   },
+  setDueDate: (m, d) => updateDoc(doc(fs, "billRuns", m), { dueDate: d }),
   updateBill: (m, hid, fields) => updateDoc(doc(fs, "bills", m + "_" + hid), fields),
   async updateBills(m, map) { await D.batched(Object.entries(map).map(([hid, f]) => b => b.update(doc(fs, "bills", m + "_" + hid), f))); },
   createProof: p => setDoc(doc(collection(fs, "proofs")), p),
@@ -663,7 +664,7 @@ function vBills() {
   if (q) list = list.filter(b => (b.no + " " + (b.owner || "")).toLowerCase().includes(q));
   const changed = rows.filter(b => (b.curr ?? null) !== readingOf(b.hid, m)).length;
   const newSold = soldHouses().filter(h => !bill.b[h.id]).length;
-  return sel + `<div class="grid"><div class="stat"><span>Total billed (${rows.length})</span><b>${money(billed)}</b></div><div class="stat"><span>Collected</span><b style="color:var(--grn)">${money(coll)}</b></div><div class="stat"><span>Outstanding</span><b style="color:var(--red)">${money(pend)}</b></div><div class="stat"><span>Due date</span><b>${fmtDate(bill.dueDate)}</b></div></div>
+  return sel + `<div class="grid"><div class="stat"><span>Total billed (${rows.length})</span><b>${money(billed)}</b></div><div class="stat"><span>Collected</span><b style="color:var(--grn)">${money(coll)}</b></div><div class="stat"><span>Outstanding</span><b style="color:var(--red)">${money(pend)}</b></div><div class="stat"><span>Due date</span><b>${fmtDate(bill.dueDate)}</b>${isLatest ? `<button class="btn sm" style="margin-top:6px" data-a="dueEdit">Change due date</button>` : ""}</div></div>
   ${isLatest && (changed || newSold) ? `<div class="note">${changed ? changed + " reading(s) changed after these bills were generated. " : ""}${newSold ? newSold + " newly sold plot(s) are not in this bill run. " : ""}Tap "Regenerate" — payments and fines are kept.</div>` : ""}
   ${!isLatest ? `<div class="info">This is an older bill run. Its balances have been carried into the next month's bills; record payments there.</div>` : ""}
   <div class="actions"><button class="btn pri" data-a="rcvPay">Receive payment</button><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button>${isLatest ? `<button class="btn" data-a="arrAll">Previous balances</button><button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
@@ -696,7 +697,7 @@ function vSettings() {
   const tg = (k, label, sub) => `<label class="toggle"><input type="checkbox" name="${k}" ${s[k] !== false ? "checked" : ""}><span><b>${label}</b><small>${sub}</small></span></label>`;
   return `<form data-f="settings"><div class="cols">
   <div class="card"><h2>Society</h2><div class="f2">${fld("name", "Name")}${fld("address", "Address (printed on bills)")}${fld("phone", "Contact / WhatsApp number (printed on bills)", "tel")}</div></div>
-  <div class="card"><h2>Rates</h2><div class="f2">${fld("marlaRate", "Rate per marla (Rs)", "number", 'step="0.01" min="0"')}${fld("unitRate", "Water rate per unit (Rs)", "number", 'step="0.01" min="0"')}${fld("fineDefault", "Default late fine (Rs)", "number", 'step="1" min="0"')}${fld("dueDays", "Days until due date", "number", 'min="0"')}</div><p class="muted" style="margin:0;font-size:13px">New rates apply from the next bill run; existing bills are not changed.</p></div>
+  <div class="card"><h2>Rates</h2><div class="f2">${fld("marlaRate", "Rate per marla (Rs)", "number", 'step="0.01" min="0"')}${fld("unitRate", "Water rate per unit (Rs)", "number", 'step="0.01" min="0"')}${fld("fineDefault", "Default late fine (Rs)", "number", 'step="1" min="0"')}${fld("dueDays", "Days until due date (new bills only)", "number", 'min="0"')}</div><p class="muted" style="margin:0;font-size:13px">New rates apply from the next bill run; existing bills are not changed.</p></div>
   <div class="card"><h2>JazzCash</h2><div class="f2">${fld("jazzNumber", "JazzCash number", "tel")}${fld("jazzTitle", "Account title")}</div></div>
   <div class="card"><h2>Bank account</h2><div class="f2">${fld("bankName", "Bank name")}${fld("bankTitle", "Account title")}${fld("bankAcc", "Account number")}${fld("iban", "IBAN")}</div></div>
   <div class="card"><h2>Payment QR code</h2><div class="row" style="align-items:flex-start;gap:14px"><img class="qrprev" id="qrimg" src="${s.qr ? esc(s.qr) : "data:image/gif;base64,R0lGODlhAQABAAAAACw="}" alt=""><div style="flex:1;min-width:180px"><input type="file" id="qrfile" accept="image/*"><p class="muted" style="font-size:13px">Upload a photo or screenshot of your JazzCash / Raast QR code. It is printed on every bill.</p>${s.qr ? '<button type="button" class="btn sm red" data-a="qrdel">Remove QR</button>' : ""}</div></div></div>
@@ -1786,6 +1787,8 @@ document.addEventListener("click", async e => {
     case "pay": payModal(m, id); break;
     case "fine": fineModal(m, id); break;
     case "recv": recvModal(); break;
+    case "dueEdit": { const mm = S.billMonth, br = S.bills[mm]; openModal(`<h3>Change due date · ${mLabel(mm)}<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">The new due date is used on every ${mLabel(mm)} bill (screen, print, PDF, WhatsApp). Bills already sent keep the old date on the picture.</p><form data-f="dueEdit" data-m="${mm}"><label class="f"><span>Due date</span><input type="date" name="due" value="${esc(br.dueDate || "")}" required></label><div class="actions" style="margin:0 0 12px">${[10, 15, 20].map(n => `<button type="button" class="btn sm" data-a="dueQuick" data-v="${addDays((br.generatedAt || todayISO()).slice(0, 10), n)}">${n} days after issue</button>`).join("")}</div><button class="btn pri block">Save due date</button></form>`); break; }
+    case "dueQuick": { const i = document.querySelector('form[data-f="dueEdit"] input[name="due"]'); if (i) i.value = t.dataset.v; break; }
     case "rcvPay": rcvModal(id || ""); break;
     case "rcptView": { const img = await D.getReceiptImg(t.dataset.v).catch(() => ""); if (!img) { toast("Screenshot not found"); break; } const w = window.open(); if (w) w.document.write(`<img src="${img}" style="max-width:100%">`); else toast("Allow pop-ups to view"); break; }
     case "recvSort": S.recvSort = t.dataset.v; recvModal(); break;
@@ -1904,6 +1907,7 @@ document.addEventListener("submit", async e => {
   else if (k === "issue") { const iss = readIssue(f); if (!iss) return toast("Choose a problem or write a note"); const h = S.houses.find(x => x.id === f.dataset.id); if (await write(() => D.addIssue(h, S.readMonth, iss))) { closeModal(); toast("Plot " + h.no + ": meter problem noted"); } }
   else if (k === "pay") savePay(f);
   else if (k === "rcvPay") saveRcv(f);
+  else if (k === "dueEdit") { const m = f.dataset.m, d = String(fd.get("due") || ""); if (!d) return; if (await write(() => D.setDueDate(m, d))) { closeModal(); toast("Due date changed to " + fmtDate(d)); } }
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arr1") { const m = f.dataset.m, id = f.dataset.id; const n = await setArrears(m, { [id]: num(fd.get("amt")) }); if (n >= 0) { toast(n ? "Previous balance saved" : "No change"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arrAll") { const m = f.dataset.m, map = {}; for (const [k2, v] of fd.entries()) if (S.bills[m].b[k2]) map[k2] = num(v); const n = await setArrears(m, map); if (n >= 0) { closeModal(); toast(n ? "Previous balance saved for " + n + " plot(s)" : "No change"); } }
