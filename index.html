@@ -143,6 +143,9 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .sw .pill{height:22px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .sw .tint{height:14px;border-radius:5px}
 .sw .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:6px}.ibtn .dot{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;padding:0 4px;text-align:center}
+.item.rc{align-items:flex-start}.rcw{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}.rq{margin-top:5px;font-size:13.5px;white-space:normal;word-break:break-word}
+.rh{max-height:230px;overflow:auto;padding:12px 14px}.rh h2{font-size:14px;margin-bottom:8px}.tl{border-left:3px solid var(--pri2);padding:3px 0 7px 10px;font-size:14px}
+.outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.outs label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:9px 10px;font-size:14px;cursor:pointer}.outs label:has(input:checked){border-color:var(--pri);background:var(--pri2)}.outs input{accent-color:var(--pri);width:18px;height:18px;flex:none}
 .boot{padding:70px 24px;text-align:center;color:var(--mute)}
 .qrprev{width:130px;height:130px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -231,6 +234,7 @@ const IC = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   back: '<path d="M15 18l-6-6 6-6"/>',
+  phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
@@ -272,7 +276,7 @@ const S = {
   me: null, uid: null, owner: false,
   mode: "loading", // loading | noconfig | login | admin | reader | resident | norole
   settings: null, settingsExists: false, houses: [], housesExists: false,
-  bills: {}, billRuns: {}, billDocs: {}, readings: {}, proofs: [], users: [], msgs: [], chat: null,
+  bills: {}, billRuns: {}, billDocs: {}, readings: {}, proofs: [], users: [], msgs: [], calls: [], chat: null,
   ready: { s: false, h: false }, slow: false, writeDenied: false,
   view: "home", q: "", hfilter: "all", rfilter: "pending", billMonth: null, readMonth: curMonth(), bfilter: "all", lfilter: "all", issues: [], rview: "readings", isf: "open",
 };
@@ -333,7 +337,15 @@ function subscribeAdmin() {
   listen(collection(fs, "users"), q => { S.users = q.docs.map(d => Object.assign({ uid: d.id }, d.data())); });
   listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
   listen(query(collection(fs, "messages"), orderBy("at", "desc"), limit(800)), q => { S.msgs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); refreshChat(); });
-  listenIssues();
+  listenIssues(); listenCalls();
+}
+function listenCalls() { listen(query(collection(fs, "recoveryCalls"), orderBy("at", "desc"), limit(3000)), q => { S.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
+function subscribeRecovery() {
+  S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
+  listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
+  listen(query(collection(fs, "billRuns"), orderBy("month", "desc"), limit(24)), q => { S.billRuns = docsToMap(q); rebuildBills(); });
+  listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); });
+  listenCalls();
 }
 function listenIssues() { listen(query(collection(fs, "meterIssues"), orderBy("at", "desc"), limit(500)), q => { S.issues = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
 function subscribeReader() {
@@ -366,7 +378,7 @@ function subscribeStaff() {
 let userSeq = 0;
 async function handleUser(u) {
   const seq = ++userSeq; // a later sign-in/out wins; an older, slower one is ignored
-  unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.chat = null; S.houses = []; S.settings = null;
+  unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.calls = []; S.chat = null; S.houses = []; S.settings = null;
   if (!u) {
     S.me = null; S.uid = null; S.owner = false;
     try { const d = await getDoc(doc(fs, "meta", "setup")); S.needsBootstrap = !d.exists(); } catch (e) { S.needsBootstrap = false; }
@@ -382,6 +394,7 @@ async function handleUser(u) {
   else if (me.role === "reader") { S.mode = "reader"; subscribeReader(); }
   else if (me.role === "resident" && me.hid) { S.mode = "resident"; subscribeResident(); }
   else if (me.role === "staff") { S.mode = "staff"; subscribeStaff(); }
+  else if (me.role === "recovery") { S.mode = "recovery"; subscribeRecovery(); }
   else S.mode = "norole";
   render(true);
 }
@@ -449,6 +462,7 @@ const D = {
   addIssue: (h, m, iss) => setDoc(doc(collection(fs, "meterIssues")), { hid: h.id, no: h.no, street: h.street || "", meter: h.meter || "", owner: h.owner || "", month: m, tags: iss.tags, text: iss.text, status: "open", at: new Date().toISOString(), uid: S.uid, by: S.me.name || S.me.username || "", byRole: S.me.role }),
   setIssue: (id, f) => updateDoc(doc(fs, "meterIssues", id), f),
   delIssue: id => deleteDoc(doc(fs, "meterIssues", id)),
+  addCall: c => setDoc(doc(collection(fs, "recoveryCalls")), c),
   async markSeen(ids, field) { if (!ids.length) return; const b = writeBatch(fs); ids.slice(0, 450).forEach(id => b.update(doc(fs, "messages", id), { [field]: true })); await b.commit(); },
   async reviewProof(p, approve, note) {
     const b = writeBatch(fs);
@@ -529,6 +543,7 @@ function render(force) {
   else if (S.mode === "reader") app.innerHTML = viewReader();
   else if (S.mode === "resident") app.innerHTML = viewResident();
   else if (S.mode === "staff") app.innerHTML = viewStaff();
+  else if (S.mode === "recovery") app.innerHTML = viewRecovery();
   else app.innerHTML = viewAdmin();
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) { } } }
 }
@@ -544,16 +559,16 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
-const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report" };
+const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls" };
 function viewAdmin() {
   const s = st();
   let body;
   if (!S.settingsExists || !S.housesExists) { if (S.view !== "settings") body = viewSetup(); }
-  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport }[S.view] || vHome)();
+  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery }[S.view] || vHome)();
   const pc = S.proofs.length;
   const ic = unreadAdmin();
   const navBtn = ([k, t, i]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(i)}<span>${t}${k === "pending" && pc ? ` <span class="badge b-unpaid">${pc}</span>` : ""}${k === "inbox" && ic ? ` <span class="badge b-unpaid">${ic}</span>` : ""}${k === "issues" && openIssues().length ? ` <span class="badge b-issue">${openIssues().length}</span>` : ""}</span></button>`;
-  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${NAV.map(navBtn).join("")}${navBtn(["issues", "Meter issues", "readings"])}${navBtn(["inbox", "Inbox", "chat"])}${navBtn(["creport", "Complaints report", "report"])}${navBtn(["logins", "Logins", "users"])}${navBtn(["colors", "Colors", "palette"])}${navBtn(["settings", "Settings", "settings"])}</nav><nav class="foot"><button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
+  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${NAV.map(navBtn).join("")}${navBtn(["recovery", "Recovery calls", "phone"])}${navBtn(["issues", "Meter issues", "readings"])}${navBtn(["inbox", "Inbox", "chat"])}${navBtn(["creport", "Complaints report", "report"])}${navBtn(["logins", "Logins", "users"])}${navBtn(["colors", "Colors", "palette"])}${navBtn(["settings", "Settings", "settings"])}</nav><nav class="foot"><button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
   <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button><button class="ibtn ${S.view === "logins" ? "on" : ""}" data-a="tab" data-v="logins" aria-label="Logins">${icon("users")}</button><button class="ibtn ${S.view === "colors" ? "on" : ""}" data-a="tab" data-v="colors" aria-label="Colors">${icon("palette")}</button><button class="ibtn ${S.view === "settings" ? "on" : ""}" data-a="tab" data-v="settings" aria-label="Settings">${icon("settings")}</button></header>
   <main><div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
   <nav class="bnav">${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
@@ -686,7 +701,7 @@ function pendingList() {
 function vPending() {
   const list = pendingList(), tot = list.reduce((s, x) => s + x.bal, 0);
   return proofsBlock() + `<div class="grid"><div class="stat"><span>Plots with dues</span><b>${list.length}</b></div><div class="stat"><span>Total outstanding</span><b style="color:var(--red)">${money(tot)}</b></div></div>
-  <div class="actions"><button class="btn grn" data-a="rcvPay">Receive payment</button><button class="btn pri" data-a="recv">Receivables report</button></div>
+  <div class="actions"><button class="btn grn" data-a="rcvPay">Receive payment</button><button class="btn pri" data-a="recv">Receivables report</button><button class="btn" data-a="tab" data-v="recovery">Recovery calls</button></div>
   <div class="list">${list.map(x => `<div class="item" data-a="bill" data-m="${x.m}" data-id="${esc(x.h.id)}"><div class="hno">${esc(x.h.no)}</div><div class="m"><b>${esc(x.h.owner || "—")}</b><small>${mLabel(x.m)} · Due ${fmtDate(S.bills[x.m].dueDate)}${num(x.b.arrears) > 0 ? " · includes arrears" : ""}</small></div><div><div class="amt" style="color:var(--red)">${money(x.bal)}</div><div style="text-align:right">${badge(status(x.b))}</div></div></div>`).join("") || `<div class="empty">No pending bills 🎉</div>`}</div>`;
 }
 
@@ -780,10 +795,10 @@ function vLogins() {
   const withN = list.filter(x => x.u).length;
   if (S.lfilter === "none") list = list.filter(x => !x.u); else if (S.lfilter === "has") list = list.filter(x => x.u);
   if (q) list = list.filter(x => (x.h.no + " " + (x.h.owner || "") + " " + (x.u ? x.u.username : "")).toLowerCase().includes(q));
-  return `<div class="grid"><div class="stat"><span>Resident logins</span><b>${withN} / ${sold.length}</b><em>sold plots with a login</em></div><div class="stat"><span>Staff logins</span><b>${staff.length}</b><em>admins, readers and complaints staff</em></div></div>
+  return `<div class="grid"><div class="stat"><span>Resident logins</span><b>${withN} / ${sold.length}</b><em>sold plots with a login</em></div><div class="stat"><span>Staff logins</span><b>${staff.length}</b><em>admins, readers, complaints and recovery staff</em></div></div>
   <div class="info">Each resident logs in with their username and password and sees <b>only their own plot's bills</b>. Passwords are shown only once, when created or reset — send them straight away.</div>
   <div class="actions"><button class="btn pri" data-a="bulkLogins" ${withN < sold.length ? "" : "disabled"}>Create logins for all (${sold.length - withN})</button><button class="btn" data-a="addStaff">+ Staff login</button></div>
-  <div class="card"><h2>Staff</h2>${staff.map(u => `<div class="kv"><span><b>${esc(u.username)}</b> · ${({ admin: "Admin", reader: "Meter reader", staff: "Complaints staff" })[u.role] || esc(u.role)}${u.name ? " · " + esc(u.name) : ""}${u.uid === S.uid ? " (you)" : ""}</span><span class="row">${u.uid === S.uid ? "" : `<button class="btn sm" data-a="resetLogin" data-id="${esc(u.uid)}">Reset password</button><button class="btn sm red" data-a="removeLogin" data-id="${esc(u.uid)}">Remove</button>`}</span></div>`).join("") || `<p class="muted">No staff logins yet.</p>`}</div>
+  <div class="card"><h2>Staff</h2>${staff.map(u => `<div class="kv"><span><b>${esc(u.username)}</b> · ${({ admin: "Admin", reader: "Meter reader", staff: "Complaints staff", recovery: "Recovery person" })[u.role] || esc(u.role)}${u.name ? " · " + esc(u.name) : ""}${u.uid === S.uid ? " (you)" : ""}</span><span class="row">${u.uid === S.uid ? "" : `<button class="btn sm" data-a="resetLogin" data-id="${esc(u.uid)}">Reset password</button><button class="btn sm red" data-a="removeLogin" data-id="${esc(u.uid)}">Remove</button>`}</span></div>`).join("") || `<p class="muted">No staff logins yet.</p>`}</div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner or username…" value="${esc(S.q)}"><div class="chips">${[["all", "All"], ["none", "No login"], ["has", "Has login"]].map(([k, t]) => `<button class="chip ${S.lfilter === k ? "on" : ""}" data-a="lf" data-v="${k}">${t}</button>`).join("")}</div></div>
   <div class="list">${list.map(({ h, u }) => `<div class="item" data-a="loginItem" data-id="${esc(h.id)}"><div class="hno">${esc(h.no)}</div><div class="m"><b>${esc(h.owner || "—")}</b><small>${u ? "Username: " + esc(u.username) + (u.resetAt ? " · reset " + fmtDate(u.resetAt.slice(0, 10)) : "") : "No login yet"}${h.phone ? " · " + esc(h.phone) : ""}</small></div>${u ? '<span class="badge b-paid">Active</span>' : '<span class="badge b-no">None</span>'}</div>`).join("") || `<div class="empty">No plots</div>`}</div>`;
 }
@@ -942,6 +957,97 @@ function viewStaff() {
   const n = unreadAdmin();
   return `<header class="appbar mob"><div class="t"><b>Inbox${n ? " (" + n + ")" : ""}</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header>
   <main>${!sr("inbox") ? `<div class="card"><h2>No access</h2><p class="muted" style="margin:0">The admin has turned off Inbox access for staff logins.</p></div>` : `<div class="info">You can see ${["complaints"].concat(sr("payments") ? ["payment screenshots"] : [], sr("messages") ? ["general messages"] : []).join(", ")}.</div>` + vInbox()}</main>`;
+}
+
+/* ---- Recovery calls: the recovery person calls plots with dues and notes what the client said.
+   A promise (date + amount) snoozes the plot until that date; then it comes back as kept or broken. ---- */
+const ROUT = { promise: ["Promise to pay", "b-paid"], noans: ["No answer / phone off", "b-no", 1], later: ["Call back later", "b-no", 1], dispute: ["Disputes the bill", "b-part", 3], paid: ["Says already paid", "b-part", 2], wrong: ["Wrong number", "b-unpaid", 0] };
+const callsOf = hid => S.calls.filter(c => c.hid === hid).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+const callNext = c => c ? (c.out === "promise" ? c.pDate : c.next || null) : null;
+function paidSince(hid, day) { let s = 0; Object.values(S.billDocs).forEach(b => { if (b.hid !== hid) return; (b.payments || []).forEach(p => { if (String(p.date || p.at || "").slice(0, 10) >= day) s += num(p.amt); }); }); return r2(s); }
+function recRows() {
+  const t = todayISO();
+  return pendingList().map(x => {
+    const cs = callsOf(x.h.id), c = cs[cs.length - 1], nx = callNext(c); let k = "new", got = 0;
+    if (c) { if (nx && nx > t) k = "snz"; else if (c.out === "promise") { got = paidSince(x.h.id, c.day); k = got >= num(c.pAmt) ? "kept" : c.pDate === t ? "due" : "broken"; } else k = "back"; }
+    return Object.assign({}, x, { cs, c, nx, k, got });
+  });
+}
+function recWhy(r) {
+  const c = r.c;
+  if (r.k === "new") return `<span class="badge b-no">Not called yet</span>`;
+  if (r.k === "broken") return `<span class="badge b-unpaid">Promise broken</span> <span class="muted">promised ${money(c.pAmt)} on ${fmtDate(c.pDate)}${r.got ? ", got " + money(r.got) : ", nothing paid"}</span>`;
+  if (r.k === "due") return `<span class="badge b-part">Promise due today</span> <span class="muted">${money(c.pAmt)}${r.got ? ", got " + money(r.got) + " so far" : ""}</span>`;
+  if (r.k === "kept") return `<span class="badge b-paid">Promise kept</span> <span class="muted">balance still left</span>`;
+  if (r.k === "snz") return `<span class="badge b-sold">Back on ${fmtDate(r.nx)}</span>${c.out === "promise" ? ` <span class="muted">promised ${money(c.pAmt)}</span>` : ` <span class="badge ${ROUT[c.out][1]}">${ROUT[c.out][0]}</span>`}`;
+  const o = ROUT[c.out] || ["Called", "b-no"]; return `<span class="badge ${o[1]}">${o[0]}</span> <span class="muted">last call ${fmtDate(c.day)}</span>`;
+}
+function recItem(r) {
+  const c = r.c;
+  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${r.h.phone ? esc(r.h.phone) : "No mobile number"}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">“${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} call${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
+}
+function recHist(hid, title) {
+  const cs = callsOf(hid).reverse();
+  if (!cs.length) return `<p class="muted" style="margin:0 0 12px">No earlier calls. This is the first call.</p>`;
+  return `<div class="card rh"><h2>${title} (${cs.length})</h2>${cs.map(c => `<div class="tl"><div class="muted" style="font-size:12.5px">${fmtAt(c.at)}${c.by ? " · " + esc(c.by) : ""} · <span class="badge ${(ROUT[c.out] || [])[1] || "b-no"}">${esc((ROUT[c.out] || [c.out])[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span></div><div>${esc(c.note || "—")}</div></div>`).join("")}</div>`;
+}
+function vRecovery() {
+  const rows = recRows(), tab = S.rtab || "call";
+  const call = rows.filter(r => r.k !== "snz"), snz = rows.filter(r => r.k === "snz").sort((a, b) => a.nx.localeCompare(b.nx));
+  const pr = { broken: 0, due: 1, new: 2, back: 3, kept: 4 };
+  call.sort((a, b) => pr[a.k] - pr[b.k] || b.bal - a.bal);
+  const q = S.q.trim().toLowerCase(), qf = r => !q || (r.h.no + " " + (r.h.owner || "") + " " + (r.h.phone || "")).toLowerCase().includes(q);
+  const promised = snz.filter(r => r.c.out === "promise").reduce((s, r) => s + num(r.c.pAmt), 0);
+  let body;
+  if (tab === "log") {
+    const byId = new Map(S.houses.map(h => [h.id, h]));
+    const logs = S.calls.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).filter(c => { const h = byId.get(c.hid); return !q || ((h ? h.no + " " + (h.owner || "") : c.no) + " " + (c.note || "")).toLowerCase().includes(q); }).slice(0, 300);
+    body = logs.map(c => { const h = byId.get(c.hid) || { no: c.no, owner: c.owner }; const o = ROUT[c.out] || [c.out, "b-no"]; return `<div class="item rc" data-a="recCall" data-id="${esc(c.hid)}"><div class="hno">${esc(h.no)}</div><div class="m"><b>${esc(h.owner || "—")}</b><div class="rcw"><span class="badge ${o[1]}">${esc(o[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span>${c.out !== "promise" && c.next ? ` <span class="muted">call again ${fmtDate(c.next)}</span>` : ""}</div><div class="rq">“${esc(c.note || "")}”</div></div><div class="muted" style="text-align:right;font-size:12px;white-space:nowrap">${fmtAt(c.at)}${c.by ? "<br>" + esc(c.by) : ""}</div></div>`; }).join("") || `<div class="empty">No calls yet.</div>`;
+  } else {
+    const list = (tab === "snz" ? snz : call).filter(qf);
+    body = list.map(recItem).join("") || `<div class="empty">${tab === "snz" ? "No snoozed plots." : "Nobody to call today ✓"}</div>`;
+  }
+  return `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
+  <div class="info">Tap a plot, call the owner, then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
+  <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["log", "Call log", S.calls.length]].map(([k, t, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="rtab" data-v="${k}">${t} (${n})</button>`).join("")}</div></div>
+  <div class="list">${body}</div>`;
+}
+function viewRecovery() {
+  return `<header class="appbar mob"><div class="t"><b>Recovery calls</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header><main>${vRecovery()}</main>`;
+}
+function recSync() {
+  const f = $("#sheet form[data-f=recCall]"); if (!f) return; const o = (f.querySelector("input[name=out]:checked") || {}).value || "promise";
+  $("#rcP").style.display = o === "promise" ? "" : "none"; $("#rcR").style.display = o === "promise" || o === "wrong" ? "none" : "";
+  if (o !== "promise" && o !== "wrong") f.next.value = addDays(todayISO(), (ROUT[o] || [])[2] || 1);
+}
+function recCallModal(hid) {
+  const h = S.houses.find(x => x.id === hid); if (!h) return;
+  const x = pendingList().find(p => p.h.id === hid), bal = x ? x.bal : 0, t = todayISO();
+  const msg = `Assalam o Alaikum ${h.owner || ""}. ${st().name} office se baat ho rahi hai. Aap ke plot ${h.no} ka water aur maintenance ka ${money(bal)} baqaya hai. Aap kis tareekh tak adaigi kar dein ge?`;
+  const wp = waPhone(h.phone), tel = String(h.phone || "").split(/[,\/]/)[0].replace(/[^\d+]/g, "");
+  openModal(`<h3>Plot ${esc(h.no)} · ${esc(h.owner || "")}<button class="x" data-a="close">×</button></h3>
+  <p style="margin:0 0 10px">Receivable <b style="color:var(--red)">${money(bal)}</b>${x ? ` <span class="muted">· ${mLabel(x.m)} bill</span>` : ""}</p>
+  <div class="info" style="margin-bottom:10px">${esc(msg)}</div>
+  <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(h.phone)}</a>` : `<span class="muted">No mobile number saved for this plot.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}</div>
+  ${recHist(hid, "What the client said before")}
+  <form data-f="recCall" data-id="${esc(hid)}"><div style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
+  <div class="outs">${Object.entries(ROUT).map(([k, o], i) => `<label><input type="radio" name="out" value="${k}" ${i ? "" : "checked"}><span>${o[0]}</span></label>`).join("")}</div>
+  <div class="f2" id="rcP"><label class="f"><span>Promise date</span><input type="date" name="pDate" min="${addDays(t, 1)}" value="${addDays(t, 3)}"></label><label class="f"><span>Promised amount (Rs)</span><input type="number" name="pAmt" min="1" step="1" value="${Math.max(0, Math.round(bal))}"></label></div>
+  <div id="rcR" style="display:none"><label class="f"><span>Call again on</span><input type="date" name="next" min="${addDays(t, 1)}" value="${addDays(t, 1)}"></label></div>
+  <label class="f"><span>Remarks: what did the client say? *</span><textarea name="note" rows="3" placeholder="e.g. Kal office aa kar cash de ga" required></textarea></label>
+  <button class="btn pri block">Save call</button></form>`);
+}
+async function saveRecCall(f) {
+  const fd = new FormData(f), hid = f.dataset.id, h = S.houses.find(x => x.id === hid); if (!h) return;
+  const out = String(fd.get("out") || "promise"), note = String(fd.get("note") || "").trim(), t = todayISO();
+  if (!note) return toast("Write what the client said in Remarks");
+  const x = pendingList().find(p => p.h.id === hid);
+  const c = { hid, no: h.no, owner: h.owner || "", out, note, day: t, at: new Date().toISOString(), uid: S.uid, by: S.me.name || S.me.username || "", bal: x ? x.bal : 0 };
+  if (out === "promise") { c.pDate = String(fd.get("pDate") || ""); c.pAmt = num(fd.get("pAmt")); if (!c.pDate || c.pDate <= t) return toast("Pick a promise date after today"); if (c.pAmt <= 0) return toast("Enter the promised amount"); }
+  else if (out !== "wrong") { c.next = String(fd.get("next") || ""); if (!c.next || c.next <= t) return toast("Pick a call-again date after today"); }
+  const btn = f.querySelector("button.pri"); if (btn) btn.disabled = true;
+  if (await write(() => D.addCall(c))) { closeModal(); toast(c.pDate ? "Saved. Plot " + h.no + " is snoozed until " + fmtDate(c.pDate) : c.next ? "Saved. Plot " + h.no + " comes back on " + fmtDate(c.next) : "Saved"); }
+  else if (btn) btn.disabled = false;
 }
 
 /* ---- Complaints report (admin) ---- */
@@ -1750,6 +1856,8 @@ document.addEventListener("click", async e => {
     case "theme": { const v = t.dataset.v; if (await write(() => D.saveSettings(Object.assign({}, st(), { theme: v })))) toast("Colours changed"); break; }
     case "themeCustom": { const v = ($("#tcustom") || {}).value; if (/^#[0-9a-f]{6}$/i.test(v || "") && await write(() => D.saveSettings(Object.assign({}, st(), { theme: v.toLowerCase() })))) toast("Colours changed"); break; }
     case "chat": chatModal(id); break;
+    case "rtab": S.rtab = t.dataset.v; render(true); break;
+    case "recCall": recCallModal(id); break;
     case "myInbox": chatModal(S.me.hid, t.dataset.k); break;
     case "msgStatus": { const res = t.dataset.v === "resolved", now = new Date().toISOString(), who = S.me.name || S.me.username || "";
       const f = res ? { status: "resolved", resolvedAt: now, resolvedBy: who } : { status: "open", resolvedAt: "", resolvedBy: "", reopenedAt: now };
@@ -1761,7 +1869,7 @@ document.addEventListener("click", async e => {
     case "lf": S.lfilter = t.dataset.v; render(true); break;
     case "loginItem": loginItemModal(id); break;
     case "bulkLogins": bulkLogins(); break;
-    case "addStaff": openModal(`<h3>Add staff login<button class="x" data-a="close">×</button></h3><form data-f="staffLogin"><div class="f2"><label class="f"><span>Role</span><select name="role"><option value="reader">Meter reader</option><option value="staff">Complaints staff (Inbox only)</option><option value="admin">Admin (full access)</option></select></label><label class="f"><span>Name</span><input type="text" name="name"></label><label class="f"><span>Username</span><input type="text" name="u" autocapitalize="none" placeholder="e.g. reader1" required></label><label class="f"><span>Password</span><input type="text" name="p" value="${genPassword()}" required></label></div><button class="btn pri block">Create login</button></form>`); break;
+    case "addStaff": openModal(`<h3>Add staff login<button class="x" data-a="close">×</button></h3><form data-f="staffLogin"><div class="f2"><label class="f"><span>Role</span><select name="role"><option value="reader">Meter reader</option><option value="staff">Complaints staff (Inbox only)</option><option value="recovery">Recovery person (recovery calls only)</option><option value="admin">Admin (full access)</option></select></label><label class="f"><span>Name</span><input type="text" name="name"></label><label class="f"><span>Username</span><input type="text" name="u" autocapitalize="none" placeholder="e.g. reader1" required></label><label class="f"><span>Password</span><input type="text" name="p" value="${genPassword()}" required></label></div><button class="btn pri block">Create login</button></form>`); break;
     case "resetLogin": { const u = S.users.find(x => x.uid === id); if (!u) break; if (!(await ask("Reset password?", "A new password will be created for <b>" + esc(u.username) + "</b>. The old password will stop working.", "Reset"))) break; try { const c = await D.resetLogin(u, genPassword()); credModal([Object.assign(c, { h: u.hid ? S.houses.find(h => h.id === u.hid) : null })]); } catch (e) { toast(e.message || "Could not reset"); } break; }
     case "removeLogin": { const u = S.users.find(x => x.uid === id); if (!u) break; if (await ask("Remove login?", "<b>" + esc(u.username) + "</b> will no longer be able to log in.", "Remove", true)) { if (await write(() => D.removeLogin(u))) { closeModal(); toast("Login removed"); } } break; }
     case "copyCred": { const c = S.lastCreds[+t.dataset.i]; try { await navigator.clipboard.writeText(credText(c, c.h)); toast("Copied"); } catch (e) { toast("Copy failed"); } break; }
@@ -1834,6 +1942,7 @@ document.addEventListener("change", async e => {
   if (t.id === "rm") { if (t.value) { S.readMonth = t.value; render(true); } }
   else if (t.id === "bm") { S.billMonth = t.value; S.q = ""; render(true); }
   else if (t.id === "crFrom" || t.id === "crTo") { const [f, to] = crRange(); S.crFrom = f; S.crTo = to; S[t.id] = t.value; S.crp = "custom"; render(true); }
+  else if (t.name === "out" && t.closest("form[data-f=recCall]")) recSync();
   else if (t.id === "newchat") { if (t.value) chatModal(t.value); t.value = ""; }
   else if (t.name === "kind" && t.closest("form[data-f=msg]")) { const pf = $("#payf"); if (pf) pf.style.display = t.value === "payment" ? "" : "none"; }
   else if (t.id === "qrfile" && t.files[0]) {
@@ -1909,6 +2018,7 @@ document.addEventListener("submit", async e => {
   else if (k === "issue") { const iss = readIssue(f); if (!iss) return toast("Choose a problem or write a note"); const h = S.houses.find(x => x.id === f.dataset.id); if (await write(() => D.addIssue(h, S.readMonth, iss))) { closeModal(); toast("Plot " + h.no + ": meter problem noted"); } }
   else if (k === "pay") savePay(f);
   else if (k === "rcvPay") saveRcv(f);
+  else if (k === "recCall") saveRecCall(f);
   else if (k === "dueEdit") { const m = f.dataset.m, d = String(fd.get("due") || ""); if (!d) return; if (await write(() => D.setDueDate(m, d))) { closeModal(); toast("Due date changed to " + fmtDate(d)); } }
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arr1") { const m = f.dataset.m, id = f.dataset.id; const n = await setArrears(m, { [id]: num(fd.get("amt")) }); if (n >= 0) { toast(n ? "Previous balance saved" : "No change"); setTimeout(() => billModal(m, id), 150); } }

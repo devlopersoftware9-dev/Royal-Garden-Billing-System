@@ -13,6 +13,7 @@ service cloud.firestore {
     function isResident() { return hasRole() && me().role == 'resident'; }
     function myHid() { return me().hid; }
     function isStaff() { return hasRole() && me().role == 'staff'; }
+    function isRecovery() { return hasRole() && me().role == 'recovery'; }
     // Complaints staff rights, set by the admin in Settings (settings/main.staffRights)
     function sr(k, d) { return get(/databases/$(database)/documents/settings/main).data.get('staffRights', {}).get(k, d); }
     function staffTopicOk(t) {
@@ -58,7 +59,7 @@ service cloud.firestore {
 
     // Plots: residents can only read their own plot
     match /houses/{hid} {
-      allow read: if isAdmin() || isReader() || (isStaff() && sr('inbox', true)) || (isResident() && myHid() == hid);
+      allow read: if isAdmin() || isReader() || isRecovery() || (isStaff() && sr('inbox', true)) || (isResident() && myHid() == hid);
       allow write: if isAdmin();
     }
 
@@ -99,7 +100,7 @@ service cloud.firestore {
 
     // One document per plot per month. Residents can only read their own.
     match /bills/{id} {
-      allow read: if isAdmin() || (isResident() && resource.data.hid == myHid());
+      allow read: if isAdmin() || isRecovery() || (isResident() && resource.data.hid == myHid());
       allow write: if isAdmin();
     }
 
@@ -110,6 +111,18 @@ service cloud.firestore {
         && request.resource.data.hid == myHid()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Recovery calls: one document per call (what the client said, promise date/amount, next call date).
+    // The recovery person can only add their own calls; only the admin can change or delete them.
+    match /recoveryCalls/{id} {
+      allow read: if isAdmin() || isRecovery();
+      allow create: if isAdmin()
+        || (isRecovery()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.note is string && request.resource.data.note.size() > 0
+          && request.resource.data.hid is string);
       allow update, delete: if isAdmin();
     }
 
