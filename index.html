@@ -1019,8 +1019,37 @@ function vRecovery() {
   const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><span class="row"><button class="btn sm" data-a="recCall" data-id="${esc(x.h.id)}">Add home visit</button><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></span></div>`).join("")}</div>` : "";
   return npBox + `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
   <div class="info">Tap a plot, call the owner (or note a home visit), then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
+  <div class="actions"><button class="btn" data-a="visitSheet">🏠 Print home visit sheet</button></div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["log", "Call log", S.calls.length], ["cmp", "Calls vs visits", null]].map(([k, t, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="rtab" data-v="${k}">${t}${n == null ? "" : " (" + n + ")"}</button>`).join("")}</div></div>
   ${tab === "cmp" ? body : `<div class="list">${body}</div>`}`;
+}
+/* Daily home-visit sheet: printed for the person who goes door to door. Paid plots drop off by themselves. */
+function visitSheetModal() {
+  const all = pendingList().length, snzN = pendingList().filter(x => { const cs = callsOf(x.h.id), nx = callNext(cs[cs.length - 1]); return nx && nx > todayISO(); }).length;
+  openModal(`<h3>Print home visit sheet<button class="x" data-a="close">×</button></h3>
+  <p class="muted" style="margin:0 0 10px">A list for the person who visits homes. Plots that have paid are not on it.</p>
+  <form data-f="visitSheet"><label class="toggle"><input type="radio" name="w" value="due" checked><span><b>Due for a visit today (${all - snzN})</b><small>Leaves out plots snoozed by a promise or a follow-up date.</small></span></label>
+  <label class="toggle"><input type="radio" name="w" value="all"><span><b>All plots with dues (${all})</b></span></label>
+  <div class="f2" style="margin-top:12px"><label class="f"><span>Visitor's name (printed on top)</span><input type="text" name="vby" value="${esc(S.lastVby || "")}"></label><label class="f"><span>Streets (optional, e.g. 1, 2, 5)</span><input type="text" name="streets" placeholder="All streets"></label></div>
+  <button class="btn pri block">Print sheet</button></form>`);
+}
+function visitSheetPrint(fd) {
+  const w0 = fd.get("w"), vby = String(fd.get("vby") || "").trim(), t = todayISO(); S.lastVby = vby;
+  const streets = new Set(String(fd.get("streets") || "").split(/[,\s]+/).filter(Boolean));
+  let rows = pendingList().map(x => { const cs = callsOf(x.h.id), c = cs[cs.length - 1]; return Object.assign({}, x, { nx: callNext(c), lc: cs.filter(y => !isVisit(y)).pop(), lv: cs.filter(isVisit).pop() }); });
+  if (w0 === "due") rows = rows.filter(r => !(r.nx && r.nx > t));
+  if (streets.size) rows = rows.filter(r => streets.has(String(r.h.street || String(r.h.no).split(".")[0])));
+  rows.sort((a, b) => hsort(a.h, b.h));
+  if (!rows.length) return toast("No plots to visit for this choice");
+  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const rem = c => c ? `${esc(c.note || "")}<br><span class="s">${fmtDate(c.day)}${c.out === "promise" ? " · promised " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span>` : "";
+  const tot = rows.reduce((s, r) => s + r.bal, 0);
+  w.document.write(`<!DOCTYPE html><html><head><title>Home visit sheet ${fmtDate(t)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial;margin:0}h2{margin:0 0 2px;font-size:16px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}table{border-collapse:collapse;width:100%;font-size:11px}td,th{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}td{height:40px}th{background:#eee;font-size:10.5px}tr{page-break-inside:avoid}thead{display:table-header-group}.r{text-align:right;white-space:nowrap}.s{color:#555;font-size:9.5px}</style></head><body>
+  <div class="top"><div><h2>${esc(st().name)} — Home visit sheet</h2>Date: <b>${fmtDate(t)}</b> &nbsp; Visitor: <b>${esc(vby) || "________________"}</b> &nbsp; ${rows.length} plots · Total due ${money(tot)}</div><div class="s">Write what the owner said, any promise date and cash received. Bring this sheet back to the office.</div></div>
+  <table><thead><tr><th>#</th><th>Plot</th><th>Owner / Mobile</th><th class="r">Due</th><th style="width:15%">Last call remarks</th><th style="width:15%">Last visit remarks</th><th style="width:20%">Owner said today</th><th style="width:8%">Promise date</th><th style="width:8%">Cash received</th><th style="width:7%">Receipt no.</th></tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.h.no)}</b></td><td>${esc(r.h.owner || "")}<br><span class="s">${esc(r.h.phone || r.h.phone2 || "no number")}</span></td><td class="r"><b>${money(r.bal)}</b></td><td>${rem(r.lc)}</td><td>${rem(r.lv)}</td><td class="w"></td><td></td><td></td><td></td></tr>`).join("")}
+  </tbody></table><p style="margin-top:10px">Visitor's signature: ____________________ &nbsp;&nbsp; Checked by (office): ____________________</p><script>print()<\/script></body></html>`);
+  w.document.close();
 }
 function cmpRows() {
   const t = todayISO();
@@ -1895,6 +1924,7 @@ document.addEventListener("click", async e => {
     case "chat": chatModal(id); break;
     case "rtab": S.rtab = t.dataset.v; render(true); break;
     case "cmpCsv": cmpCsv(); break;
+    case "visitSheet": visitSheetModal(); break;
     case "recCall": recCallModal(id); break;
     case "myInbox": chatModal(S.me.hid, t.dataset.k); break;
     case "msgStatus": { const res = t.dataset.v === "resolved", now = new Date().toISOString(), who = S.me.name || S.me.username || "";
@@ -2057,6 +2087,7 @@ document.addEventListener("submit", async e => {
   else if (k === "pay") savePay(f);
   else if (k === "rcvPay") saveRcv(f);
   else if (k === "recCall") saveRecCall(f);
+  else if (k === "visitSheet") { visitSheetPrint(fd); closeModal(); }
   else if (k === "dueEdit") { const m = f.dataset.m, d = String(fd.get("due") || ""); if (!d) return; if (await write(() => D.setDueDate(m, d))) { closeModal(); toast("Due date changed to " + fmtDate(d)); } }
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arr1") { const m = f.dataset.m, id = f.dataset.id; const n = await setArrears(m, { [id]: num(fd.get("amt")) }); if (n >= 0) { toast(n ? "Previous balance saved" : "No change"); setTimeout(() => billModal(m, id), 150); } }
