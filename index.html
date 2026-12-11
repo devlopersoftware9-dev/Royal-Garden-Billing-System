@@ -144,6 +144,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .sw .tint{height:14px;border-radius:5px}
 .sw .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:6px}.ibtn .dot{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;padding:0 4px;text-align:center}
 .npbox{border:2px solid #e9b949;background:#fff8e6}.npbox h2{color:#8a5a00}
+.b-call{background:#e8f0fe;color:#1a56b0}.b-visit{background:#f3e8fd;color:#7b3fb0}.tl.v{border-left-color:#e4cff7}.tbl.cmp td{vertical-align:top;font-size:13.5px;min-width:90px}.tbl.cmp td:nth-child(4),.tbl.cmp td:nth-child(5){min-width:220px}.tbl.cmp tr[data-a]{cursor:pointer}.tbl.cmp tr[data-a]:hover{background:#fafcfb}.tbl.cmp th{padding:10px 8px;background:#f1f5f4}.tbl.cmp td{padding:10px 8px}
 .item.rc{align-items:flex-start}.rcw{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}.rq{margin-top:5px;font-size:13.5px;white-space:normal;word-break:break-word}
 .rh{max-height:230px;overflow:auto;padding:12px 14px}.rh h2{font-size:14px;margin-bottom:8px}.tl{border-left:3px solid var(--pri2);padding:3px 0 7px 10px;font-size:14px}
 .outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.outs label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:9px 10px;font-size:14px;cursor:pointer}.outs label:has(input:checked){border-color:var(--pri);background:var(--pri2)}.outs input{accent-color:var(--pri);width:18px;height:18px;flex:none}
@@ -962,8 +963,10 @@ function viewStaff() {
 
 /* ---- Recovery calls: the recovery person calls plots with dues and notes what the client said.
    A promise (date + amount) snoozes the plot until that date; then it comes back as kept or broken. ---- */
-const ROUT = { promise: ["Promise to pay", "b-paid"], noans: ["No answer / phone off", "b-no", 1], later: ["Call back later", "b-no", 1], dispute: ["Disputes the bill", "b-part", 3], paid: ["Says already paid", "b-part", 2], wrong: ["Wrong number", "b-unpaid", 0] };
-const callsOf = hid => S.calls.filter(c => c.hid === hid).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+const ROUT = { promise: ["Promise to pay", "b-paid"], noans: ["No answer / phone off", "b-no", 1], later: ["Call back later", "b-no", 1], dispute: ["Disputes the bill", "b-part", 3], paid: ["Says already paid", "b-part", 2], wrong: ["Wrong number", "b-unpaid", 0], nothome: ["Nobody at home", "b-no", 1] };
+const isVisit = c => c && c.mode === "visit";
+const modeTag = c => isVisit(c) ? `<span class="badge b-visit">🏠 Visit</span>` : `<span class="badge b-call">📞 Call</span>`;
+const callsOf = hid => S.calls.filter(c => c.hid === hid).sort((a, b) => String(a.day || a.at).localeCompare(String(b.day || b.at)) || String(a.at).localeCompare(String(b.at)));
 const callNext = c => c ? (c.out === "promise" ? c.pDate : c.next || null) : null;
 function paidSince(hid, day) { let s = 0; Object.values(S.billDocs).forEach(b => { if (b.hid !== hid) return; (b.payments || []).forEach(p => { if (String(p.date || p.at || "").slice(0, 10) >= day) s += num(p.amt); }); }); return r2(s); }
 const recPhone = h => waPhone(h.phone) ? h.phone : waPhone(h.phone2) ? h.phone2 : "";
@@ -987,12 +990,12 @@ function recWhy(r) {
 }
 function recItem(r) {
   const c = r.c;
-  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${esc(recPhone(r.h))}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">“${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} call${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
+  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${esc(recPhone(r.h))}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">${modeTag(c)} “${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} note${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
 }
 function recHist(hid, title) {
   const cs = callsOf(hid).reverse();
-  if (!cs.length) return `<p class="muted" style="margin:0 0 12px">No earlier calls. This is the first call.</p>`;
-  return `<div class="card rh"><h2>${title} (${cs.length})</h2>${cs.map(c => `<div class="tl"><div class="muted" style="font-size:12.5px">${fmtAt(c.at)}${c.by ? " · " + esc(c.by) : ""} · <span class="badge ${(ROUT[c.out] || [])[1] || "b-no"}">${esc((ROUT[c.out] || [c.out])[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span></div><div>${esc(c.note || "—")}</div></div>`).join("")}</div>`;
+  if (!cs.length) return `<p class="muted" style="margin:0 0 12px">No earlier calls or visits yet.</p>`;
+  return `<div class="card rh"><h2>${title} (${cs.length})</h2>${cs.map(c => `<div class="tl${isVisit(c) ? " v" : ""}"><div class="muted" style="font-size:12.5px">${modeTag(c)} ${isVisit(c) ? fmtDate(c.day) : fmtAt(c.at)}${c.by ? " · " + esc(c.by) : ""} · <span class="badge ${(ROUT[c.out] || [])[1] || "b-no"}">${esc((ROUT[c.out] || [c.out])[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span></div><div>${esc(c.note || "—")}</div></div>`).join("")}</div>`;
 }
 function vRecovery() {
   const rows = recRows(), tab = S.rtab || "call";
@@ -1005,17 +1008,39 @@ function vRecovery() {
   if (tab === "log") {
     const byId = new Map(S.houses.map(h => [h.id, h]));
     const logs = S.calls.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).filter(c => { const h = byId.get(c.hid); return !q || ((h ? h.no + " " + (h.owner || "") : c.no) + " " + (c.note || "")).toLowerCase().includes(q); }).slice(0, 300);
-    body = logs.map(c => { const h = byId.get(c.hid) || { no: c.no, owner: c.owner }; const o = ROUT[c.out] || [c.out, "b-no"]; return `<div class="item rc" data-a="recCall" data-id="${esc(c.hid)}"><div class="hno">${esc(h.no)}</div><div class="m"><b>${esc(h.owner || "—")}</b><div class="rcw"><span class="badge ${o[1]}">${esc(o[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span>${c.out !== "promise" && c.next ? ` <span class="muted">call again ${fmtDate(c.next)}</span>` : ""}</div><div class="rq">“${esc(c.note || "")}”</div></div><div class="muted" style="text-align:right;font-size:12px;white-space:nowrap">${fmtAt(c.at)}${c.by ? "<br>" + esc(c.by) : ""}</div></div>`; }).join("") || `<div class="empty">No calls yet.</div>`;
+    body = logs.map(c => { const h = byId.get(c.hid) || { no: c.no, owner: c.owner }; const o = ROUT[c.out] || [c.out, "b-no"]; return `<div class="item rc" data-a="recCall" data-id="${esc(c.hid)}"><div class="hno">${esc(h.no)}</div><div class="m"><b>${esc(h.owner || "—")}</b><div class="rcw">${modeTag(c)} <span class="badge ${o[1]}">${esc(o[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span>${c.out !== "promise" && c.next ? ` <span class="muted">call again ${fmtDate(c.next)}</span>` : ""}</div><div class="rq">“${esc(c.note || "")}”</div></div><div class="muted" style="text-align:right;font-size:12px;white-space:nowrap">${isVisit(c) ? fmtDate(c.day) : fmtAt(c.at)}${c.by ? "<br>" + esc(c.by) : ""}</div></div>`; }).join("") || `<div class="empty">No calls yet.</div>`;
+  } else if (tab === "cmp") {
+    body = recCmp(q);
   } else {
     const list = (tab === "snz" ? snz : call).filter(qf);
     body = list.map(recItem).join("") || `<div class="empty">${tab === "snz" ? "No snoozed plots." : "Nobody to call today ✓"}</div>`;
   }
   const np = isSuper() ? noPhoneDues() : [];
-  const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></div>`).join("")}</div>` : "";
+  const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><span class="row"><button class="btn sm" data-a="recCall" data-id="${esc(x.h.id)}">Add home visit</button><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></span></div>`).join("")}</div>` : "";
   return npBox + `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
-  <div class="info">Tap a plot, call the owner, then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
-  <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["log", "Call log", S.calls.length]].map(([k, t, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="rtab" data-v="${k}">${t} (${n})</button>`).join("")}</div></div>
-  <div class="list">${body}</div>`;
+  <div class="info">Tap a plot, call the owner (or note a home visit), then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
+  <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["log", "Call log", S.calls.length], ["cmp", "Calls vs visits", null]].map(([k, t, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="rtab" data-v="${k}">${t}${n == null ? "" : " (" + n + ")"}</button>`).join("")}</div></div>
+  ${tab === "cmp" ? body : `<div class="list">${body}</div>`}`;
+}
+function cmpRows() {
+  const t = todayISO();
+  return pendingList().filter(x => isSuper() || recPhone(x.h)).sort((a, b) => hsort(a.h, b.h)).map(x => { const cs = callsOf(x.h.id); return Object.assign({}, x, { calls: cs.filter(c => !isVisit(c)), visits: cs.filter(isVisit) }); });
+}
+function cmpCell(list) {
+  const c = list[list.length - 1]; if (!c) return `<span class="muted">—</span>`;
+  const o = ROUT[c.out] || [c.out, "b-no"];
+  return `<span class="badge ${o[1]}">${esc(o[0])}${c.out === "promise" ? " " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span><div style="margin:4px 0 2px">“${esc(c.note || "")}”</div><div class="muted" style="font-size:12px">${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}${list.length > 1 ? " · " + list.length + " in total" : ""}</div>`;
+}
+function recCmp(q) {
+  const rows = cmpRows().filter(r => !q || (r.h.no + " " + (r.h.owner || "")).toLowerCase().includes(q));
+  return `<div class="info">Last phone-call remarks and last home-visit remarks side by side for every plot with dues. Tap a plot to see its full history or add a visit.${isSuper() ? ` <button class="btn sm" data-a="cmpCsv" style="margin-left:6px">Download Excel (CSV)</button>` : ""}</div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl cmp"><thead><tr><th>Plot</th><th>Owner</th><th style="text-align:right">Receivable</th><th>📞 Phone call remarks</th><th>🏠 Home visit remarks</th></tr></thead><tbody>${rows.map(r => `<tr data-a="recCall" data-id="${esc(r.h.id)}"><td><b>${esc(r.h.no)}</b></td><td>${esc(r.h.owner || "—")}${recPhone(r.h) ? "" : `<div><span class="badge b-unpaid">No number</span></div>`}</td><td style="text-align:right;color:var(--red);white-space:nowrap"><b>${money(r.bal)}</b></td><td>${cmpCell(r.calls)}</td><td>${cmpCell(r.visits)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">No plots with dues.</td></tr>`}</tbody></table></div>`;
+}
+function cmpCsv() {
+  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"', last = l => l[l.length - 1] || {};
+  const lines = [["Plot", "Owner", "Mobile", "Receivable", "Last call date", "Call by", "Call result", "Call remarks", "Calls", "Last visit date", "Visited by", "Visit result", "Visit remarks", "Visits"].map(q).join(",")];
+  cmpRows().forEach(r => { const c = last(r.calls), v = last(r.visits); lines.push([r.h.no, r.h.owner, recPhone(r.h), Math.round(r.bal), fmtDate(c.day), c.by, c.out ? (ROUT[c.out] || [c.out])[0] : "", c.note, r.calls.length, fmtDate(v.day), v.by, v.out ? (ROUT[v.out] || [v.out])[0] : "", v.note, r.visits.length].map(q).join(",")); });
+  saveFile("Calls-vs-visits-" + todayISO() + ".csv", new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" }));
 }
 function viewRecovery() {
   return `<header class="appbar mob"><div class="t"><b>Recovery calls</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header><main>${vRecovery()}</main>`;
@@ -1024,6 +1049,9 @@ function recSync() {
   const f = $("#sheet form[data-f=recCall]"); if (!f) return; const o = (f.querySelector("input[name=out]:checked") || {}).value || "promise";
   $("#rcP").style.display = o === "promise" ? "" : "none"; $("#rcR").style.display = o === "promise" || o === "wrong" ? "none" : "";
   if (o !== "promise" && o !== "wrong") f.next.value = addDays(todayISO(), (ROUT[o] || [])[2] || 1);
+  const v = (f.querySelector("input[name=mode]:checked") || {}).value === "visit";
+  $("#rcV").style.display = v ? "" : "none"; $("#rcQ").textContent = v ? "What happened on the visit?" : "What happened on the call?";
+  $("#rcNx").textContent = v ? "Follow up on" : "Call again on"; f.vby.required = v;
 }
 function recCallModal(hid) {
   const h = S.houses.find(x => x.id === hid); if (!h) return;
@@ -1035,12 +1063,15 @@ function recCallModal(hid) {
   <div class="info" style="margin-bottom:10px">${esc(msg)}</div>
   <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(ph)}</a>` : `<span class="muted">No mobile number saved for this plot.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}</div>
   ${recHist(hid, "What the client said before")}
-  <form data-f="recCall" data-id="${esc(hid)}"><div style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
+  <form data-f="recCall" data-id="${esc(hid)}"><div class="outs mode"><label><input type="radio" name="mode" value="call" ${tel ? "checked" : ""}><span>📞 Phone call</span></label><label><input type="radio" name="mode" value="visit" ${tel ? "" : "checked"}><span>🏠 Home visit</span></label></div>
+  <div class="f2" id="rcV" style="display:none"><label class="f"><span>Visited by *</span><input type="text" name="vby" placeholder="Name of the person who went"></label><label class="f"><span>Visit date</span><input type="date" name="vday" max="${t}" value="${t}"></label></div>
+  <div id="rcQ" style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
   <div class="outs">${Object.entries(ROUT).map(([k, o], i) => `<label><input type="radio" name="out" value="${k}" ${i ? "" : "checked"}><span>${o[0]}</span></label>`).join("")}</div>
   <div class="f2" id="rcP"><label class="f"><span>Promise date</span><input type="date" name="pDate" min="${addDays(t, 1)}" value="${addDays(t, 3)}"></label><label class="f"><span>Promised amount (Rs)</span><input type="number" name="pAmt" min="1" step="1" value="${Math.max(0, Math.round(bal))}"></label></div>
-  <div id="rcR" style="display:none"><label class="f"><span>Call again on</span><input type="date" name="next" min="${addDays(t, 1)}" value="${addDays(t, 1)}"></label></div>
+  <div id="rcR" style="display:none"><label class="f"><span id="rcNx">Call again on</span><input type="date" name="next" min="${addDays(t, 1)}" value="${addDays(t, 1)}"></label></div>
   <label class="f"><span>Remarks: what did the client say? *</span><textarea name="note" rows="3" placeholder="e.g. Kal office aa kar cash de ga" required></textarea></label>
-  <button class="btn pri block">Save call</button></form>`);
+  <button class="btn pri block">Save</button></form>`);
+  recSync();
 }
 async function saveRecCall(f) {
   const fd = new FormData(f), hid = f.dataset.id, h = S.houses.find(x => x.id === hid); if (!h) return;
@@ -1048,6 +1079,7 @@ async function saveRecCall(f) {
   if (!note) return toast("Write what the client said in Remarks");
   const x = pendingList().find(p => p.h.id === hid);
   const c = { hid, no: h.no, owner: h.owner || "", out, note, day: t, at: new Date().toISOString(), uid: S.uid, by: S.me.name || S.me.username || "", bal: x ? x.bal : 0 };
+  if (fd.get("mode") === "visit") { c.mode = "visit"; c.by = String(fd.get("vby") || "").trim(); c.enteredBy = S.me.name || S.me.username || ""; c.day = String(fd.get("vday") || t); if (!c.by) return toast("Write who went on the visit"); if (c.day > t) return toast("The visit date can't be in the future"); }
   if (out === "promise") { c.pDate = String(fd.get("pDate") || ""); c.pAmt = num(fd.get("pAmt")); if (!c.pDate || c.pDate <= t) return toast("Pick a promise date after today"); if (c.pAmt <= 0) return toast("Enter the promised amount"); }
   else if (out !== "wrong") { c.next = String(fd.get("next") || ""); if (!c.next || c.next <= t) return toast("Pick a call-again date after today"); }
   const btn = f.querySelector("button.pri"); if (btn) btn.disabled = true;
@@ -1862,6 +1894,7 @@ document.addEventListener("click", async e => {
     case "themeCustom": { const v = ($("#tcustom") || {}).value; if (/^#[0-9a-f]{6}$/i.test(v || "") && await write(() => D.saveSettings(Object.assign({}, st(), { theme: v.toLowerCase() })))) toast("Colours changed"); break; }
     case "chat": chatModal(id); break;
     case "rtab": S.rtab = t.dataset.v; render(true); break;
+    case "cmpCsv": cmpCsv(); break;
     case "recCall": recCallModal(id); break;
     case "myInbox": chatModal(S.me.hid, t.dataset.k); break;
     case "msgStatus": { const res = t.dataset.v === "resolved", now = new Date().toISOString(), who = S.me.name || S.me.username || "";
@@ -1947,7 +1980,7 @@ document.addEventListener("change", async e => {
   if (t.id === "rm") { if (t.value) { S.readMonth = t.value; render(true); } }
   else if (t.id === "bm") { S.billMonth = t.value; S.q = ""; render(true); }
   else if (t.id === "crFrom" || t.id === "crTo") { const [f, to] = crRange(); S.crFrom = f; S.crTo = to; S[t.id] = t.value; S.crp = "custom"; render(true); }
-  else if (t.name === "out" && t.closest("form[data-f=recCall]")) recSync();
+  else if ((t.name === "out" || t.name === "mode") && t.closest("form[data-f=recCall]")) recSync();
   else if (t.id === "newchat") { if (t.value) chatModal(t.value); t.value = ""; }
   else if (t.name === "kind" && t.closest("form[data-f=msg]")) { const pf = $("#payf"); if (pf) pf.style.display = t.value === "payment" ? "" : "none"; }
   else if (t.id === "qrfile" && t.files[0]) {
