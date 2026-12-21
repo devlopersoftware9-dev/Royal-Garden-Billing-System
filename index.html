@@ -1712,13 +1712,14 @@ function prLastHtml(rows) {
 /* Late payments: each due from the ledger (DocumentDate = the date the client had to pay), when it was paid (oldest due cleared first) and how many days late. */
 function prLateRows() {
   const f = S.prLateF || "pend", q = S.q.trim().toLowerCase(), out = [], t = todayISO();
-  PR().parties.forEach(p => { if (!p.led || !p.led.length || p.balOnly) return; const x = prParse(p.title); prLedger(p).dues.forEach(d => { const pend = d.left > 0.005; if (pend && d.d > t) return; const late = dueLate(d); if (f === "pend" && !pend) return; if (f === "late" && (pend || !late)) return; if (q && !(p.code + " " + p.title).toLowerCase().includes(q)) return; out.push({ p, x, d, pend, late }); }); });
+  PR().parties.forEach(p => { if (!p.led || !p.led.length || p.balOnly) return; const x = prParse(p.title); prLedger(p).dues.forEach(d => { const pend = d.left > 0.005; if (pend && d.d > t) return; const late = dueLate(d); if (f === "pend" && !pend) return; if (f === "late" && (pend || !late)) return; if (q && !(p.code + " " + p.title).toLowerCase().includes(q)) return; if (S.prLateP && p.code !== S.prLateP) return; out.push({ p, x, d, pend, late }); }); });
   return out.sort((a, b) => b.late - a.late || b.d.left - a.d.left);
 }
 function prLateHtml() {
   const list = prLateRows(), f = S.prLateF || "pend", pend = list.reduce((s, r) => s + r.d.left, 0), avg = list.length ? Math.round(list.reduce((s, r) => s + r.late, 0) / list.length) : 0;
   return `<div class="info">Due date = the DocumentDate in the GL ledger (the date the client had to pay). Payments clear the oldest due first. <b>Days late</b> = paid date − due date, or today − due date if still pending.</div>
-  <div class="toolbar"><input id="q" type="search" placeholder="Search name, plot, code…" value="${esc(S.q)}"><div class="chips">${[["pend", "Still pending (overdue)"], ["late", "Paid late"], ["all", "All dues"]].map(([k, tt]) => `<button class="chip ${f === k ? "on" : ""}" data-a="prLateF" data-v="${k}">${tt}</button>`).join("")}</div></div>
+  ${!PR().parties.some(p => p.led && p.led.length && !p.balOnly) ? `<div class="note">No GL ledger uploaded yet, so there are no due dates to check. Paste the Data1 ledger on the <b>Upload receivable</b> page first.</div>` : ""}
+  <div class="toolbar"><select id="prLateP" style="max-width:340px"><option value="">All parties with dues (${PR().parties.filter(p => num(p.bal) > 0.5).length})</option>${PR().parties.filter(p => num(p.bal) > 0.5).sort((a, b) => prName(a).localeCompare(prName(b))).map(p => { const x = prParse(p.title); return `<option value="${esc(p.code)}" ${S.prLateP === p.code ? "selected" : ""}>${esc(x.name)}${x.plot ? " · " + esc(x.plot) : ""} · ${esc(p.code)} · ${money(p.bal)}</option>`; }).join("")}</select><input id="q" type="search" placeholder="Search name, plot, code…" value="${esc(S.q)}"><div class="chips">${[["pend", "Still pending (overdue)"], ["late", "Paid late"], ["all", "All dues"]].map(([k, tt]) => `<button class="chip ${f === k ? "on" : ""}" data-a="prLateF" data-v="${k}">${tt}</button>`).join("")}</div></div>
   <div class="grid prg"><div class="stat"><span>Dues in this list</span><b>${list.length}</b></div><div class="stat"><span>Still pending</span><b style="color:var(--red)">${money(pend)}</b></div><div class="stat"><span>Average days late</span><b>${avg}</b></div><div class="stat"><span>Over 90 days late</span><b style="color:var(--red)">${list.filter(r => r.late > 90).length}</b></div></div>
   <div class="actions"><button class="btn" data-a="prLatePrint">🖨 Print</button><button class="btn" data-a="prLateCsv">⬇ Excel (CSV)</button></div>
   <div class="card" style="padding:0;overflow:auto"><table class="tbl rrd" id="prLate"><thead><tr><th>#</th><th style="min-width:170px">Customer name</th><th>Plot no.</th><th>Due date (had to pay)</th><th class="r">Due amount</th><th class="r">Paid</th><th>Paid on</th><th class="r">Still pending</th><th class="r">Days late</th></tr></thead><tbody>
@@ -2731,6 +2732,7 @@ document.addEventListener("change", async e => {
   else if (t.id === "crFrom" || t.id === "crTo") { const [f, to] = crRange(); S.crFrom = f; S.crTo = to; S[t.id] = t.value; S.crp = "custom"; render(true); }
   else if ((t.name === "out" || t.name === "mode") && t.closest("form[data-f=recCall]")) recSync();
   else if (t.name === "out" && t.closest("form[data-f=prCall]")) prSync();
+  else if (t.id === "prLateP") { S.prLateP = t.value; render(true); }
   else if (t.id === "prIdleNew") { S.prIdleNew = t.checked; render(true); }
   else if (t.id === "prIdle") { S.prIdle = num(t.value); render(true); }
   else if (t.id === "rmin" || t.id === "rmax") { S[t.id] = num(t.value); render(true); }
