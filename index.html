@@ -1175,7 +1175,7 @@ function cmpCsv() {
 }
 /* ===== Monthly JV (journal voucher) Excel for the accounts software =====
    One debit line per plot: this month's water bill (UB) + maintenance (CTB). No previous balance, no fine. */
-const JV_DEF = { acode: "603060015", atitle: "RG WATER RECEIVABLE", stitle: "RG STY", narr: "GT Sty Bill" };
+const JV_DEF = { acode: "603060015", atitle: "RG WATER RECEIVABLE", stitle: "RG STY", narr: "GT Sty Bill", ccode: "3002043", ctitle: "RG WATER BILL COLLECTION" };
 function jvOpt() { try { return Object.assign({}, JV_DEF, (st().jv || {}), JSON.parse(localStorage.getItem("rgJv") || "{}")); } catch (e) { return Object.assign({}, JV_DEF); } }
 function jvRows(m, o) {
   const bill = S.bills[m]; if (!bill) return [];
@@ -1194,18 +1194,20 @@ function jvModal(m) {
   openModal(`<h3>JV Excel · ${mLabel(m)}<button class="x" data-a="close">×</button></h3>
   <p class="muted" style="margin:0 0 10px">One debit line per plot: this month's water bill + maintenance only (no previous balance, no fine). ${rows.length} plots · Total ${money(rows.reduce((s, r) => s + r.deb, 0))}.</p>
   ${noCode ? `<div class="note">${noCode} plot${noCode > 1 ? "s have" : " has"} no subscriber code (S-Code). Add it in Plots → edit plot → Subscriber code, or the S-Code cell stays empty.</div>` : ""}
-  <form data-f="jvXl" data-m="${m}"><div class="f2"><label class="f"><span>A-Code</span><input name="acode" value="${esc(o.acode)}"></label><label class="f"><span>A-Title</span><input name="atitle" value="${esc(o.atitle)}"></label><label class="f"><span>S-Title starts with</span><input name="stitle" value="${esc(o.stitle)}"></label><label class="f"><span>Narration (Details) starts with</span><input name="narr" value="${esc(o.narr)}"></label></div>
+  <form data-f="jvXl" data-m="${m}"><div class="f2"><label class="f"><span>A-Code</span><input name="acode" value="${esc(o.acode)}"></label><label class="f"><span>A-Title</span><input name="atitle" value="${esc(o.atitle)}"></label><label class="f"><span>S-Title starts with</span><input name="stitle" value="${esc(o.stitle)}"></label><label class="f"><span>Narration (Details) starts with</span><input name="narr" value="${esc(o.narr)}"></label><label class="f"><span>Credit line: S-Code</span><input name="ccode" value="${esc(o.ccode)}"></label><label class="f"><span>Credit line: S-Title</span><input name="ctitle" value="${esc(o.ctitle)}"></label></div>
+  <p class="muted" style="font-size:12.5px;margin:0 0 6px">The last line credits the total to the same account (A-Code) with this S-Code, so the JV balances.</p>
   <p class="muted" style="font-size:12.5px;margin:0 0 10px">Example line: <b>${esc((rows[0] || {}).det || "")}</b></p>
   <button class="btn pri block">Download Excel</button></form>`);
 }
 async function jvDownload(fd, m) {
-  const o = {}; ["acode", "atitle", "stitle", "narr"].forEach(k => o[k] = String(fd.get(k) || "").trim()); try { localStorage.setItem("rgJv", JSON.stringify(o)); } catch (e) {}
+  const o = {}; ["acode", "atitle", "stitle", "narr", "ccode", "ctitle"].forEach(k => o[k] = String(fd.get(k) || "").trim()); try { localStorage.setItem("rgJv", JSON.stringify(o)); } catch (e) {}
   const rows = jvRows(m, o); if (!rows.length) return toast("No bill lines for this month");
   let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
   const tot = rows.reduce((s, r) => s + r.deb, 0);
-  const aoa = [["", "", "", "", "", "", tot, ""], ["A-Code", "A-Title", "S-Code", "S-Title", "Details", "CostCentre", "Debit", "Credit"]].concat(rows.map(r => [/^\d+$/.test(o.acode) ? +o.acode : o.acode, o.atitle, /^\d+$/.test(r.code) ? +r.code : r.code, r.stitle, r.det, "-", r.deb, ""]));
+  const aoa = [["", "", "", "", "", "", tot, ""], ["A-Code", "A-Title", "S-Code", "S-Title", "Details", "CostCentre", "Debit", "Credit"]].concat(rows.map(r => [/^\d+$/.test(o.acode) ? +o.acode : o.acode, o.atitle, /^\d+$/.test(r.code) ? +r.code : r.code, r.stitle, r.det, "-", r.deb, ""]), [[/^\d+$/.test(o.acode) ? +o.acode : o.acode, o.atitle, /^\d+$/.test(o.ccode) ? +o.ccode : o.ccode, o.ctitle, `${o.narr} ${EN_M[+m.slice(5, 7) - 1]}-${m.slice(2, 4)}[Total ${rows.length} plots]`, "-", "", tot]]);
+  aoa[0][7] = tot;
   const ws = X.utils.aoa_to_sheet(aoa);
-  for (let i = 0; i < aoa.length; i++) { const c = ws[X.utils.encode_cell({ r: i, c: 6 })]; if (c && typeof c.v === "number") c.z = "#,##0"; }
+  for (let i = 0; i < aoa.length; i++) { const c = ws[X.utils.encode_cell({ r: i, c: 6 })]; if (c && typeof c.v === "number") c.z = "#,##0"; const d = ws[X.utils.encode_cell({ r: i, c: 7 })]; if (d && typeof d.v === "number") d.z = "#,##0"; }
   ws["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 10 }, { wch: 44 }, { wch: 62 }, { wch: 11 }, { wch: 11 }, { wch: 9 }];
   const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "JV " + EN_M[+m.slice(5, 7) - 1] + "-" + m.slice(2, 4));
   saveFile("JV-" + m + ".xlsx", new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
