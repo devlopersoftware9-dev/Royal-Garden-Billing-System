@@ -293,7 +293,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", rrPrint: "rreport", rrOrd: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", rrPrint: "rreport", rrOrd: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -734,7 +734,7 @@ function vBills() {
   return sel + `<div class="grid"><div class="stat"><span>Total billed (${rows.length})</span><b>${money(billed)}</b></div><div class="stat"><span>Collected</span><b style="color:var(--grn)">${money(coll)}</b></div><div class="stat"><span>Outstanding</span><b style="color:var(--red)">${money(pend)}</b></div><div class="stat"><span>Due date</span><b>${fmtDate(bill.dueDate)}</b>${isLatest ? `<button class="btn sm" style="margin-top:6px" data-a="dueEdit">Change due date</button>` : ""}</div></div>
   ${isLatest && (changed || newSold) ? `<div class="note">${changed ? changed + " reading(s) changed after these bills were generated. " : ""}${newSold ? newSold + " newly sold plot(s) are not in this bill run. " : ""}Tap "Regenerate" — payments and fines are kept.</div>` : ""}
   ${!isLatest ? `<div class="info">This is an older bill run. Its balances have been carried into the next month's bills; record payments there.</div>` : ""}
-  <div class="actions"><button class="btn pri" data-a="rcvPay">Receive payment</button><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button>${isLatest ? `<button class="btn" data-a="arrAll">Previous balances</button><button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
+  <div class="actions"><button class="btn pri" data-a="rcvPay">Receive payment</button><button class="btn grn" data-a="waPick">Send on WhatsApp…</button><button class="btn" data-a="emailPick">Email bills…</button><button class="btn pri" data-a="printAll">Print all (2 per A4)</button><button class="btn" data-a="printPending">Print unpaid (2 per A4)</button><button class="btn" data-a="pdfAll">All bills (PDF)</button><button class="btn" data-a="pdfPending">Unpaid bills (PDF)</button><button class="btn" data-a="jvXl" data-m="${m}">📒 JV Excel</button>${isLatest ? `<button class="btn" data-a="arrAll">Previous balances</button><button class="btn" data-a="bulkFine">Fine all unpaid</button><button class="btn" data-a="regen">Regenerate</button>` : ""}</div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}"><div class="chips">${[["all", "All"], ["unpaid", "Unpaid"], ["paid", "Paid"]].map(([k, t]) => `<button class="chip ${f === k ? "on" : ""}" data-a="bf" data-v="${k}">${t}</button>`).join("")}</div></div>
   <div class="list">${list.map(b => `<div class="item" data-a="bill" data-m="${m}" data-id="${esc(b.hid)}"><div class="hno">${esc(b.no)}</div><div class="m"><b>${esc(b.owner || "—")}</b><small>Marla ${money(b.marlaCharge)} · Water ${money(b.water)} (${b.units} u)${num(b.arrears) ? " · Arrears " + money(b.arrears) : ""}${num(b.fine) ? " · Fine " + money(b.fine) : ""}${b.noReading ? " · no reading" : ""}${b.waSentAt ? " · ✓ sent on WhatsApp" : ""}</small></div><div style="text-align:right"><div class="amt">${money(b.total)}</div><div>${badge(status(b))}</div>${isLatest && !b.carried && balance(b) > 0 ? `<button class="btn sm grn rcvb" data-a="rcvPay" data-id="${esc(b.hid)}">Receive</button>` : ""}</div></div>`).join("") || `<div class="empty">No bills</div>`}</div>`;
 }
@@ -1173,6 +1173,43 @@ function cmpCsv() {
   cmpRows().forEach(r => { const c = last(r.calls), v = last(r.visits); lines.push([r.h.no, r.h.owner, recPhone(r.h), Math.round(r.bal), fmtDate(c.day), c.by, c.out ? (ROUT[c.out] || [c.out])[0] : "", c.note, r.calls.length, fmtDate(v.day), v.by, v.out ? (ROUT[v.out] || [v.out])[0] : "", v.note, r.visits.length].map(q).join(",")); });
   saveFile("Calls-vs-visits-" + todayISO() + ".csv", new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" }));
 }
+/* ===== Monthly JV (journal voucher) Excel for the accounts software =====
+   One debit line per plot: this month's water bill (UB) + maintenance (CTB). No previous balance, no fine. */
+const JV_DEF = { acode: "603060015", atitle: "RG WATER RECEIVABLE", stitle: "RG STY", narr: "GT Sty Bill" };
+function jvOpt() { try { return Object.assign({}, JV_DEF, (st().jv || {}), JSON.parse(localStorage.getItem("rgJv") || "{}")); } catch (e) { return Object.assign({}, JV_DEF); } }
+function jvRows(m, o) {
+  const bill = S.bills[m]; if (!bill) return [];
+  const mon = EN_M[+m.slice(5, 7) - 1] + "-" + m.slice(2, 4), hBy = new Map(S.houses.map(h => [h.id, h]));
+  return Object.values(bill.b || {}).map(b => {
+    const h = hBy.get(b.hid) || {}, ub = Math.round(num(b.water)), ctb = Math.round(num(b.marlaCharge));
+    const pr = b.prev == null ? "" : num(b.prev), cr = b.curr == null ? pr : num(b.curr), cu = b.curr == null ? 0 : num(b.units);
+    return { h: Object.assign({ no: b.no }, h), code: String(h.code || b.code || "").trim(), deb: ub + ctb,
+      stitle: `${o.stitle}[${b.no}][${+num(b.marla).toFixed(2)} M](${String(h.owner || b.owner || "").trim()})`,
+      det: `${o.narr} ${mon}[PR_${pr}][CR_${cr}][CU_${cu}][UB_${ub}][CTB_${ctb}]` };
+  }).filter(r => r.deb > 0).sort((a, b) => hsort(a.h, b.h));
+}
+function jvModal(m) {
+  if (!m || !S.bills[m]) return toast("No bills for this month yet");
+  const o = jvOpt(), rows = jvRows(m, o), noCode = rows.filter(r => !r.code).length;
+  openModal(`<h3>JV Excel · ${mLabel(m)}<button class="x" data-a="close">×</button></h3>
+  <p class="muted" style="margin:0 0 10px">One debit line per plot: this month's water bill + maintenance only (no previous balance, no fine). ${rows.length} plots · Total ${money(rows.reduce((s, r) => s + r.deb, 0))}.</p>
+  ${noCode ? `<div class="note">${noCode} plot${noCode > 1 ? "s have" : " has"} no subscriber code (S-Code). Add it in Plots → edit plot → Subscriber code, or the S-Code cell stays empty.</div>` : ""}
+  <form data-f="jvXl" data-m="${m}"><div class="f2"><label class="f"><span>A-Code</span><input name="acode" value="${esc(o.acode)}"></label><label class="f"><span>A-Title</span><input name="atitle" value="${esc(o.atitle)}"></label><label class="f"><span>S-Title starts with</span><input name="stitle" value="${esc(o.stitle)}"></label><label class="f"><span>Narration (Details) starts with</span><input name="narr" value="${esc(o.narr)}"></label></div>
+  <p class="muted" style="font-size:12.5px;margin:0 0 10px">Example line: <b>${esc((rows[0] || {}).det || "")}</b></p>
+  <button class="btn pri block">Download Excel</button></form>`);
+}
+async function jvDownload(fd, m) {
+  const o = {}; ["acode", "atitle", "stitle", "narr"].forEach(k => o[k] = String(fd.get(k) || "").trim()); try { localStorage.setItem("rgJv", JSON.stringify(o)); } catch (e) {}
+  const rows = jvRows(m, o); if (!rows.length) return toast("No bill lines for this month");
+  let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
+  const tot = rows.reduce((s, r) => s + r.deb, 0);
+  const aoa = [["", "", "", "", "", "", tot, ""], ["A-Code", "A-Title", "S-Code", "S-Title", "Details", "CostCentre", "Debit", "Credit"]].concat(rows.map(r => [/^\d+$/.test(o.acode) ? +o.acode : o.acode, o.atitle, /^\d+$/.test(r.code) ? +r.code : r.code, r.stitle, r.det, "-", r.deb, ""]));
+  const ws = X.utils.aoa_to_sheet(aoa);
+  for (let i = 0; i < aoa.length; i++) { const c = ws[X.utils.encode_cell({ r: i, c: 6 })]; if (c && typeof c.v === "number") c.z = "#,##0"; }
+  ws["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 10 }, { wch: 44 }, { wch: 62 }, { wch: 11 }, { wch: 11 }, { wch: 9 }];
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "JV " + EN_M[+m.slice(5, 7) - 1] + "-" + m.slice(2, 4));
+  saveFile("JV-" + m + ".xlsx", new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+}
 /* ===== Recovery report: opening balance vs each bill after it =====
    Every plot's payments (all bills) are matched to what it owed: by default the opening balance first, then the oldest bill.
    Opening = previous balance on the plot's first bill. Later hand-edits of a previous balance count as opening too. */
@@ -1296,6 +1333,7 @@ function vReports() {
   </div>
   <div class="card"><h2>🧾 Bills${lm ? " · " + mLabel(lm) : ""}</h2>
   ${rep("Print all bills", "2 bills on each A4 page, or only the unpaid ones.", go("bills", "Go to Bills"))}
+  ${rep("Monthly JV (Excel)", "Journal voucher of the month's bills for the accounts software: one debit line per plot (water + maintenance, no previous balance).", b("jvXl", "Download"))}
   ${rep("Bills as PDF / WhatsApp / Email", "Download all or unpaid bills as one PDF, or send them one by one.", go("bills", "Go to Bills"))}
   </div>
   <div class="card"><h2>🛠 Residents &amp; meters</h2>
@@ -2124,6 +2162,7 @@ document.addEventListener("click", async e => {
     case "rtab": S.rtab = t.dataset.v; render(true); break;
     case "cmpCsv": cmpCsv(); break;
     case "rrCsv": rrCsv(); break;
+    case "jvXl": jvModal(t.dataset.m || S.billMonth || latestBillMonth()); break;
     case "rrPrint": rrPrint(); break;
     case "rrOrd": S.rrOrd = t.dataset.v; render(true); break;
     case "visitSheet": visitSheetModal(); break;
@@ -2295,6 +2334,7 @@ document.addEventListener("submit", async e => {
   else if (k === "recCall") saveRecCall(f);
   else if (k === "rights") { const u = S.users.find(x => x.uid === f.dataset.id); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], rights = {}; RIGHTS.flatMap(g => g[1]).forEach(([k2]) => { const c = f.querySelector(`input[name="${k2}"]`); if (c && c.checked && !def.includes(k2)) rights[k2] = true; }); if (await write(() => D.setRights(u.uid, rights))) { closeModal(); toast("Rights saved for " + (u.name || u.username)); } }
   else if (k === "visitSheet") { visitSheetPrint(fd); closeModal(); }
+  else if (k === "jvXl") { jvDownload(fd, f.dataset.m); closeModal(); }
   else if (k === "noNumSheet") { noNumSheetPrint(fd); closeModal(); }
   else if (k === "dueEdit") { const m = f.dataset.m, d = String(fd.get("due") || ""); if (!d) return; if (await write(() => D.setDueDate(m, d))) { closeModal(); toast("Due date changed to " + fmtDate(d)); } }
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
