@@ -143,7 +143,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .sw .pill{height:22px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .sw .tint{height:14px;border-radius:5px}
 .sw .nm{font-weight:650;font-size:14px;display:flex;align-items:center;gap:6px}.ibtn .dot{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;padding:0 4px;text-align:center}
-.npbox{border:2px solid #e9b949;background:#fff8e6}.npbox h2{color:#8a5a00}
+.npbox{border:2px solid #e9b949;background:#fff8e6}.prg .stat b{font-size:17px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}.npbox h2{color:#8a5a00}
 .b-call{background:#e8f0fe;color:#1a56b0}.b-visit{background:#f3e8fd;color:#7b3fb0}.tl.v{border-left-color:#e4cff7}.tbl.cmp td{vertical-align:top;font-size:13.5px;min-width:90px}.tbl.cmp td:nth-child(4),.tbl.cmp td:nth-child(5){min-width:220px}.tbl.cmp tr[data-a]{cursor:pointer}.tbl.cmp tr[data-a]:hover{background:#fafcfb}.tbl.cmp th{padding:10px 8px;background:#f1f5f4}.tbl.cmp td{padding:10px 8px}
 .rangebox{padding:12px 14px}.rangebox input{width:120px;padding:8px 10px}
 .nsec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8fb8ac;padding:12px 12px 2px;font-weight:600}.side nav{gap:2px!important}.side nav{overflow-y:auto}
@@ -284,6 +284,7 @@ const RIGHTS = [
   ["Money", [["pending", "Pending dues", "Pending list and the Receivables report (print / Excel)."], ["receive", "Receive payment", "Record cash, JazzCash or bank payments."], ["proofs", "Approve payment screenshots", "Approve or reject payments sent by residents."]]],
   ["Recovery", [["recovery", "Recovery calls & home visits", "Call list, home visits, Calls vs visits, home visit sheet."], ["rreport", "Recovery report", "How much of the opening balance and of each bill has been recovered."]]],
   ["Residents", [["inbox", "Inbox", "Complaints and messages from residents."], ["creport", "Complaints report", "Complaints received and solved, print / Excel."]]],
+  ["Plot receivable", [["prCalls", "Receivable calls", "Plot sales dues: call list, each party's call history and ledger, mobile numbers."], ["prUpload", "Upload receivable", "Upload the GL ledger every day; see upload history and the Google Sheet mistakes list."], ["prReport", "Receivable report", "Totals, aging of dues, company-wise, promises; print / Excel."]]],
   ["Data", [["backup", "Download backup", "Download all plots, readings and bills."]]]];
 const RLABEL = Object.fromEntries(RIGHTS.flatMap(g => g[1]).map(x => [x[0], x[1]]));
 const ROLE_RIGHTS = { reader: ["readings", "issues"], staff: ["inbox"], recovery: ["recovery"] };
@@ -291,9 +292,9 @@ const ROLE_NAME = { admin: "Admin", reader: "Meter reader", staff: "Complaints s
 const userRights = u => { const r = new Set(ROLE_RIGHTS[u && u.role] || []); Object.entries((u && u.rights) || {}).forEach(([k, v]) => { if (v) r.add(k); }); return r; };
 const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
-const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
+const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -372,7 +373,7 @@ function subscribeAdmin() {
   listen(collection(fs, "users"), q => { S.users = q.docs.map(d => Object.assign({ uid: d.id }, d.data())); });
   listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
   listen(query(collection(fs, "messages"), orderBy("at", "desc"), limit(800)), q => { S.msgs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); refreshChat(); });
-  listenIssues(); listenCalls(); listenJv();
+  listenIssues(); listenCalls(); listenJv(); listenPr();
 }
 function listenCalls() { listen(query(collection(fs, "recoveryCalls"), orderBy("at", "desc"), limit(3000)), q => { S.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
 /* A staff login with chosen rights: the admin screens, only what the rights allow. */
@@ -388,6 +389,7 @@ function subscribeOffice() {
   if (can("issues") || can("readings")) listenIssues();
   if (can("recovery")) listenCalls();
   if (can("bills")) listenJv();
+  if (prAny()) listenPr();
 }
 function subscribeRecovery() {
   S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
@@ -427,7 +429,7 @@ function subscribeStaff() {
 let userSeq = 0;
 async function handleUser(u) {
   const seq = ++userSeq; // a later sign-in/out wins; an older, slower one is ignored
-  unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.calls = []; S.chat = null; S.houses = []; S.settings = null;
+  unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.calls = []; S.pr = null; S.prPending = null; S.chat = null; S.houses = []; S.settings = null;
   if (!u) {
     S.me = null; S.uid = null; S.owner = false;
     try { const d = await getDoc(doc(fs, "meta", "setup")); S.needsBootstrap = !d.exists(); } catch (e) { S.needsBootstrap = false; }
@@ -611,22 +613,22 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
-const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", reports: "Reports & Prints", norights: "No access" };
-const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
+const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
+const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", pr: "Plot sales dues (from the accounts GL): who to call today, what each client said before, and their ledger.", prrep: "Plot sales receivable: total, how old the dues are, company-wise, promises and calls.", prup: "Upload the GL ledger every day. Also the list of mistakes found in the old Google Sheet.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
 function viewAdmin() {
   const s = st();
   let body;
   if (!S.settingsExists || !S.housesExists) { if (S.view !== "settings") body = viewSetup(); }
-  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "rreport", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
-  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, rreport: vRReport, reports: vReports }[S.view] || vHome)();
+  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "rreport", "pr", "prrep", "prup", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
+  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, rreport: vRReport, pr: vPr, prrep: vPrRep, prup: vPrUp, reports: vReports }[S.view] || vHome)();
   const pc = S.proofs.length;
   const ic = unreadAdmin();
   const sec = (title, items) => { const v = items.filter(x => canView(x[0])); return v.length ? `<div class="nsec">${title}</div>` + v.map(navBtn).join("") : ""; };
   const navBtn = ([k, t, i]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(i)}<span>${t}${k === "pending" && pc ? ` <span class="badge b-unpaid">${pc}</span>` : ""}${k === "inbox" && ic ? ` <span class="badge b-unpaid">${ic}</span>` : ""}${k === "issues" && openIssues().length ? ` <span class="badge b-issue">${openIssues().length}</span>` : ""}</span></button>`;
-  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${sec("Monthly work", NAV)}${sec("Recovery &amp; reports", [["recovery", "Recovery calls", "phone"], ["rreport", "Recovery report", "report"], ["reports", "Reports & prints", "report"]])}${sec("Residents &amp; meters", [["inbox", "Inbox", "chat"], ["creport", "Complaints report", "report"], ["issues", "Meter issues", "readings"]])}${sec("Setup", [["logins", "Logins", "users"], ["colors", "Colors", "palette"], ["settings", "Settings", "settings"]])}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
+  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${sec("Monthly work", NAV)}${sec("Recovery &amp; reports", [["recovery", "Recovery calls", "phone"], ["rreport", "Recovery report", "report"], ["reports", "Reports & prints", "report"]])}${sec("Plot receivable", [["pr", "Receivable calls", "phone"], ["prrep", "Receivable report", "report"], ["prup", "Upload receivable", "bills"]])}${sec("Residents &amp; meters", [["inbox", "Inbox", "chat"], ["creport", "Complaints report", "report"], ["issues", "Meter issues", "readings"]])}${sec("Setup", [["logins", "Logins", "users"], ["colors", "Colors", "palette"], ["settings", "Settings", "settings"]])}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
   <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button><button class="ibtn ${S.view === "logins" ? "on" : ""}" data-a="tab" data-v="logins" aria-label="Logins">${icon("users")}</button><button class="ibtn ${S.view === "colors" ? "on" : ""}" data-a="tab" data-v="colors" aria-label="Colors">${icon("palette")}</button><button class="ibtn ${S.view === "settings" ? "on" : ""}" data-a="tab" data-v="settings" aria-label="Settings">${icon("settings")}</button>${limited() ? `<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
   <main><div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
-  <nav class="bnav">${NAV.filter(x => canView(x[0])).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
+  <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"]] : []).filter(x => canView(x[0])).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
 }
 function viewSetup() {
   return `<div class="card"><h2>Welcome — let's set up the system</h2><p class="muted">Bring in your plots first. The quickest way is to import your Excel profile file (or a backup file from the old app). You can also create a simple numbered list.</p>
@@ -1375,6 +1377,314 @@ async function saveRecCall(f) {
   else if (btn) btn.disabled = false;
 }
 
+/* ---- Plot receivable: plot sales dues from the accounts GL (separate from the society bills).
+   Every day the GL ledger (code, title, date, amount) is uploaded; balances, ledgers and "pending since" come from it.
+   Calls work like the society recovery calls: a promise hides the party until its date, then it comes back kept / broken.
+   Firestore: prParties/{code}, prCalls/{id}, prUploads/{id}, prMeta/sheetFixes. ---- */
+const PR_OUT = { promise: ["Promise to pay", "b-paid"], noans: ["No answer / phone off", "b-no", 1], later: ["Call back later", "b-no", 1], dispute: ["Disputes / ledger issue", "b-part", 3], paid: ["Says already paid", "b-part", 2], wrong: ["Wrong / no number", "b-unpaid", 0] };
+const PR_OLD = { note: ["Remark", "b-no"] };
+const prOut = k => PR_OUT[k] || PR_OLD[k] || [k || "Call", "b-no"];
+const prAny = () => can("prCalls") || can("prUpload") || can("prReport");
+function listenPr() {
+  S.pr = { parties: [], calls: [], ups: [], fixes: null };
+  listen(collection(fs, "prParties"), q => { S.pr.parties = q.docs.map(d => Object.assign({ code: d.id }, d.data())); });
+  listen(query(collection(fs, "prCalls"), orderBy("at", "desc"), limit(8000)), q => { S.pr.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
+  listen(query(collection(fs, "prUploads"), orderBy("at", "desc"), limit(90)), q => { S.pr.ups = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
+  listen(doc(fs, "prMeta", "sheetFixes"), d => { S.pr.fixes = d.exists() ? d.data() : null; });
+}
+const PR = () => S.pr || { parties: [], calls: [], ups: [], fixes: null };
+/* "R2 TD SALE P [28.08+28.10] {5.5+5.5 M} (ZUBAIR GREEN TOWN)" → company R2, plots 28.08+28.10, size 5.5+5.5 M, name ZUBAIR GREEN TOWN */
+function prParse(t) {
+  t = String(t || "").trim(); const co = (t.match(/^([A-Z0-9]{2,3})\b/) || [])[1] || "";
+  const plot = ((t.match(/\[([^\]]*)\]/) || [])[1] || "").trim(), size = ((t.match(/\{([^}]*)\}?/) || [])[1] || "").replace(/[{}]/g, "").trim();
+  let name = ((t.match(/\(([^)]*)\)?\s*$/) || [])[1] || "").trim();
+  if (!name) { const a = t.lastIndexOf("}"); name = a >= 0 ? t.slice(a + 1).replace(/[()]/g, "").trim() : t.replace(/^[A-Z0-9]{2,3}\s+/, ""); }
+  const kind = (t.match(/SALE\s+([PMS])\b/) || [])[1];
+  return { co, plot, size, name: name || t, kind: { P: "Plot", M: "House", S: "Shop" }[kind] || "" };
+}
+const prName = p => prParse(p.title).name;
+const prSub = p => { const x = prParse(p.title); return [x.co, x.plot ? (x.kind || "Plot") + " " + x.plot : "", x.size, p.code].filter(Boolean).join(" · "); };
+const prPhone = p => waPhone(p.phone) ? p.phone : waPhone(p.phone2) ? p.phone2 : "";
+/* FIFO: each payment clears the oldest due first. Gives what is still pending from which date. */
+function prLedger(p) {
+  const led = (p.led || []).map(e => ({ d: e.d || "", a: num(e.a) })).sort((a, b) => a.d.localeCompare(b.d) || b.a - a.a);
+  const dues = led.filter(e => e.a > 0).map(e => ({ d: e.d, a: e.a, paid: 0, left: e.a })), pays = led.filter(e => e.a < 0);
+  let credit = 0, i = 0;
+  pays.forEach(pm => { let amt = -pm.a; while (amt > 0.005 && i < dues.length) { const x = dues[i], take = Math.min(x.left, amt); x.paid = r2(x.paid + take); x.left = r2(x.left - take); amt = r2(amt - take); if (x.left <= 0.005) i++; } credit = r2(credit + amt); });
+  let run = 0; const rows = led.map(e => { run = r2(run + e.a); return Object.assign({ bal: run }, e); });
+  const t = todayISO(), open = dues.filter(x => x.left > 0.005);
+  const over = open.filter(x => x.d <= t), since = over.length ? over[0].d : "";
+  return { rows, dues, open, credit, since, overdue: r2(over.reduce((s, x) => s + x.left, 0)), upcoming: r2(open.filter(x => x.d > t).reduce((s, x) => s + x.left, 0)), sum: run };
+}
+const daysSince = d => d ? Math.max(0, Math.round((new Date(todayISO() + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5)) : 0;
+const prCallsOf = code => PR().calls.filter(c => c.code === code).sort((a, b) => String(a.day || "").localeCompare(String(b.day || "")) || String(a.at).localeCompare(String(b.at)));
+const prNext = c => c ? (c.out === "promise" ? c.pDate : c.next || null) : null;
+/* Money received since a day: from the ledger (payments are minus amounts), else from the drop in balance. */
+function prGot(p, c) {
+  if (p.led && p.led.length && !p.balOnly) return r2(p.led.reduce((s, e) => s + (num(e.a) < 0 && String(e.d) >= c.day ? -num(e.a) : 0), 0));
+  return c.bal ? Math.max(0, r2(num(c.bal) - num(p.bal))) : 0;
+}
+function prRows() {
+  const t = todayISO();
+  return PR().parties.filter(p => num(p.bal) > 0.5).map(p => {
+    const L = prLedger(p), cs = prCallsOf(p.code), c = cs[cs.length - 1], nx = prNext(c); let k = "new", got = 0;
+    if (c) { if (nx && nx > t) k = "snz"; else if (c.out === "promise") { got = prGot(p, c); k = (num(c.pAmt) > 0 ? got >= num(c.pAmt) : got > 0) ? "kept" : c.pDate === t ? "due" : "broken"; } else k = "back"; }
+    const due = p.led && p.led.length && !p.balOnly ? L.overdue : num(p.bal);
+    return { p, L, cs, c, nx, k, got, bal: num(p.bal), due, since: p.led && p.led.length && !p.balOnly ? L.since : "" };
+  });
+}
+function prWhy(r) {
+  const c = r.c;
+  if (r.k === "new") return `<span class="badge b-no">Not called yet</span>`;
+  if (r.k === "broken") return `<span class="badge b-unpaid">Promise broken</span> <span class="muted">promised ${c.pAmt ? money(c.pAmt) + " " : ""}on ${fmtDate(c.pDate)}${r.got ? ", got " + money(r.got) : ", nothing paid"}</span>`;
+  if (r.k === "due") return `<span class="badge b-part">Promise due today</span> <span class="muted">${c.pAmt ? money(c.pAmt) : ""}${r.got ? " got " + money(r.got) + " so far" : ""}</span>`;
+  if (r.k === "kept") return `<span class="badge b-paid">Promise kept</span> <span class="muted">got ${money(r.got)}, balance still left</span>`;
+  if (r.k === "snz") return `<span class="badge b-sold">Back on ${fmtDate(r.nx)}</span>${c.out === "promise" ? ` <span class="muted">promised${c.pAmt ? " " + money(c.pAmt) : ""}</span>` : ` <span class="badge ${prOut(c.out)[1]}">${prOut(c.out)[0]}</span>`}`;
+  return `<span class="badge ${prOut(c.out)[1]}">${prOut(c.out)[0]}</span> <span class="muted">last call ${fmtDate(c.day)}</span>`;
+}
+function prItem(r) {
+  const c = r.c, p = r.p;
+  return `<div class="item rc" data-a="prCall" data-id="${esc(p.code)}"><div class="hno">${esc(prParse(p.title).co || "—")}</div><div class="m"><b>${esc(prName(p))}</b><small>${esc(prSub(p))}${prPhone(p) ? " · " + esc(prPhone(p)) : ""}</small><div class="rcw">${prWhy(r)}${r.since ? ` <span class="muted">· due since ${fmtDate(r.since)} (${daysSince(r.since)} days)</span>` : ""}</div>${c ? `<div class="rq">“${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.due < r.bal - 0.5 ? `<div class="muted" style="text-align:right;font-size:12px">due now ${money(r.due)}</div>` : ""}${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} note${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
+}
+function vPr() {
+  const all = prRows(), tab = S.prtab || "call", t = todayISO();
+  const withNo = all.filter(r => prPhone(r.p)), noNum = all.filter(r => !prPhone(r.p));
+  const call = withNo.filter(r => r.k !== "snz" && r.due > 0.5), snz = withNo.filter(r => r.k === "snz").sort((a, b) => a.nx.localeCompare(b.nx));
+  const pr = { broken: 0, due: 1, new: 2, back: 3, kept: 4 }; call.sort((a, b) => pr[a.k] - pr[b.k] || b.due - a.due);
+  const q = S.q.trim().toLowerCase(), qf = r => !q || (r.p.code + " " + r.p.title + " " + (r.p.phone || "") + " " + (r.p.phone2 || "")).toLowerCase().includes(q);
+  const promised = snz.filter(r => r.c.out === "promise").reduce((s, r) => s + num(r.c.pAmt), 0);
+  let body;
+  if (tab === "log") {
+    const byC = new Map(PR().parties.map(p => [p.code, p]));
+    const logs = PR().calls.filter(c => { const p = byC.get(c.code); return !q || (c.code + " " + (p ? p.title : c.title || "") + " " + (c.note || "")).toLowerCase().includes(q); }).slice(0, 300);
+    body = logs.map(c => { const p = byC.get(c.code) || { code: c.code, title: c.title || "" }, o = prOut(c.out); return `<div class="item rc" data-a="prCall" data-id="${esc(c.code)}"><div class="hno">${esc(prParse(p.title).co || "—")}</div><div class="m"><b>${esc(prName(p))}</b><small>${esc(prSub(p))}</small><div class="rcw"><span class="badge ${o[1]}">${esc(o[0])}${c.out === "promise" ? (c.pAmt ? " " + money(c.pAmt) : "") + " by " + fmtDate(c.pDate) : ""}</span>${c.out !== "promise" && c.next ? ` <span class="muted">call again ${fmtDate(c.next)}</span>` : ""}${c.src ? ` <span class="badge b-no">old sheet</span>` : ""}</div><div class="rq">“${esc(c.note || "")}”</div></div><div class="muted" style="text-align:right;font-size:12px;white-space:nowrap">${c.src ? fmtDate(c.day) : fmtAt(c.at)}${c.by ? "<br>" + esc(c.by) : ""}</div></div>`; }).join("") || `<div class="empty">No calls yet.</div>`;
+  } else {
+    const list = (tab === "snz" ? snz : tab === "all" ? all.slice().sort((a, b) => b.bal - a.bal) : tab === "nonum" ? noNum : call).filter(qf);
+    body = list.map(prItem).join("") || `<div class="empty">${tab === "snz" ? "No snoozed parties." : tab === "nonum" ? "Every party has a mobile number ✓" : tab === "all" ? "No receivable yet. Upload the GL ledger first." : "Nobody to call today ✓"}</div>`;
+  }
+  const last = PR().ups[0];
+  return `${!PR().parties.length ? `<div class="card npbox"><h2>No receivable data yet</h2><p class="muted" style="margin:0">Upload the GL ledger on the "Upload receivable" page${isSuper() ? ", and import the old Google Sheet history there once" : ""}.</p></div>` : ""}
+  <div class="grid prg"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
+  <div class="info">Tap a party to see its call history and ledger, call, then write what the client said. A promise hides the party until that date; then it comes back <b>kept</b> if money came in the ledger, <b>broken</b> if not.${last ? ` Data from the upload of <b>${fmtAt(last.at)}</b>.` : ""}</div>
+  <div class="toolbar"><input id="q" type="search" placeholder="Search name, code, plot, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["all", "All parties", all.length], ["nonum", "No number", noNum.length], ["log", "Call log", PR().calls.length]].map(([k, tt, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="prTab" data-v="${k}">${tt} (${n})</button>`).join("")}</div></div>
+  <div class="list">${body}</div>`;
+}
+function prHist(code) {
+  const cs = prCallsOf(code).reverse();
+  if (!cs.length) return `<p class="muted" style="margin:0 0 12px">No earlier calls yet.</p>`;
+  return `<div class="card rh"><h2>What the client said before (${cs.length})</h2>${cs.map(c => `<div class="tl"><div class="muted" style="font-size:12.5px">${c.day ? fmtDate(c.day) : "date not written"}${c.by ? " · " + esc(c.by) : ""} · <span class="badge ${prOut(c.out)[1]}">${esc(prOut(c.out)[0])}${c.out === "promise" ? (c.pAmt ? " " + money(c.pAmt) : "") + " by " + fmtDate(c.pDate) : c.next ? " · again " + fmtDate(c.next) : ""}</span></div><div>${esc(c.note || "—")}</div></div>`).join("")}</div>`;
+}
+function prLedgerHtml(p) {
+  if (!p.led || !p.led.length) return `<p class="muted">No ledger uploaded yet for this party. Balance ${money(p.bal)}.</p>`;
+  const L = prLedger(p), t = todayISO();
+  return `${p.balOnly ? `<div class="note">The last upload had only balances; this ledger is from an earlier upload.</div>` : ""}
+  <div class="grid prg"><div class="stat"><span>Balance</span><b style="color:var(--red)">${money(L.sum)}</b></div><div class="stat"><span>Due now</span><b>${money(L.overdue)}</b></div><div class="stat"><span>Not yet due</span><b>${money(L.upcoming)}</b></div><div class="stat"><span>Pending since</span><b>${L.since ? fmtDate(L.since) : "—"}</b></div></div>
+  <h2 style="font-size:14px;margin:6px 0">Dues and what is still pending (oldest paid first)</h2>
+  <div style="overflow:auto"><table class="tbl rrd"><thead><tr><th>Due date</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Still pending</th><th>Days</th></tr></thead><tbody>${L.dues.map(x => `<tr><td>${fmtDate(x.d)}</td><td class="r">${money(x.a)}</td><td class="r g">${x.paid ? money(x.paid) : "—"}</td><td class="r ${x.left > 0.005 ? "d" : ""}">${x.left > 0.005 ? money(x.left) : "✓ paid"}</td><td>${x.left > 0.005 ? (x.d > t ? "not due yet" : daysSince(x.d) + " days") : ""}</td></tr>`).join("")}</tbody></table></div>
+  ${L.credit > 0.5 ? `<p class="muted">Extra paid (advance): ${money(L.credit)}</p>` : ""}
+  <h2 style="font-size:14px;margin:12px 0 6px">Full statement</h2>
+  <div style="overflow:auto;max-height:260px"><table class="tbl rrd"><thead><tr><th>Date</th><th class="r">Due</th><th class="r">Received</th><th class="r">Balance</th></tr></thead><tbody>${L.rows.map(e => `<tr><td>${fmtDate(e.d)}</td><td class="r">${e.a > 0 ? money(e.a) : ""}</td><td class="r g">${e.a < 0 ? money(-e.a) : ""}</td><td class="r">${money(e.bal)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function prCallModal(code, view) {
+  const p = PR().parties.find(x => x.code === code) || (() => { const c = PR().calls.find(x => x.code === code); return c ? { code, title: c.title || "", bal: 0 } : null; })(); if (!p) return;
+  const x = prParse(p.title), L = prLedger(p), t = todayISO(), due = p.led && p.led.length && !p.balOnly ? L.overdue : num(p.bal);
+  const ph = prPhone(p), wp = waPhone(ph), tel = String(ph || "").replace(/[^\d+]/g, "");
+  const msg = `Assalam o Alaikum ${x.name}. ${st().name} office se baat ho rahi hai. Aap ke ${(x.kind || "plot").toLowerCase()}${x.plot ? " " + x.plot : ""} ki ${money(due)} adaigi baqi hai. Aap kis tareekh tak adaigi kar dein ge?`;
+  const v = view || "call", tabs = [["call", "Call & history"], ["led", "Ledger"]];
+  openModal(`<h3>${esc(x.name)}<button class="x" data-a="close">×</button></h3>
+  <p class="muted" style="margin:0 0 6px;font-size:13px">${esc(p.title)} · code ${esc(p.code)}</p>
+  <p style="margin:0 0 10px">Balance <b style="color:var(--red)">${money(p.bal)}</b>${due < num(p.bal) - 0.5 ? ` · due now <b>${money(due)}</b>` : ""}${L.since && !p.balOnly ? ` · <span class="muted">pending since ${fmtDate(L.since)} (${daysSince(L.since)} days)</span>` : ""}</p>
+  <div class="chips" style="margin-bottom:12px">${tabs.map(([k, tt]) => `<button class="chip ${v === k ? "on" : ""}" data-a="prCall" data-id="${esc(code)}" data-v="${k}">${tt}</button>`).join("")}</div>
+  ${v === "led" ? prLedgerHtml(p) + `<div class="actions"><button class="btn" data-a="prLedPrint" data-id="${esc(code)}">🖨 Print ledger</button></div>` : `
+  <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(ph)}</a>` : `<span class="muted">No mobile number saved.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}<button class="btn sm" data-a="prPhone" data-id="${esc(code)}">✎ Mobile numbers</button></div>
+  ${prHist(code)}
+  ${num(p.bal) > 0.5 ? `<form data-f="prCall" data-id="${esc(code)}"><div id="rcQ" style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
+  <div class="outs">${Object.entries(PR_OUT).map(([k, o], i) => `<label><input type="radio" name="out" value="${k}" ${i ? "" : "checked"}><span>${o[0]}</span></label>`).join("")}</div>
+  <div class="f2" id="prP"><label class="f"><span>Promise date</span><input type="date" name="pDate" min="${addDays(t, 1)}" value="${addDays(t, 3)}"></label><label class="f"><span>Promised amount (Rs)</span><input type="number" name="pAmt" min="1" step="1" value="${Math.max(0, Math.round(due || num(p.bal)))}"></label></div>
+  <div id="prR" style="display:none"><label class="f"><span>Call again on</span><input type="date" name="next" min="${addDays(t, 1)}" value="${addDays(t, 1)}"></label></div>
+  <label class="f"><span>Remarks: what did the client say? *</span><textarea name="note" rows="3" placeholder="e.g. Kal office aa kar cheque de ga" required></textarea></label>
+  <button class="btn pri block">Save</button></form>` : `<div class="info">This party has no balance now.</div>`}`}`, true);
+  prSync();
+}
+function prSync() {
+  const f = $("#sheet form[data-f=prCall]"); if (!f) return; const o = (f.querySelector("input[name=out]:checked") || {}).value || "promise";
+  $("#prP").style.display = o === "promise" ? "" : "none"; $("#prR").style.display = o === "promise" || o === "wrong" ? "none" : "";
+  if (o !== "promise" && o !== "wrong") f.next.value = addDays(todayISO(), (PR_OUT[o] || [])[2] || 1);
+}
+async function savePrCall(f) {
+  const fd = new FormData(f), code = f.dataset.id, p = PR().parties.find(x => x.code === code); if (!p) return;
+  const out = String(fd.get("out") || "promise"), note = String(fd.get("note") || "").trim(), t = todayISO();
+  if (!note) return toast("Write what the client said in Remarks");
+  const c = { code, title: p.title || "", out, note, day: t, at: new Date().toISOString(), uid: S.uid, by: S.me.name || S.me.username || "", bal: num(p.bal) };
+  if (out === "promise") { c.pDate = String(fd.get("pDate") || ""); c.pAmt = num(fd.get("pAmt")); if (!c.pDate || c.pDate <= t) return toast("Pick a promise date after today"); if (c.pAmt <= 0) return toast("Enter the promised amount"); }
+  else if (out !== "wrong") { c.next = String(fd.get("next") || ""); if (!c.next || c.next <= t) return toast("Pick a call-again date after today"); }
+  const btn = f.querySelector("button.pri"); if (btn) btn.disabled = true;
+  if (await write(() => setDoc(doc(collection(fs, "prCalls")), c))) { closeModal(); toast(c.pDate ? "Saved. Back on " + fmtDate(c.pDate) : c.next ? "Saved. Back on " + fmtDate(c.next) : "Saved"); }
+  else if (btn) btn.disabled = false;
+}
+function prPhoneModal(code) {
+  const p = PR().parties.find(x => x.code === code); if (!p) return;
+  openModal(`<h3>Mobile numbers · ${esc(prName(p))}<button class="x" data-a="close">×</button></h3><form data-f="prPhone" data-id="${esc(code)}"><div class="f2"><label class="f"><span>Mobile 1</span><input type="tel" name="phone" value="${esc(p.phone || "")}" placeholder="03xx-xxxxxxx"></label><label class="f"><span>Mobile 2</span><input type="tel" name="phone2" value="${esc(p.phone2 || "")}" placeholder="03xx-xxxxxxx"></label></div><button class="btn pri block">Save</button></form>`);
+}
+async function savePrPhone(f) {
+  const fd = new FormData(f), code = f.dataset.id, ph = String(fd.get("phone") || "").trim(), ph2 = String(fd.get("phone2") || "").trim();
+  if ((ph && !waPhone(ph)) || (ph2 && !waPhone(ph2))) return toast("Enter a valid mobile number");
+  if (await write(() => updateDoc(doc(fs, "prParties", code), { phone: ph, phone2: ph2 }))) { toast("Saved"); prCallModal(code); }
+}
+function prPrintHtml(title, html, land) {
+  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  w.document.write(`<!DOCTYPE html><html><head><title>${esc(title)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 ${land ? "landscape" : ""};margin:10mm}body{font:12px Arial;margin:0}h2{margin:0 0 4px}h3{margin:12px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee}tbody tr:nth-child(even) td{background:#f4f4f4}.r{text-align:right;white-space:nowrap}.muted{color:#666}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><h2>${esc(st().name)} — ${esc(title)}</h2><div class="muted">Printed ${fmtAt(new Date().toISOString())}</div>${html}<script>print()<\/script></body></html>`);
+  w.document.close();
+}
+function prLedPrint(code) {
+  const p = PR().parties.find(x => x.code === code); if (!p) return; const L = prLedger(p);
+  prPrintHtml("Ledger · " + prName(p), `<p><b>${esc(p.title)}</b> · code ${esc(p.code)} · Balance <b>${money(p.bal)}</b> · Due now ${money(L.overdue)}${L.since ? " · pending since " + fmtDate(L.since) : ""}</p><h3>Dues (oldest paid first)</h3><table><thead><tr><th>Due date</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Pending</th></tr></thead><tbody>${L.dues.map(x => `<tr><td>${fmtDate(x.d)}</td><td class="r">${money(x.a)}</td><td class="r">${money(x.paid)}</td><td class="r">${x.left > 0.005 ? money(x.left) : "paid"}</td></tr>`).join("")}</tbody></table><h3>Statement</h3><table><thead><tr><th>Date</th><th class="r">Due</th><th class="r">Received</th><th class="r">Balance</th></tr></thead><tbody>${L.rows.map(e => `<tr><td>${fmtDate(e.d)}</td><td class="r">${e.a > 0 ? money(e.a) : ""}</td><td class="r">${e.a < 0 ? money(-e.a) : ""}</td><td class="r">${money(e.bal)}</td></tr>`).join("")}</tbody></table><h3>Call history</h3><table><thead><tr><th>Date</th><th>Result</th><th>Remarks</th></tr></thead><tbody>${prCallsOf(code).reverse().map(c => `<tr><td>${fmtDate(c.day)}</td><td>${esc(prOut(c.out)[0])}${c.pDate ? " by " + fmtDate(c.pDate) : ""}</td><td>${esc(c.note || "")}</td></tr>`).join("")}</tbody></table>`);
+}
+
+/* ---- Upload: the GL ledger (code, title, date, amount) or a balance list (code, title, balance) ---- */
+function prAmt(v) { if (typeof v === "number") return v; let s = String(v ?? "").trim(); if (!s) return null; const neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /-$/.test(s) || /cr$/i.test(s); s = s.replace(/[(),\s]|cr$|dr$/gi, "").replace(/^-|-$/g, ""); const n = parseFloat(s); return isFinite(n) ? (neg ? -n : n) : null; }
+function prDate(v, dmy) {
+  if (typeof v === "number" && v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+  const s = String(v ?? "").trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + "-" + pad(m[2]) + "-" + pad(m[3]);
+  if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) { let [a, b, y] = [+m[1], +m[2], +m[3]]; if (y < 100) y += 2000; const [mo, d] = dmy ? [b, a] : [a, b]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null; return y + "-" + pad(mo) + "-" + pad(d); }
+  if ((m = s.match(/^(\d{1,2})[\s-]([A-Za-z]{3})[a-z]*[\s-,]+(\d{2,4})$/))) { const mo = EN_M.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); if (mo < 0) return null; let y = +m[3]; if (y < 100) y += 2000; return y + "-" + pad(mo + 1) + "-" + pad(m[1]); }
+  if ((m = s.match(/^([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})$/))) { const mo = EN_M.findIndex(x => x.toLowerCase() === m[1].toLowerCase()); if (mo < 0) return null; return m[3] + "-" + pad(mo + 1) + "-" + pad(m[2]); }
+  return null;
+}
+/* rows = array of arrays (from Excel or pasted text). Finds the header row, then reads every line. */
+function prParseRows(rows) {
+  const norm = c => String(c ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  let hi = rows.findIndex(r => r.some(c => /code/.test(norm(c))) && r.some(c => /amount|balance|amt/.test(norm(c))));
+  let ci;
+  if (hi >= 0) {
+    const h = rows[hi].map(norm), f = re => h.findIndex(x => re.test(x));
+    ci = { code: f(/code/), title: f(/title|name|party/), date: f(/date/), amt: f(/^amount|^amt|debit/), bal: f(/balance/) };
+  } else {
+    hi = -1; const r0 = rows.find(r => /^\d{5,}$/.test(String(r[0] ?? "").trim())) || [];
+    ci = r0.length >= 4 ? { code: 0, title: 1, date: 2, amt: 3, bal: -1 } : { code: 0, title: 1, date: -1, amt: -1, bal: 2 };
+  }
+  if (ci.code < 0) return { err: "No code column found. The first columns must be SubsideryCode, SubsideryTitle, then DocumentDate + Amount (ledger) or Balance." };
+  const kind = ci.date >= 0 && ci.amt >= 0 ? "ledger" : ci.bal >= 0 ? "balance" : null;
+  if (!kind) return { err: "Need either DocumentDate + Amount columns (ledger) or a Balance column." };
+  const body = rows.slice(hi + 1).filter(r => /^\d{3,}$/.test(String(r[ci.code] ?? "").trim().replace(/\.0+$/, "")));
+  const dmy = kind === "ledger" && body.some(r => { const m = String(r[ci.date] ?? "").trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]/); return m && +m[1] > 12; });
+  const P = new Map(), bad = [];
+  body.forEach((r, i) => {
+    const code = String(r[ci.code]).trim().replace(/\.0+$/, ""), title = String(r[ci.title] ?? "").replace(/\s+/g, " ").trim();
+    const p = P.get(code) || { code, title: "", led: [], bal: 0 }; if (title.length > p.title.length) p.title = title; P.set(code, p);
+    if (kind === "ledger") { const d = prDate(r[ci.date], dmy), a = prAmt(r[ci.amt]); if (!d || a == null) { bad.push(i + 1); return; } p.led.push({ d, a }); p.bal = r2(p.bal + a); }
+    else { const b = prAmt(r[ci.bal]); if (b == null) { bad.push(i + 1); return; } p.bal = r2(p.bal + b); }
+  });
+  if (!P.size) return { err: "No rows with a party code were found." };
+  return { kind, parties: [...P.values()], bad, rows: body.length };
+}
+function prReadText(txt) { const lines = String(txt || "").split(/\r?\n/).filter(l => l.trim()); const tab = lines.some(l => l.includes("\t")); return lines.map(l => tab ? l.split("\t") : l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, ""))); }
+async function prUploadFile(file) {
+  openModal(`<h3>Reading file…</h3>`);
+  let rows;
+  try {
+    if (/\.csv$|\.txt$/i.test(file.name)) rows = prReadText(await file.text());
+    else { const X = await loadXlsx(), wb = X.read(await file.arrayBuffer(), { type: "array" }); for (const n of wb.SheetNames) { const r = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }); const t = prParseRows(r); if (!t.err) { rows = r; break; } rows = rows || r; } }
+  } catch (e) { openModal(`<h3>Could not read the file<button class="x" data-a="close">×</button></h3><p>Check your internet connection and that it is an Excel or CSV file.</p>`); return; }
+  prPreview(prParseRows(rows || []), file.name);
+}
+function prPreview(res, src) {
+  if (res.err) { openModal(`<h3>Could not use this data<button class="x" data-a="close">×</button></h3><p>${esc(res.err)}</p>`); return; }
+  const old = new Map(PR().parties.map(p => [p.code, p])), now = new Map(res.parties.map(p => [p.code, p]));
+  const isNew = res.parties.filter(p => p.bal > 0.5 && !(old.get(p.code) && num(old.get(p.code).bal) > 0.5));
+  const cleared = PR().parties.filter(p => num(p.bal) > 0.5 && !(now.get(p.code) && now.get(p.code).bal > 0.5));
+  const changed = res.parties.filter(p => old.get(p.code) && Math.abs(num(old.get(p.code).bal) - p.bal) > 0.5 && p.bal > 0.5 && num(old.get(p.code).bal) > 0.5);
+  const total = res.parties.reduce((s, p) => s + Math.max(0, p.bal), 0), withBal = res.parties.filter(p => p.bal > 0.5).length;
+  S.prPending = Object.assign({ src }, res);
+  const li = (list, f) => list.slice(0, 40).map(p => `<div class="kv"><span>${esc(prName(p))} <span class="muted">· ${esc(p.code)}</span></span><b>${f(p)}</b></div>`).join("") + (list.length > 40 ? `<p class="muted">…and ${list.length - 40} more</p>` : "");
+  openModal(`<h3>Check before saving<button class="x" data-a="close">×</button></h3>
+  <p>${res.kind === "ledger" ? `<b>Ledger</b>: ${res.rows} lines` : `<b>Balance list</b>: ${res.rows} lines (no dates, so the ledger and "pending since" stay as before)`} from <b>${esc(src)}</b>.</p>
+  <div class="grid prg"><div class="stat"><span>Total receivable</span><b>${money(total)}</b></div><div class="stat"><span>Parties with balance</span><b>${withBal}</b></div><div class="stat"><span>New</span><b style="color:var(--amb)">${isNew.length}</b></div><div class="stat"><span>Cleared (paid off)</span><b style="color:var(--grn)">${cleared.length}</b></div></div>
+  ${res.bad.length ? `<div class="note">${res.bad.length} line(s) skipped: date or amount could not be read (lines ${res.bad.slice(0, 12).join(", ")}${res.bad.length > 12 ? "…" : ""}).</div>` : ""}
+  ${isNew.length ? `<div class="card rh"><h2>New parties</h2>${li(isNew, p => money(p.bal))}</div>` : ""}
+  ${cleared.length ? `<div class="card rh"><h2>Cleared: not in this data or balance 0</h2>${li(cleared, p => money(p.bal) + " → 0")}</div>` : ""}
+  ${changed.length ? `<div class="card rh"><h2>Balance changed (${changed.length})</h2>${li(changed, p => money(old.get(p.code).bal) + " → " + money(p.bal))}</div>` : ""}
+  <button class="btn pri block" data-a="prUpGo">Save this upload</button>`, true);
+}
+async function prSaveUpload() {
+  const res = S.prPending; if (!res) return; const at = new Date().toISOString(), by = S.me.name || S.me.username || "", t = todayISO();
+  const now = new Map(res.parties.map(p => [p.code, p])), ops = [];
+  res.parties.forEach(p => { const d = { code: p.code, title: p.title, bal: p.bal, upAt: at, gone: p.bal > 0.5 ? "" : t }; if (res.kind === "ledger") { d.led = p.led.sort((a, b) => a.d.localeCompare(b.d)); d.balOnly = false; } else d.balOnly = true; ops.push(b => b.set(doc(fs, "prParties", p.code), d, { merge: true })); });
+  const cleared = PR().parties.filter(p => !now.has(p.code) && num(p.bal) > 0.5);
+  cleared.forEach(p => ops.push(b => b.update(doc(fs, "prParties", p.code), { bal: 0, gone: t, upAt: at })));
+  const old = new Map(PR().parties.map(p => [p.code, p]));
+  const added = res.parties.filter(p => p.bal > 0.5 && !(old.get(p.code) && num(old.get(p.code).bal) > 0.5)).map(p => p.code);
+  const gone = cleared.map(p => p.code).concat(res.parties.filter(p => p.bal <= 0.5 && old.get(p.code) && num(old.get(p.code).bal) > 0.5).map(p => p.code));
+  ops.push(b => b.set(doc(collection(fs, "prUploads")), { at, by, uid: S.uid, kind: res.kind, src: res.src || "", rows: res.rows, parties: res.parties.filter(p => p.bal > 0.5).length, total: r2(res.parties.reduce((s, p) => s + Math.max(0, p.bal), 0)), added, cleared: gone }));
+  const btn = $("#sheet [data-a=prUpGo]"); if (btn) btn.disabled = true;
+  if (await write(() => D.batched(ops))) { closeModal(); S.prPending = null; toast("Upload saved: " + res.parties.length + " parties"); }
+  else if (btn) btn.disabled = false;
+}
+function vPrUp() {
+  const ups = PR().ups, fx = PR().fixes;
+  return `<div class="card"><h2>Upload today's GL data</h2><p class="muted" style="margin:0 0 10px">Upload the <b>ledger</b> (SubsideryCode, SubsideryTitle, DocumentDate, Amount). Balances, the ledger and "pending since" are worked out from it. A party that is not in the data any more is marked cleared. A balance list (code, title, balance) also works, but it has no dates.</p>
+  <div class="actions"><button class="btn pri" data-a="prUpFile">📂 Choose Excel / CSV file</button></div>
+  <form data-f="prPaste"><label class="f"><span>…or copy the columns from Excel / Google Sheet (with the heading row) and paste here</span><textarea name="t" rows="5" placeholder="SubsideryCode	SubsideryTitle	DocumentDate	Amount"></textarea></label><button class="btn block">Read pasted data</button></form></div>
+  <div class="card"><h2>Upload history</h2>${ups.length ? `<div style="overflow:auto"><table class="tbl rrd"><thead><tr><th>Date</th><th>By</th><th>Type</th><th class="r">Parties</th><th class="r">Total receivable</th><th class="r">New</th><th class="r">Cleared</th></tr></thead><tbody>${ups.map(u => `<tr><td>${fmtAt(u.at)}</td><td>${esc(u.by || "")}</td><td>${u.kind === "ledger" ? "Ledger" : u.kind === "sheet" ? "Old Google Sheet" : "Balance list"}</td><td class="r">${u.parties || 0}</td><td class="r">${money(u.total)}</td><td class="r">${(u.added || []).length}</td><td class="r">${(u.cleared || []).length}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="margin:0">Nothing uploaded yet.</p>`}</div>
+  ${prFixesCard(fx)}
+  ${isSuper() ? `<div class="card"><h2>Old Google Sheet history</h2><p class="muted" style="margin:0 0 10px">${fx ? `Imported on ${fmtAt(fx.at)}: ${fx.calls || 0} old calls and remarks, ${fx.phones || 0} mobile numbers.` : `Import the call history, promises and mobile numbers from the "Payment Reminder" Google Sheet once (file <b>plot-receivable-import.json</b>).`}</p><button class="btn" data-a="prImport">${fx ? "Import again (replaces the old sheet history)" : "Import old sheet file"}</button></div>` : ""}`;
+}
+function prFixesCard(fx) {
+  if (!fx || !(fx.fixes || []).length) return "";
+  const by = {}; fx.fixes.forEach(f => { by[f.kind] = by[f.kind] || { n: 0, fixed: 0 }; by[f.kind].n++; if (f.status !== "flagged" && f.status !== "info") by[f.kind].fixed++; });
+  return `<div class="card"><h2>Google Sheet mistakes found and fixed</h2><p class="muted" style="margin:0 0 10px">Kept as a record of the errors in the old "Payment Reminder" sheet and what was done about each one during the import (${fmtAt(fx.at)}).</p>
+  <div style="overflow:auto"><table class="tbl rrd"><thead><tr><th>Mistake</th><th class="r">Found</th><th class="r">Fixed</th><th class="r">To check</th></tr></thead><tbody>${Object.entries(by).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r g">${v.fixed}</td><td class="r ${v.n - v.fixed ? "d" : ""}">${v.n - v.fixed || ""}</td></tr>`).join("")}</tbody></table></div>
+  <div class="actions"><button class="btn" data-a="prFixList">See every row</button><button class="btn" data-a="prFixPrint">🖨 Print</button><button class="btn" data-a="prFixCsv">⬇ Excel (CSV)</button></div></div>`;
+}
+const prFixStatus = s => s === "flagged" ? "To check" : s === "info" ? "Note" : "Fixed";
+function prFixRowsHtml(list) { return `<table class="tbl rrd"><thead><tr><th>Mistake</th><th>Party</th><th>Sheet row</th><th>Was</th><th>Now</th><th>Status</th><th>Why</th></tr></thead><tbody>${list.map(f => `<tr><td>${esc(f.kind)}</td><td>${f.code ? esc(prParse(f.name).name) + ` <span class="muted">${esc(f.code)}</span>` : "—"}</td><td>${f.row ? "Response Data " + f.row : ""}</td><td>${esc(f.was || "")}</td><td>${esc(f.now || "")}</td><td>${prFixStatus(f.status)}</td><td>${esc(f.note || "")}</td></tr>`).join("")}</tbody></table>`; }
+function prFixList() { const fx = PR().fixes; if (!fx) return; openModal(`<h3>Google Sheet mistakes (${fx.fixes.length})<button class="x" data-a="close">×</button></h3><div style="overflow:auto;max-height:70vh">${prFixRowsHtml(fx.fixes)}</div>`, true); }
+function prFixPrint() { const fx = PR().fixes; if (fx) prPrintHtml("Google Sheet mistakes fixed", `<p>Source: ${esc(fx.source || "")}. Imported ${fmtAt(fx.at)}${fx.by ? " by " + esc(fx.by) : ""}.</p>` + prFixRowsHtml(fx.fixes), true); }
+function prCsvDl(name, head, rows) { const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"'; saveFile(name, new Blob(["\ufeff" + [head].concat(rows).map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); }
+function prFixCsv() { const fx = PR().fixes; if (fx) prCsvDl("google-sheet-mistakes.csv", ["Mistake", "Code", "Party", "Sheet row", "Was", "Now", "Status", "Why"], fx.fixes.map(f => [f.kind, f.code, f.name, f.row ? "Response Data " + f.row : "", f.was, f.now, prFixStatus(f.status), f.note])); }
+/* One-time import of the old Google Sheet (file made from Response Data, Customer Response, Phone and DailyUpdateData2). */
+async function prImportFile(file) {
+  let d; try { d = JSON.parse(await file.text()); } catch (e) { return toast("That is not the import file"); }
+  if (!d || d.kind !== "rg-plot-receivable-import") return toast("That is not the plot receivable import file");
+  const oldSheet = PR().calls.filter(c => c.src);
+  if (!(await ask("Import the old Google Sheet?", `${(d.calls || []).length} old calls/remarks, ${(d.parties || []).length} parties with balance and their mobile numbers will be added.${oldSheet.length ? " The " + oldSheet.length + " calls from the earlier sheet import will be replaced." : ""} Calls entered in the app are kept.`, "Import"))) return;
+  const at = new Date().toISOString(), by = S.me.name || S.me.username || "", ops = [], have = new Map(PR().parties.map(p => [p.code, p]));
+  oldSheet.forEach(c => ops.push(b => b.delete(doc(fs, "prCalls", c.id))));
+  let phones = 0;
+  (d.parties || []).forEach(p => { const h = have.get(p.code), x = { code: p.code, title: (h && h.title) || p.title, phone: (h && h.phone) || p.phone || "", phone2: (h && h.phone2) || p.phone2 || "" }; if (p.phone) phones++; if (!h) Object.assign(x, { bal: num(p.bal), balOnly: true, upAt: at, gone: "" }); ops.push(b => b.set(doc(fs, "prParties", p.code), x, { merge: true })); });
+  (d.phones || []).forEach(p => { const h = have.get(p.code); phones++; ops.push(b => b.set(doc(fs, "prParties", p.code), h ? { phone: h.phone || p.phone || "", phone2: h.phone2 || p.phone2 || "" } : { code: p.code, title: p.title || "", phone: p.phone || "", phone2: p.phone2 || "", bal: 0, gone: "" }, { merge: true })); });
+  const titles = new Map((d.parties || []).concat(d.phones || []).map(p => [p.code, p.title]));
+  (d.calls || []).forEach((c, i) => { const x = { code: c.code, title: titles.get(c.code) || (have.get(c.code) || {}).title || "", out: c.out || "note", note: c.note || "", day: c.day || "", at: (c.day || "2000-01-01") + "T12:00:" + pad(i % 60) + "." + String(i).padStart(6, "0").slice(-3) + "Z", uid: S.uid, by: "Old sheet", bal: num(c.bal), src: c.src || "sheet" }; if (c.row) x.row = c.row; if (c.pDate) x.pDate = c.pDate; if (c.next) x.next = c.next; ops.push(b => b.set(doc(collection(fs, "prCalls")), x)); });
+  ops.push(b => b.set(doc(fs, "prMeta", "sheetFixes"), { at, by, source: d.source || "", made: d.made || "", fixes: d.fixes || [], calls: (d.calls || []).length, phones }));
+  if (!PR().ups.length) ops.push(b => b.set(doc(collection(fs, "prUploads")), { at, by, uid: S.uid, kind: "sheet", src: "Google Sheet balance list", rows: (d.parties || []).length, parties: (d.parties || []).length, total: r2((d.parties || []).reduce((s, p) => s + num(p.bal), 0)), added: (d.parties || []).map(p => p.code), cleared: [] }));
+  openModal(`<h3>Importing…</h3><p class="muted">${ops.length} records. Please wait.</p>`);
+  if (await write(() => D.batched(ops))) { closeModal(); toast("Old sheet imported: " + (d.calls || []).length + " calls"); } else closeModal();
+}
+
+/* ---- Report: totals, aging (FIFO pending dues by age), company-wise, promises, callers ---- */
+function vPrRep() {
+  const rows = prRows(), t = todayISO(), total = rows.reduce((s, r) => s + r.bal, 0), over = rows.reduce((s, r) => s + r.due, 0);
+  const B = [["Not yet due", -1e9, -1], ["0–30 days", 0, 30], ["31–90 days", 31, 90], ["91–180 days", 91, 180], ["181–365 days", 181, 365], ["Over 1 year", 366, 1e9]];
+  const ag = B.map(() => ({ a: 0, n: new Set() })); let noLed = 0;
+  rows.forEach(r => { if (!r.p.led || !r.p.led.length || r.p.balOnly) { noLed += r.bal; return; } r.L.open.forEach(x => { const d = x.d > t ? -1 : daysSince(x.d), i = B.findIndex(b => d >= b[1] && d <= b[2]); if (i >= 0) { ag[i].a += x.left; ag[i].n.add(r.p.code); } }); });
+  const co = {}; rows.forEach(r => { const k = prParse(r.p.title).co || "—"; co[k] = co[k] || { n: 0, bal: 0, due: 0 }; co[k].n++; co[k].bal += r.bal; co[k].due += r.due; });
+  const wk = addDays(t, 7), act = rows.filter(r => r.c && r.c.out === "promise" && r.c.pDate > t);
+  const week = act.filter(r => r.c.pDate <= wk), m0 = t.slice(0, 7);
+  const since = addDays(t, -30), cs = PR().calls.filter(c => !c.src && c.day >= since), who = {};
+  cs.forEach(c => { const k = c.by || "—"; who[k] = who[k] || { n: 0, p: 0, amt: 0 }; who[k].n++; if (c.out === "promise") { who[k].p++; who[k].amt += num(c.pAmt); } });
+  S.prRepRows = rows;
+  return `<div class="grid prg"><div class="stat"><span>Total receivable</span><b>${money(total)}</b></div><div class="stat"><span>Due now</span><b style="color:var(--red)">${money(over)}</b></div><div class="stat"><span>Promised next 7 days</span><b style="color:var(--grn)">${money(week.reduce((s, r) => s + num(r.c.pAmt), 0))}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${rows.filter(r => r.k === "broken").length}</b></div></div>
+  <div class="actions"><button class="btn" data-a="prRepPrint">🖨 Print</button><button class="btn" data-a="prRepCsv">⬇ Excel (CSV)</button></div>
+  <div class="rgrid"><div class="card" id="prAge"><h2>How old are the dues? (pending amount by age)</h2><table class="tbl rrd"><thead><tr><th>Age</th><th class="r">Parties</th><th class="r">Pending</th></tr></thead><tbody>${B.map((b, i) => `<tr><td>${b[0]}</td><td class="r">${ag[i].n.size}</td><td class="r">${money(ag[i].a)}</td></tr>`).join("")}${noLed > 0.5 ? `<tr><td>No ledger yet (balance only)</td><td class="r"></td><td class="r">${money(noLed)}</td></tr>` : ""}</tbody></table></div>
+  <div class="card" id="prCo"><h2>Company-wise</h2><table class="tbl rrd"><thead><tr><th>Company</th><th class="r">Parties</th><th class="r">Receivable</th><th class="r">Due now</th></tr></thead><tbody>${Object.entries(co).sort((a, b) => b[1].bal - a[1].bal).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${money(v.bal)}</td><td class="r">${money(v.due)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h2>Promises</h2><div class="kv"><span>Open promises</span><b>${act.length} · ${money(act.reduce((s, r) => s + num(r.c.pAmt), 0))}</b></div><div class="kv"><span>Due in the next 7 days</span><b>${week.length}</b></div><div class="kv"><span>Kept (balance left)</span><b style="color:var(--grn)">${rows.filter(r => r.k === "kept").length}</b></div><div class="kv"><span>Broken</span><b style="color:var(--red)">${rows.filter(r => r.k === "broken").length}</b></div><div class="kv"><span>Due today</span><b>${rows.filter(r => r.k === "due").length}</b></div></div>
+  <div class="card"><h2>Calls in the last 30 days (in the app)</h2>${Object.keys(who).length ? `<table class="tbl rrd"><thead><tr><th>By</th><th class="r">Calls</th><th class="r">Promises</th><th class="r">Promised</th></tr></thead><tbody>${Object.entries(who).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${v.p}</td><td class="r">${money(v.amt)}</td></tr>`).join("")}</tbody></table>` : `<p class="muted" style="margin:0">No calls entered in the app yet.</p>`}</div></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl rrd" id="prTbl"><thead><tr><th>Party</th><th>Co.</th><th class="r">Balance</th><th class="r">Due now</th><th>Pending since</th><th>Last call</th><th>Next</th><th>Status</th></tr></thead><tbody>${rows.sort((a, b) => b.bal - a.bal).map(r => `<tr data-a="prCall" data-id="${esc(r.p.code)}" style="cursor:pointer"><td><b>${esc(prName(r.p))}</b><div class="muted" style="font-size:12px">${esc(r.p.code)} · ${esc(prParse(r.p.title).plot)}</div></td><td>${esc(prParse(r.p.title).co)}</td><td class="r">${money(r.bal)}</td><td class="r">${money(r.due)}</td><td>${r.since ? fmtDate(r.since) + ` <span class="muted">(${daysSince(r.since)}d)</span>` : "—"}</td><td>${r.c ? fmtDate(r.c.day) + ": " + esc(r.c.note || "") : "—"}</td><td>${r.nx ? fmtDate(r.nx) : "now"}</td><td>${prWhy(r).replace(/<span class="muted">.*$/, "")}</td></tr>`).join("") || `<tr><td colspan="8" class="empty">No receivable.</td></tr>`}</tbody></table></div>`;
+}
+function prRepCsv() { const rows = (S.prRepRows || prRows()).slice().sort((a, b) => b.bal - a.bal); const K = { new: "Not called yet", snz: "Snoozed", kept: "Promise kept", due: "Promise due today", broken: "Promise broken", back: "Call again" }; prCsvDl("plot-receivable-" + todayISO() + ".csv", ["Code", "Company", "Party", "Plot", "Size", "Title", "Mobile", "Mobile 2", "Balance", "Due now", "Pending since", "Days", "Last call", "Last remarks", "Last result", "Next call", "Status"], rows.map(r => { const x = prParse(r.p.title); return [r.p.code, x.co, x.name, x.plot, x.size, r.p.title, r.p.phone, r.p.phone2, Math.round(r.bal), Math.round(r.due), fmtDate(r.since), r.since ? daysSince(r.since) : "", r.c ? fmtDate(r.c.day) : "", r.c ? r.c.note : "", r.c ? prOut(r.c.out)[0] : "", r.nx ? fmtDate(r.nx) : "", K[r.k]]; })); }
+function prRepPrint() { const a = $("#prAge"), c = $("#prCo"), tb = $("#prTbl"); prPrintHtml("Plot receivable report", `${a ? a.innerHTML : ""}${c ? c.innerHTML : ""}<h3>Parties</h3>${tb ? tb.outerHTML : ""}`, true); }
+
 /* ---- Reports hub: every report / print in one place, with what it shows ---- */
 function vReports() {
   const pl = pendingList(), np = noPhoneDues().length, lm = latestBillMonth();
@@ -1395,6 +1705,11 @@ function vReports() {
   ${rep("Home visit sheet (print)", "Daily list for the person who goes door to door, with blank columns to fill.", b("visitSheet", "Print"))}
   ${rep("Plots with no mobile number", `${np} plot${np === 1 ? "" : "s"} with dues that can't be called. Add the number here.`, b("goRec", "Open", `data-v="call"`))}
   </div>
+  ${prAny() ? `<div class="card"><h2>🏷 Plot receivable (plot sales)</h2>
+  ${rep("Receivable calls", "Who to call today for plot sales dues, with each party's history and ledger.", go("pr", "Open", 1))}
+  ${rep("Receivable report", "Total, aging of dues, company-wise, promises. Print / Excel.", go("prrep", "Open"))}
+  ${rep("Upload receivable", "Upload the GL ledger; upload history; Google Sheet mistakes list.", go("prup", "Open"))}
+  </div>` : ""}
   <div class="card"><h2>🧾 Bills${lm ? " · " + mLabel(lm) : ""}</h2>
   ${rep("Print all bills", "2 bills on each A4 page, or only the unpaid ones.", go("bills", "Go to Bills"))}
   ${rep("Monthly JV (Excel) & JV record", "Journal voucher of the month's bills for the accounts software. Every month's JV is saved in the record and can be downloaded again.", b("jvXl", "Open"))}
@@ -2238,6 +2553,18 @@ document.addEventListener("click", async e => {
     case "goRec": S.view = "recovery"; S.rtab = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "rrange": { const [a2, b2] = t.dataset.v.split("-").map(Number); S.rmin = a2; S.rmax = b2; render(true); break; }
     case "recCall": recCallModal(id); break;
+    case "prTab": S.prtab = t.dataset.v; render(true); break;
+    case "prCall": prCallModal(id, t.dataset.v); break;
+    case "prPhone": prPhoneModal(id); break;
+    case "prLedPrint": prLedPrint(id); break;
+    case "prUpFile": { const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".xlsx,.xlsm,.xls,.csv,.txt"; fi.onchange = () => { if (fi.files[0]) prUploadFile(fi.files[0]); }; fi.click(); break; }
+    case "prUpGo": prSaveUpload(); break;
+    case "prImport": { const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.onchange = () => { if (fi.files[0]) prImportFile(fi.files[0]); }; fi.click(); break; }
+    case "prFixList": prFixList(); break;
+    case "prFixPrint": prFixPrint(); break;
+    case "prFixCsv": prFixCsv(); break;
+    case "prRepPrint": prRepPrint(); break;
+    case "prRepCsv": prRepCsv(); break;
     case "myInbox": chatModal(S.me.hid, t.dataset.k); break;
     case "msgStatus": { const res = t.dataset.v === "resolved", now = new Date().toISOString(), who = S.me.name || S.me.username || "";
       const f = res ? { status: "resolved", resolvedAt: now, resolvedBy: who } : { status: "open", resolvedAt: "", resolvedBy: "", reopenedAt: now };
@@ -2323,6 +2650,7 @@ document.addEventListener("change", async e => {
   else if (t.id === "bm") { S.billMonth = t.value; S.q = ""; render(true); }
   else if (t.id === "crFrom" || t.id === "crTo") { const [f, to] = crRange(); S.crFrom = f; S.crTo = to; S[t.id] = t.value; S.crp = "custom"; render(true); }
   else if ((t.name === "out" || t.name === "mode") && t.closest("form[data-f=recCall]")) recSync();
+  else if (t.name === "out" && t.closest("form[data-f=prCall]")) prSync();
   else if (t.id === "rmin" || t.id === "rmax") { S[t.id] = num(t.value); render(true); }
   else if (t.id === "newchat") { if (t.value) chatModal(t.value); t.value = ""; }
   else if (t.name === "kind" && t.closest("form[data-f=msg]")) { const pf = $("#payf"); if (pf) pf.style.display = t.value === "payment" ? "" : "none"; }
@@ -2400,6 +2728,9 @@ document.addEventListener("submit", async e => {
   else if (k === "pay") savePay(f);
   else if (k === "rcvPay") saveRcv(f);
   else if (k === "recCall") saveRecCall(f);
+  else if (k === "prCall") savePrCall(f);
+  else if (k === "prPhone") savePrPhone(f);
+  else if (k === "prPaste") { const txt = String(fd.get("t") || ""); if (!txt.trim()) return toast("Paste the data first"); prPreview(prParseRows(prReadText(txt)), "pasted data"); }
   else if (k === "rights") { const u = S.users.find(x => x.uid === f.dataset.id); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], rights = {}; RIGHTS.flatMap(g => g[1]).forEach(([k2]) => { const c = f.querySelector(`input[name="${k2}"]`); if (c && c.checked && !def.includes(k2)) rights[k2] = true; }); if (await write(() => D.setRights(u.uid, rights))) { closeModal(); toast("Rights saved for " + (u.name || u.username)); } }
   else if (k === "visitSheet") { visitSheetPrint(fd); closeModal(); }
   else if (k === "jvXl") { jvDownload(fd, f.dataset.m); closeModal(); }

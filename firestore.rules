@@ -18,6 +18,8 @@ service cloud.firestore {
     function isStaff() { return hasRole() && (me().role == 'staff' || rt('inbox') || rt('creport')); }
     function readerLike() { return isReader() || rt('readings'); }
     function isRecovery() { return hasRole() && (me().role == 'recovery' || rt('recovery')); }
+    // Plot receivable (plot sales dues from the GL), given per login in Settings → User rights
+    function prAny() { return rt('prCalls') || rt('prUpload') || rt('prReport'); }
     // Complaints staff rights, set by the admin in Settings (settings/main.staffRights)
     function sr(k, d) { return get(/databases/$(database)/documents/settings/main).data.get('staffRights', {}).get(k, d); }
     function staffTopicOk(t) {
@@ -140,6 +142,35 @@ service cloud.firestore {
           && request.resource.data.note is string && request.resource.data.note.size() > 0
           && request.resource.data.hid is string);
       allow update, delete: if isAdmin();
+    }
+
+    // Plot receivable: one document per party (code) with balance, GL ledger lines and mobile numbers.
+    // Uploads change balances and ledgers; the call person may only change the mobile numbers.
+    match /prParties/{code} {
+      allow read: if isAdmin() || prAny();
+      allow create, delete: if isAdmin() || rt('prUpload');
+      allow update: if isAdmin() || rt('prUpload')
+        || (rt('prCalls') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'phone2']));
+    }
+    // Plot receivable calls: the call person adds only their own calls; only the admin can change or delete.
+    match /prCalls/{id} {
+      allow read: if isAdmin() || prAny();
+      allow create: if isAdmin()
+        || (rt('prCalls')
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.note is string && request.resource.data.note.size() > 0
+          && request.resource.data.code is string);
+      allow update, delete: if isAdmin();
+    }
+    match /prUploads/{id} {
+      allow read: if isAdmin() || prAny();
+      allow create: if isAdmin() || rt('prUpload');
+      allow update, delete: if isAdmin();
+    }
+    // Record of the mistakes found in the old Google Sheet during the one-time import
+    match /prMeta/{id} {
+      allow read: if isAdmin() || prAny();
+      allow write: if isAdmin();
     }
 
     // Inbox: complaints, messages and payment screenshots between a plot and the office.
