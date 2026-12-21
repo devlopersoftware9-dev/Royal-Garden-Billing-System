@@ -292,7 +292,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -1081,13 +1081,42 @@ function vRecovery() {
     body = list.map(recItem).join("") || `<div class="empty">${tab === "snz" ? "No snoozed plots." : "Nobody to call today ✓"}</div>`;
   }
   const np = S.mode === "admin" ? noPhoneDues() : [];
-  const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><span class="row"><button class="btn sm" data-a="recCall" data-id="${esc(x.h.id)}">Add home visit</button><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></span></div>`).join("")}</div>` : "";
+  const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><span class="row"><button class="btn sm" data-a="recCall" data-id="${esc(x.h.id)}">Add home visit</button><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></span></div>`).join("")}<div class="actions" style="margin-top:10px"><button class="btn" data-a="noNumSheet">🖨 Print sheet to collect numbers</button></div></div>` : "";
   return npBox + `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
   <div class="info">Tap a plot, call the owner (or note a home visit), then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
   <div class="card rangebox"><div class="row"><b style="font-size:14px">Balance from</b><input type="number" id="rmin" min="0" step="100" placeholder="Rs 0" value="${num(S.rmin) > 0 ? num(S.rmin) : ""}"><b style="font-size:14px">to</b><input type="number" id="rmax" min="0" step="100" placeholder="no limit" value="${num(S.rmax) > 0 ? num(S.rmax) : ""}">${[[0, 1000], [1000, 5000], [5000, 10000], [10000, 0]].map(([a, b]) => `<button class="chip ${num(S.rmin) === a && num(S.rmax) === b ? "on" : ""}" data-a="rrange" data-v="${a}-${b}">${b ? (a ? money(a) + "–" + money(b).replace("Rs ", "") : "Under " + money(b)) : money(a) + "+"}</button>`).join("")}${num(S.rmin) > 0 || num(S.rmax) > 0 ? `<button class="chip" data-a="rrange" data-v="0-0">✕ Clear</button>` : ""}</div>${rangeLabel(S.rmin, S.rmax) ? `<div class="muted" style="font-size:13px;margin-top:6px">Showing only plots whose balance is ${rangeLabel(S.rmin, S.rmax)}. This also applies to the printed visit sheet.</div>` : ""}</div>
   <div class="actions"><button class="btn" data-a="visitSheet">🏠 Print home visit sheet</button></div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><div class="chips">${[["call", "Call list", call.length], ["snz", "Snoozed", snz.length], ["log", "Call log", S.calls.length], ["cmp", "Calls vs visits", null]].map(([k, t, n]) => `<button class="chip ${tab === k ? "on" : ""}" data-a="rtab" data-v="${k}">${t}${n == null ? "" : " (" + n + ")"}</button>`).join("")}</div></div>
   ${tab === "cmp" ? body : `<div class="list">${body}</div>`}`;
+}
+/* Sheet to collect missing mobile numbers (and the new owner's name after a resale) door to door. */
+const noNumHouses = () => S.houses.filter(h => !recPhone(h));
+function noNumSheetModal() {
+  const dues = new Map(noPhoneDues().map(x => [x.h.id, x.bal])), all = noNumHouses().length;
+  if (!all) return toast("Every plot has a mobile number ✓");
+  openModal(`<h3>Print sheet: plots with no number<button class="x" data-a="close">×</button></h3>
+  <p class="muted" style="margin:0 0 10px">For the recovery person to go door to door and write the WhatsApp number, a second number and the owner's name if the plot was resold. Then enter them in Plots.</p>
+  <form data-f="noNumSheet"><label class="toggle"><input type="radio" name="w" value="dues" checked><span><b>Only plots with dues (${dues.size})</b></span></label>
+  <label class="toggle"><input type="radio" name="w" value="all"><span><b>All plots with no number (${all})</b></span></label>
+  <div class="f2" style="margin-top:12px"><label class="f"><span>Recovery person's name (printed on top)</span><input type="text" name="vby" value="${esc(S.lastVby || "")}"></label><label class="f"><span>Streets (optional, e.g. 1, 2, 5)</span><input type="text" name="streets" placeholder="All streets"></label></div>
+  <label class="toggle"><input type="checkbox" name="sb" checked><span><b>Show balance due</b></span></label>
+  <button class="btn pri block">Print sheet</button></form>`);
+}
+function noNumSheetPrint(fd) {
+  const vby = String(fd.get("vby") || "").trim(), t = todayISO(), sb = !!fd.get("sb"); S.lastVby = vby;
+  const dues = new Map(noPhoneDues().map(x => [x.h.id, x.bal])), streets = new Set(String(fd.get("streets") || "").split(/[,\s]+/).filter(Boolean));
+  let rows = noNumHouses().map(h => ({ h, bal: dues.get(h.id) || 0 }));
+  if (fd.get("w") === "dues") rows = rows.filter(r => r.bal > 0);
+  if (streets.size) rows = rows.filter(r => streets.has(String(r.h.street || String(r.h.no).split(".")[0])));
+  rows.sort((a, b) => hsort(a.h, b.h));
+  if (!rows.length) return toast("No plots for this choice");
+  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  w.document.write(`<!DOCTYPE html><html><head><title>Plots with no number ${fmtDate(t)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial;margin:0}h2{margin:0 0 2px;font-size:16px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}table{border-collapse:collapse;width:100%;font-size:11px}td,th{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}td{height:42px}th{background:#eee;font-size:10.5px}tr{page-break-inside:avoid}thead{display:table-header-group}.r{text-align:right;white-space:nowrap}.s{color:#555;font-size:9.5px}</style></head><body>
+  <div class="top"><div><h2>${esc(st().name)} — Plots with no mobile number</h2>Date: <b>${fmtDate(t)}</b> &nbsp; Recovery person: <b>${esc(vby) || "________________"}</b> &nbsp; ${rows.length} plots</div><div class="s">Write the WhatsApp number, a second number and, if the plot was resold, the new owner's name. Bring this sheet back to the office.</div></div>
+  <table><thead><tr><th>#</th><th>Plot</th><th style="width:15%">Owner on record</th>${sb ? `<th class="r">Due</th>` : ""}<th style="width:14%">WhatsApp number</th><th style="width:14%">Second number</th><th style="width:7%">Resold? Yes / No</th><th style="width:16%">New owner's name</th><th style="width:${sb ? 17 : 22}%">Remarks</th></tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.h.no)}</b>${r.h.street ? `<br><span class="s">Street ${esc(r.h.street)}</span>` : ""}</td><td>${esc(r.h.owner || "")}</td>${sb ? `<td class="r">${r.bal > 0 ? `<b>${money(r.bal)}</b>` : "—"}</td>` : ""}<td></td><td></td><td></td><td></td><td></td></tr>`).join("")}
+  </tbody></table><p style="margin-top:10px">Recovery person's signature: ____________________ &nbsp;&nbsp; Entered in app by (office): ____________________</p><script>print()<\/script></body></html>`);
+  w.document.close();
 }
 /* Daily home-visit sheet: printed for the person who goes door to door. Paid plots drop off by themselves. */
 function visitSheetModal() {
@@ -1203,6 +1232,7 @@ function vReports() {
   <div class="card"><h2>📞 Recovery</h2>
   ${rep("Recovery call list", "Who to call today, promises due, broken promises. Filter by balance range.", b("goRec", "Open", `data-v="call"`, 1))}
   ${rep("Calls vs visits", "For each plot: what the owner said on the phone next to what they said at home.", b("goRec", "Open", `data-v="cmp"`))}
+  ${rep("No-number plots: collect numbers (print)", "Sheet for the recovery person to write WhatsApp number, second number and the new owner's name if the plot was resold.", b("noNumSheet", "Print"))}
   ${rep("Home visit sheet (print)", "Daily list for the person who goes door to door, with blank columns to fill.", b("visitSheet", "Print"))}
   ${rep("Plots with no mobile number", `${np} plot${np === 1 ? "" : "s"} with dues that can't be called. Add the number here.`, b("goRec", "Open", `data-v="call"`))}
   </div>
@@ -2036,6 +2066,7 @@ document.addEventListener("click", async e => {
     case "rtab": S.rtab = t.dataset.v; render(true); break;
     case "cmpCsv": cmpCsv(); break;
     case "visitSheet": visitSheetModal(); break;
+    case "noNumSheet": noNumSheetModal(); break;
     case "goRec": S.view = "recovery"; S.rtab = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "rrange": { const [a2, b2] = t.dataset.v.split("-").map(Number); S.rmin = a2; S.rmax = b2; render(true); break; }
     case "recCall": recCallModal(id); break;
@@ -2203,6 +2234,7 @@ document.addEventListener("submit", async e => {
   else if (k === "recCall") saveRecCall(f);
   else if (k === "rights") { const u = S.users.find(x => x.uid === f.dataset.id); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], rights = {}; RIGHTS.flatMap(g => g[1]).forEach(([k2]) => { const c = f.querySelector(`input[name="${k2}"]`); if (c && c.checked && !def.includes(k2)) rights[k2] = true; }); if (await write(() => D.setRights(u.uid, rights))) { closeModal(); toast("Rights saved for " + (u.name || u.username)); } }
   else if (k === "visitSheet") { visitSheetPrint(fd); closeModal(); }
+  else if (k === "noNumSheet") { noNumSheetPrint(fd); closeModal(); }
   else if (k === "dueEdit") { const m = f.dataset.m, d = String(fd.get("due") || ""); if (!d) return; if (await write(() => D.setDueDate(m, d))) { closeModal(); toast("Due date changed to " + fmtDate(d)); } }
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
   else if (k === "arr1") { const m = f.dataset.m, id = f.dataset.id; const n = await setArrears(m, { [id]: num(fd.get("amt")) }); if (n >= 0) { toast(n ? "Previous balance saved" : "No change"); setTimeout(() => billModal(m, id), 150); } }
