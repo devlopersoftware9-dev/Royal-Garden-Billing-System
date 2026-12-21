@@ -1055,7 +1055,7 @@ function recWhy(r) {
 }
 function recItem(r) {
   const c = r.c;
-  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${esc(recPhone(r.h))}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">${modeTag(c)} “${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} note${r.cs.length > 1 ? "s" : ""}</div>` : ""}</div></div>`;
+  return `<div class="item rc" data-a="recCall" data-id="${esc(r.h.id)}"><div class="hno">${esc(r.h.no)}</div><div class="m"><b>${esc(r.h.owner || "—")}</b><small>${esc(recPhone(r.h))}</small><div class="rcw">${recWhy(r)}</div>${c ? `<div class="rq">${modeTag(c)} “${esc(c.note || "")}” <span class="muted">· ${fmtDate(c.day)}${c.by ? " · " + esc(c.by) : ""}</span></div>` : ""}</div><div><div class="amt" style="color:var(--red)">${money(r.bal)}</div>${r.cs.length ? `<div class="muted" style="text-align:right;font-size:12px">${r.cs.length} note${r.cs.length > 1 ? "s" : ""}</div>` : ""}${actOk("rcvPay") ? `<div style="text-align:right"><button class="btn sm grn rcvb" data-a="rcvPay" data-id="${esc(r.h.id)}">Receive</button></div>` : ""}</div></div>`;
 }
 function recHist(hid, title) {
   const cs = callsOf(hid).reverse();
