@@ -125,6 +125,11 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Monthly JV records (one per bill month): exactly what was downloaded for the accounts software.
+    match /jvRecords/{m} {
+      allow read, write: if isAdmin() || rt('bills');
+    }
+
     // Recovery calls: one document per call (what the client said, promise date/amount, next call date).
     // The recovery person can only add their own calls; only the admin can change or delete them.
     match /recoveryCalls/{id} {

@@ -293,7 +293,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", rrPrint: "rreport", rrOrd: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrOrd: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -361,6 +361,7 @@ const docsToMap = (snap) => { const o = {}; snap.forEach(d => { o[d.id] = d.data
 function subscribeCommon() {
   listen(doc(fs, "settings", "main"), s => { S.settingsExists = s.exists(); S.settings = s.exists() ? s.data() : null; }, "s");
 }
+function listenJv() { listen(collection(fs, "jvRecords"), q => { S.jv = docsToMap(q); if ($("#sheet form[data-f=jvXl]") || $("#sheet [data-a=jvGet]")) { const f = $("#sheet .card .tbl.rr"); if (f) f.closest(".card").outerHTML = jvRecordHtml(); } }); }
 function subscribeAdmin() {
   S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
   listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
@@ -371,7 +372,7 @@ function subscribeAdmin() {
   listen(collection(fs, "users"), q => { S.users = q.docs.map(d => Object.assign({ uid: d.id }, d.data())); });
   listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
   listen(query(collection(fs, "messages"), orderBy("at", "desc"), limit(800)), q => { S.msgs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); refreshChat(); });
-  listenIssues(); listenCalls();
+  listenIssues(); listenCalls(); listenJv();
 }
 function listenCalls() { listen(query(collection(fs, "recoveryCalls"), orderBy("at", "desc"), limit(3000)), q => { S.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
 /* A staff login with chosen rights: the admin screens, only what the rights allow. */
@@ -386,6 +387,7 @@ function subscribeOffice() {
   if (can("bills")) listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
   if (can("issues") || can("readings")) listenIssues();
   if (can("recovery")) listenCalls();
+  if (can("bills")) listenJv();
 }
 function subscribeRecovery() {
   S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
@@ -502,6 +504,7 @@ const D = {
   async updateBills(m, map) { await D.batched(Object.entries(map).map(([hid, f]) => b => b.update(doc(fs, "bills", m + "_" + hid), f))); },
   createProof: p => setDoc(doc(collection(fs, "proofs")), p),
   newProofId: () => doc(collection(fs, "proofs")).id,
+  saveJv: (m, d) => setDoc(doc(fs, "jvRecords", m), d),
   saveReceiptImg: (id, image, meta) => setDoc(doc(fs, "private", "rcpt_" + id), Object.assign({ image }, meta)),
   getReceiptImg: id => getDoc(doc(fs, "private", "rcpt_" + id)).then(d => d.exists() ? d.data().image : ""),
   createProofWithId: (id, p) => setDoc(doc(fs, "proofs", id), p),
@@ -1190,28 +1193,46 @@ function jvRows(m, o) {
 }
 function jvModal(m) {
   if (!m || !S.bills[m]) return toast("No bills for this month yet");
-  const o = jvOpt(), rows = jvRows(m, o), noCode = rows.filter(r => !r.code).length;
+  const o = jvOpt(), rows = jvRows(m, o), noCode = rows.filter(r => !r.code).length, rec = (S.jv || {})[m];
   openModal(`<h3>JV Excel · ${mLabel(m)}<button class="x" data-a="close">×</button></h3>
   <p class="muted" style="margin:0 0 10px">One debit line per plot: this month's water bill + maintenance only (no previous balance, no fine). ${rows.length} plots · Total ${money(rows.reduce((s, r) => s + r.deb, 0))}.</p>
+  ${rec ? `<div class="info">A JV for ${mLabel(m)} is already in the record (${money(rec.total)}, saved ${fmtAt(rec.at)}${rec.by ? " by " + esc(rec.by) : ""}). Downloading again replaces the record with today's bills.</div>` : ""}
   ${noCode ? `<div class="note">${noCode} plot${noCode > 1 ? "s have" : " has"} no subscriber code (S-Code). Add it in Plots → edit plot → Subscriber code, or the S-Code cell stays empty.</div>` : ""}
   <form data-f="jvXl" data-m="${m}"><div class="f2"><label class="f"><span>A-Code</span><input name="acode" value="${esc(o.acode)}"></label><label class="f"><span>A-Title</span><input name="atitle" value="${esc(o.atitle)}"></label><label class="f"><span>S-Title starts with</span><input name="stitle" value="${esc(o.stitle)}"></label><label class="f"><span>Narration (Details) starts with</span><input name="narr" value="${esc(o.narr)}"></label><label class="f"><span>Credit line: S-Code</span><input name="ccode" value="${esc(o.ccode)}"></label><label class="f"><span>Credit line: S-Title</span><input name="ctitle" value="${esc(o.ctitle)}"></label></div>
-  <p class="muted" style="font-size:12.5px;margin:0 0 6px">The last line credits the total to the same account (A-Code) with this S-Code, so the JV balances.</p>
+  <p class="muted" style="font-size:12.5px;margin:0 0 6px">The last line credits the total to the same account (A-Code) with this S-Code, so the JV balances. Every download is saved in the JV record below.</p>
   <p class="muted" style="font-size:12.5px;margin:0 0 10px">Example line: <b>${esc((rows[0] || {}).det || "")}</b></p>
-  <button class="btn pri block">Download Excel</button></form>`);
+  <button class="btn pri block">Download Excel &amp; save in record</button></form>
+  ${jvRecordHtml()}`, true);
+}
+/* Saved JVs, one per bill month: exactly what was downloaded, so an old month can be downloaded again unchanged. */
+function jvRecordHtml() {
+  const months = [...new Set(billMonths().concat(Object.keys(S.jv || {})))].sort().reverse();
+  if (!months.length) return "";
+  return `<div class="card" style="margin-top:14px;padding:0;overflow:auto"><h2 style="padding:12px 12px 0">📒 JV record (every month)</h2><table class="tbl rr"><thead><tr><th>Month</th><th class="r">JV total</th><th>Saved</th><th></th></tr></thead><tbody>${months.map(m => {
+    const r = (S.jv || {})[m], now = S.bills[m] ? jvRows(m, jvOpt()).reduce((s, x) => s + x.deb, 0) : null;
+    const changed = r && now != null && Math.round(now) !== Math.round(r.total);
+    return `<tr><td><b>${mLabel(m)}</b></td><td class="r">${r ? money(r.total) + `<div class="muted" style="font-size:11.5px">${r.plots} plots</div>` : `<span class="muted">—</span>`}</td><td>${r ? `${fmtAt(r.at)}${r.by ? "<br><span class='muted' style='font-size:12px'>" + esc(r.by) + "</span>" : ""}${changed ? `<div style="color:var(--red);font-size:12px">Bills changed after this JV (now ${money(now)})</div>` : ""}` : `<span class="badge b-unpaid">Not made yet</span>`}</td><td class="r">${r ? `<button class="btn sm" data-a="jvGet" data-m="${m}">Download saved</button>` : ""}${S.bills[m] && !r ? `<button class="btn sm pri" data-a="jvXl" data-m="${m}">Make</button>` : ""}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+async function jvFile(m, o, lines) {
+  let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
+  const n = v => /^\d+$/.test(String(v)) ? +v : v, tot = lines.reduce((s, r) => s + num(r.v), 0), mon = EN_M[+m.slice(5, 7) - 1] + "-" + m.slice(2, 4);
+  const aoa = [["", "", "", "", "", "", tot, tot], ["A-Code", "A-Title", "S-Code", "S-Title", "Details", "CostCentre", "Debit", "Credit"]].concat(lines.map(r => [n(o.acode), o.atitle, n(r.c), r.t, r.d, "-", num(r.v), ""]), [[n(o.acode), o.atitle, n(o.ccode), o.ctitle, `${o.narr} ${mon}[Total ${lines.length} plots]`, "-", "", tot]]);
+  const ws = X.utils.aoa_to_sheet(aoa);
+  for (let i = 0; i < aoa.length; i++) for (const c of [6, 7]) { const x = ws[X.utils.encode_cell({ r: i, c })]; if (x && typeof x.v === "number") x.z = "#,##0"; }
+  ws["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 10 }, { wch: 44 }, { wch: 62 }, { wch: 11 }, { wch: 11 }, { wch: 11 }];
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "JV " + mon);
+  saveFile("JV-" + m + ".xlsx", new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
 }
 async function jvDownload(fd, m) {
   const o = {}; ["acode", "atitle", "stitle", "narr", "ccode", "ctitle"].forEach(k => o[k] = String(fd.get(k) || "").trim()); try { localStorage.setItem("rgJv2", JSON.stringify(o)); } catch (e) {}
   const rows = jvRows(m, o); if (!rows.length) return toast("No bill lines for this month");
-  let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
-  const tot = rows.reduce((s, r) => s + r.deb, 0);
-  const aoa = [["", "", "", "", "", "", tot, ""], ["A-Code", "A-Title", "S-Code", "S-Title", "Details", "CostCentre", "Debit", "Credit"]].concat(rows.map(r => [/^\d+$/.test(o.acode) ? +o.acode : o.acode, o.atitle, /^\d+$/.test(r.code) ? +r.code : r.code, r.stitle, r.det, "-", r.deb, ""]), [[/^\d+$/.test(o.acode) ? +o.acode : o.acode, o.atitle, /^\d+$/.test(o.ccode) ? +o.ccode : o.ccode, o.ctitle, `${o.narr} ${EN_M[+m.slice(5, 7) - 1]}-${m.slice(2, 4)}[Total ${rows.length} plots]`, "-", "", tot]]);
-  aoa[0][7] = tot;
-  const ws = X.utils.aoa_to_sheet(aoa);
-  for (let i = 0; i < aoa.length; i++) { const c = ws[X.utils.encode_cell({ r: i, c: 6 })]; if (c && typeof c.v === "number") c.z = "#,##0"; const d = ws[X.utils.encode_cell({ r: i, c: 7 })]; if (d && typeof d.v === "number") d.z = "#,##0"; }
-  ws["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 10 }, { wch: 44 }, { wch: 62 }, { wch: 11 }, { wch: 11 }, { wch: 9 }];
-  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "JV " + EN_M[+m.slice(5, 7) - 1] + "-" + m.slice(2, 4));
-  saveFile("JV-" + m + ".xlsx", new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const lines = rows.map(r => ({ c: r.code, t: r.stitle, d: r.det, v: r.deb })), total = lines.reduce((s, r) => s + r.v, 0);
+  await jvFile(m, o, lines);
+  const old = (S.jv || {})[m], log = ((old && old.log) || []).concat([{ at: new Date().toISOString(), by: S.me.name || S.me.username || "", total }]).slice(-20);
+  write(() => D.saveJv(m, { month: m, opt: o, lines, total, plots: lines.length, at: new Date().toISOString(), by: S.me.name || S.me.username || "", uid: S.uid, log }));
 }
+function jvGet(m) { const r = (S.jv || {})[m]; if (!r) return toast("No saved JV for this month"); jvFile(m, Object.assign({}, JV_DEF, r.opt || {}), r.lines || []); }
 /* ===== Recovery report: opening balance vs each bill after it =====
    Every plot's payments (all bills) are matched to what it owed: by default the opening balance first, then the oldest bill.
    Opening = previous balance on the plot's first bill. Later hand-edits of a previous balance count as opening too. */
@@ -1335,7 +1356,7 @@ function vReports() {
   </div>
   <div class="card"><h2>🧾 Bills${lm ? " · " + mLabel(lm) : ""}</h2>
   ${rep("Print all bills", "2 bills on each A4 page, or only the unpaid ones.", go("bills", "Go to Bills"))}
-  ${rep("Monthly JV (Excel)", "Journal voucher of the month's bills for the accounts software: one debit line per plot (water + maintenance, no previous balance).", b("jvXl", "Download"))}
+  ${rep("Monthly JV (Excel) & JV record", "Journal voucher of the month's bills for the accounts software. Every month's JV is saved in the record and can be downloaded again.", b("jvXl", "Open"))}
   ${rep("Bills as PDF / WhatsApp / Email", "Download all or unpaid bills as one PDF, or send them one by one.", go("bills", "Go to Bills"))}
   </div>
   <div class="card"><h2>🛠 Residents &amp; meters</h2>
@@ -2164,6 +2185,7 @@ document.addEventListener("click", async e => {
     case "rtab": S.rtab = t.dataset.v; render(true); break;
     case "cmpCsv": cmpCsv(); break;
     case "rrCsv": rrCsv(); break;
+    case "jvGet": jvGet(t.dataset.m); break;
     case "jvXl": jvModal(t.dataset.m || S.billMonth || latestBillMonth()); break;
     case "rrPrint": rrPrint(); break;
     case "rrOrd": S.rrOrd = t.dataset.v; render(true); break;
