@@ -157,6 +157,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .boot{padding:70px 24px;text-align:center;color:var(--mute)}
 .qrprev{width:130px;height:130px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl.rr th.r,.tbl.rr td.r{text-align:right;white-space:nowrap}.tbl.rr th{background:#f1f5f4;padding:10px 8px}.tbl.rr td{padding:9px 8px}.tbl.rr tr.op td{background:#fbf7ee}.tbl.rr tr.tot td{background:#f1f5f4}.rrbar{height:8px;border-radius:4px;background:#e6ecea;overflow:hidden;margin:3px 0}.rrbar i{display:block;height:100%;background:var(--grn)}
 .tbl td,.tbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .tbl th{color:var(--mute);font-weight:600;font-size:12px}
 .login{max-width:380px;margin:0 auto;padding:40px 20px}
@@ -281,7 +282,7 @@ const RIGHTS = [
   ["Plots & meters", [["plots", "See plots", "Plot list, owners and mobile numbers."], ["plotsEdit", "Add / edit plots", "Change owner, mobile number, marla, sold; import Excel."], ["readings", "Enter meter readings", "Add this month's readings (a saved reading can only be changed by the admin)."], ["issues", "Meter issues", "See meter problems and mark them repaired."]]],
   ["Bills", [["bills", "See & send bills", "Open bills; print, PDF, WhatsApp and email."], ["billsManage", "Manage bills", "Generate / regenerate, fines, previous balances, due date, delete a payment."]]],
   ["Money", [["pending", "Pending dues", "Pending list and the Receivables report (print / Excel)."], ["receive", "Receive payment", "Record cash, JazzCash or bank payments."], ["proofs", "Approve payment screenshots", "Approve or reject payments sent by residents."]]],
-  ["Recovery", [["recovery", "Recovery calls & home visits", "Call list, home visits, Calls vs visits, home visit sheet."]]],
+  ["Recovery", [["recovery", "Recovery calls & home visits", "Call list, home visits, Calls vs visits, home visit sheet."], ["rreport", "Recovery report", "How much of the opening balance and of each bill has been recovered."]]],
   ["Residents", [["inbox", "Inbox", "Complaints and messages from residents."], ["creport", "Complaints report", "Complaints received and solved, print / Excel."]]],
   ["Data", [["backup", "Download backup", "Download all plots, readings and bills."]]]];
 const RLABEL = Object.fromEntries(RIGHTS.flatMap(g => g[1]).map(x => [x[0], x[1]]));
@@ -290,9 +291,9 @@ const ROLE_NAME = { admin: "Admin", reader: "Meter reader", staff: "Complaints s
 const userRights = u => { const r = new Set(ROLE_RIGHTS[u && u.role] || []); Object.entries((u && u.rights) || {}).forEach(([k, v]) => { if (v) r.add(k); }); return r; };
 const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
-const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
+const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", rrPrint: "rreport", rrOrd: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -607,19 +608,19 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
-const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", reports: "Reports & Prints", norights: "No access" };
-const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need." };
+const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", reports: "Reports & Prints", norights: "No access" };
+const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
 function viewAdmin() {
   const s = st();
   let body;
   if (!S.settingsExists || !S.housesExists) { if (S.view !== "settings") body = viewSetup(); }
-  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
-  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, reports: vReports }[S.view] || vHome)();
+  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "rreport", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
+  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, rreport: vRReport, reports: vReports }[S.view] || vHome)();
   const pc = S.proofs.length;
   const ic = unreadAdmin();
   const sec = (title, items) => { const v = items.filter(x => canView(x[0])); return v.length ? `<div class="nsec">${title}</div>` + v.map(navBtn).join("") : ""; };
   const navBtn = ([k, t, i]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(i)}<span>${t}${k === "pending" && pc ? ` <span class="badge b-unpaid">${pc}</span>` : ""}${k === "inbox" && ic ? ` <span class="badge b-unpaid">${ic}</span>` : ""}${k === "issues" && openIssues().length ? ` <span class="badge b-issue">${openIssues().length}</span>` : ""}</span></button>`;
-  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${sec("Monthly work", NAV)}${sec("Recovery &amp; reports", [["recovery", "Recovery calls", "phone"], ["reports", "Reports & prints", "report"]])}${sec("Residents &amp; meters", [["inbox", "Inbox", "chat"], ["creport", "Complaints report", "report"], ["issues", "Meter issues", "readings"]])}${sec("Setup", [["logins", "Logins", "users"], ["colors", "Colors", "palette"], ["settings", "Settings", "settings"]])}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
+  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${sec("Monthly work", NAV)}${sec("Recovery &amp; reports", [["recovery", "Recovery calls", "phone"], ["rreport", "Recovery report", "report"], ["reports", "Reports & prints", "report"]])}${sec("Residents &amp; meters", [["inbox", "Inbox", "chat"], ["creport", "Complaints report", "report"], ["issues", "Meter issues", "readings"]])}${sec("Setup", [["logins", "Logins", "users"], ["colors", "Colors", "palette"], ["settings", "Settings", "settings"]])}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
   <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button><button class="ibtn ${S.view === "logins" ? "on" : ""}" data-a="tab" data-v="logins" aria-label="Logins">${icon("users")}</button><button class="ibtn ${S.view === "colors" ? "on" : ""}" data-a="tab" data-v="colors" aria-label="Colors">${icon("palette")}</button><button class="ibtn ${S.view === "settings" ? "on" : ""}" data-a="tab" data-v="settings" aria-label="Settings">${icon("settings")}</button>${limited() ? `<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
   <main><div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
   <nav class="bnav">${NAV.filter(x => canView(x[0])).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
@@ -1172,6 +1173,62 @@ function cmpCsv() {
   cmpRows().forEach(r => { const c = last(r.calls), v = last(r.visits); lines.push([r.h.no, r.h.owner, recPhone(r.h), Math.round(r.bal), fmtDate(c.day), c.by, c.out ? (ROUT[c.out] || [c.out])[0] : "", c.note, r.calls.length, fmtDate(v.day), v.by, v.out ? (ROUT[v.out] || [v.out])[0] : "", v.note, r.visits.length].map(q).join(",")); });
   saveFile("Calls-vs-visits-" + todayISO() + ".csv", new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" }));
 }
+/* ===== Recovery report: opening balance vs each bill after it =====
+   Every plot's payments (all bills) are matched to what it owed: by default the opening balance first, then the oldest bill.
+   Opening = previous balance on the plot's first bill. Later hand-edits of a previous balance count as opening too. */
+function rrCalc() {
+  const months = billMonths(), newFirst = S.rrOrd === "new";
+  const plots = [];
+  S.houses.forEach(h => {
+    const bs = months.map(m => [m, S.bills[m] && S.bills[m].b && S.bills[m].b[h.id]]).filter(x => x[1]);
+    if (!bs.length) return;
+    let open = 0, paid = 0, prev = null; const bill = {};
+    bs.forEach(([m, b]) => {
+      const arr = num(b.arrears);
+      open += prev ? arr - (prev.carried ? balance(prev) : 0) : arr;
+      bill[m] = r2(num(b.total) - arr); paid += num(b.paid); prev = b;
+    });
+    let pool = paid + (open < 0 ? -open : 0); const op = Math.max(0, open);
+    const order = newFirst ? bs.map(x => x[0]).reverse().concat(["open"]) : ["open"].concat(bs.map(x => x[0]));
+    const got = {};
+    order.forEach(k => { const owe = k === "open" ? op : Math.max(0, bill[k]); const g = Math.min(owe, pool); got[k] = r2(g); pool -= g; });
+    plots.push({ h, open: r2(op), bill, got, paid: r2(paid), adv: r2(pool), ms: bs.map(x => x[0]) });
+  });
+  plots.sort((a, b) => hsort(a.h, b.h));
+  const rows = [["open", "Opening balance"]].concat(months.map(m => [m, mLabel(m) + " bill"])).map(([k, t]) => {
+    let amt = 0, rec = 0, n = 0; plots.forEach(p => { const a = k === "open" ? p.open : (p.bill[k] != null ? Math.max(0, p.bill[k]) : null); if (a == null) return; amt += a; rec += num(p.got[k]); if (a > 0) n++; });
+    return { k, t, amt: r2(amt), rec: r2(rec), due: r2(amt - rec), n };
+  }).filter(r => r.k === "open" || r.n);
+  return { plots, rows, adv: r2(plots.reduce((s, p) => s + p.adv, 0)), paid: r2(plots.reduce((s, p) => s + p.paid, 0)) };
+}
+const pct = (a, b) => b > 0 ? Math.round(a / b * 100) + "%" : "—";
+function vRReport() {
+  const R = rrCalc(), q = S.q.trim().toLowerCase(), op = R.rows[0], bills = R.rows.slice(1);
+  const bAmt = bills.reduce((s, r) => s + r.amt, 0), bRec = bills.reduce((s, r) => s + r.rec, 0);
+  const bar = (a, b) => `<div class="rrbar"><i style="width:${b > 0 ? Math.min(100, a / b * 100) : 0}%"></i></div>`;
+  const plots = R.plots.filter(p => !q || (p.h.no + " " + (p.h.owner || "")).toLowerCase().includes(q));
+  const sumB = p => { let a = 0, g = 0; p.ms.forEach(m => { a += Math.max(0, p.bill[m]); g += num(p.got[m]); }); return [r2(a), r2(g)]; };
+  return `<div class="grid"><div class="stat"><span>Opening balance</span><b>${money(op.amt)}</b></div><div class="stat"><span>Opening recovered</span><b style="color:var(--grn)">${money(op.rec)} <small style="font-size:13px">${pct(op.rec, op.amt)}</small></b></div><div class="stat"><span>Bills after opening</span><b>${money(bAmt)}</b></div><div class="stat"><span>Bills recovered</span><b style="color:var(--grn)">${money(bRec)} <small style="font-size:13px">${pct(bRec, bAmt)}</small></b></div></div>
+  <div class="info">${S.rrOrd === "new" ? "Each payment is counted against the <b>newest bill first</b>, and the opening balance last." : "Each payment is counted against the <b>opening balance first</b>, then the oldest bill, then the next."} Total received: <b>${money(R.paid)}</b>${R.adv > 0 ? ` · Advance (paid more than owed): <b>${money(R.adv)}</b>` : ""}.</div>
+  <div class="toolbar"><div class="chips"><span class="muted" style="font-size:13px;align-self:center">Count payments against:</span><button class="chip ${S.rrOrd !== "new" ? "on" : ""}" data-a="rrOrd" data-v="old">Opening first</button><button class="chip ${S.rrOrd === "new" ? "on" : ""}" data-a="rrOrd" data-v="new">Newest bill first</button></div><span class="sp"></span><button class="btn sm" data-a="rrPrint">🖨 Print</button><button class="btn sm" data-a="rrCsv">Download Excel (CSV)</button></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl rr"><thead><tr><th></th><th class="r">Amount</th><th class="r">Recovered</th><th class="r">Still due</th><th style="min-width:140px">Recovery</th></tr></thead><tbody>${R.rows.map(r => `<tr${r.k === "open" ? ' class="op"' : ""}><td><b>${esc(r.t)}</b><div class="muted" style="font-size:12px">${r.n} plot${r.n === 1 ? "" : "s"}</div></td><td class="r">${money(r.amt)}</td><td class="r" style="color:var(--grn)"><b>${money(r.rec)}</b></td><td class="r" style="color:var(--red)">${money(r.due)}</td><td>${bar(r.rec, r.amt)}<small>${pct(r.rec, r.amt)}</small></td></tr>`).join("")}
+  <tr class="tot"><td><b>Total</b></td><td class="r"><b>${money(op.amt + bAmt)}</b></td><td class="r"><b>${money(op.rec + bRec)}</b></td><td class="r"><b>${money(op.amt + bAmt - op.rec - bRec)}</b></td><td>${bar(op.rec + bRec, op.amt + bAmt)}<small>${pct(op.rec + bRec, op.amt + bAmt)}</small></td></tr></tbody></table></div>
+  <div class="toolbar" style="margin-top:16px"><input id="q" type="search" placeholder="Search plot or owner…" value="${esc(S.q)}"></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl rr"><thead><tr><th>Plot</th><th>Owner</th><th class="r">Opening</th><th class="r">Opening recovered</th><th class="r">Opening due</th><th class="r">Bills after</th><th class="r">Bills recovered</th><th class="r">Bills due</th><th class="r">Total paid</th></tr></thead><tbody>${plots.map(p => { const [a, g] = sumB(p); return `<tr><td><b>${esc(p.h.no)}</b></td><td>${esc(p.h.owner || "—")}</td><td class="r">${money(p.open)}</td><td class="r" style="color:var(--grn)">${money(p.got.open)}</td><td class="r" style="color:var(--red)">${money(p.open - p.got.open)}</td><td class="r">${money(a)}</td><td class="r" style="color:var(--grn)">${money(g)}</td><td class="r" style="color:var(--red)">${money(a - g)}</td><td class="r"><b>${money(p.paid)}</b>${p.adv > 0 ? `<div class="muted" style="font-size:11.5px">advance ${money(p.adv)}</div>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="9" class="empty">No plots</td></tr>`}</tbody></table></div>`;
+}
+function rrCsv() {
+  const R = rrCalc(), q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"', ms = R.rows.slice(1).map(r => r.k);
+  const head = ["Plot", "Owner", "Opening", "Opening recovered", "Opening due"].concat(...ms.map(m => [mLabel(m) + " bill", mLabel(m) + " recovered", mLabel(m) + " due"]), ["Total paid", "Advance"]);
+  const body = R.plots.map(p => [p.h.no, p.h.owner, p.open, p.got.open, r2(p.open - p.got.open)].concat(...ms.map(m => p.bill[m] == null ? ["", "", ""] : [Math.max(0, p.bill[m]), num(p.got[m]), r2(Math.max(0, p.bill[m]) - num(p.got[m]))]), [p.paid, p.adv]).map(q).join(","));
+  const sum = R.rows.map(r => [r.t, r.amt, r.rec, r.due, pct(r.rec, r.amt)].map(q).join(","));
+  saveFile("Recovery-report-" + todayISO() + ".csv", new Blob(["\ufeff" + [["Summary", "Amount", "Recovered", "Still due", "Recovery %"].map(q).join(",")].concat(sum, [""], [head.map(q).join(",")], body).join("\r\n")], { type: "text/csv" }));
+}
+function rrPrint() {
+  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const el = document.createElement("div"); el.innerHTML = vRReport(); el.querySelectorAll(".toolbar,.rrbar").forEach(x => x.remove());
+  w.document.write(`<!DOCTYPE html><html><head><title>Recovery report ${fmtDate(todayISO())}</title><style>@page{size:A4;margin:10mm}body{font:12px Arial;margin:0}h2{margin:0 0 4px}.grid{display:flex;gap:8px;margin:8px 0}.stat{border:1px solid #ccc;border-radius:6px;padding:6px 10px;flex:1}.stat span{display:block;color:#555;font-size:11px}.stat b{font-size:15px}.info{margin:6px 0 10px}.card{margin-bottom:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}.r{text-align:right}.muted{color:#666}tr{page-break-inside:avoid}thead{display:table-header-group}.tot td{background:#f4f4f4}</style></head><body><h2>${esc(st().name)} — Recovery report</h2><div>Printed ${fmtDate(todayISO())}</div>${el.innerHTML.replace(/color:var\(--(grn|red)\)/g, "")}<script>print()<\/script></body></html>`);
+  w.document.close();
+}
 function viewRecovery() {
   return `<header class="appbar mob"><div class="t"><b>Recovery calls</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header><main>${vRecovery()}</main>`;
 }
@@ -1231,6 +1288,7 @@ function vReports() {
   </div>
   <div class="card"><h2>📞 Recovery</h2>
   ${rep("Recovery call list", "Who to call today, promises due, broken promises. Filter by balance range.", b("goRec", "Open", `data-v="call"`, 1))}
+  ${rep("Recovery report", "How much of the opening balance has been recovered, and how much of each bill after it, separately.", go("rreport", "Open", 1))}
   ${rep("Calls vs visits", "For each plot: what the owner said on the phone next to what they said at home.", b("goRec", "Open", `data-v="cmp"`))}
   ${rep("No-number plots: collect numbers (print)", "Sheet for the recovery person to write WhatsApp number, second number and the new owner's name if the plot was resold.", b("noNumSheet", "Print"))}
   ${rep("Home visit sheet (print)", "Daily list for the person who goes door to door, with blank columns to fill.", b("visitSheet", "Print"))}
@@ -2065,6 +2123,9 @@ document.addEventListener("click", async e => {
     case "rightsAll": $("#sheet form[data-f=rights]").querySelectorAll("input[type=checkbox]:not(:disabled)").forEach(c => c.checked = t.dataset.v === "1"); break;
     case "rtab": S.rtab = t.dataset.v; render(true); break;
     case "cmpCsv": cmpCsv(); break;
+    case "rrCsv": rrCsv(); break;
+    case "rrPrint": rrPrint(); break;
+    case "rrOrd": S.rrOrd = t.dataset.v; render(true); break;
     case "visitSheet": visitSheetModal(); break;
     case "noNumSheet": noNumSheetModal(); break;
     case "goRec": S.view = "recovery"; S.rtab = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
