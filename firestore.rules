@@ -12,8 +12,12 @@ service cloud.firestore {
     function isReader() { return hasRole() && me().role == 'reader'; }
     function isResident() { return hasRole() && me().role == 'resident'; }
     function myHid() { return me().hid; }
-    function isStaff() { return hasRole() && me().role == 'staff'; }
-    function isRecovery() { return hasRole() && me().role == 'recovery'; }
+    // User-wise rights set by the admin in Settings → User rights (users/{uid}.rights = { key: true })
+    function rt(k) { return hasRole() && me().get('rights', {}).get(k, false) == true; }
+    function isOffice() { return hasRole() && me().get('rights', {}).size() > 0; }
+    function isStaff() { return hasRole() && (me().role == 'staff' || rt('inbox') || rt('creport')); }
+    function readerLike() { return isReader() || rt('readings'); }
+    function isRecovery() { return hasRole() && (me().role == 'recovery' || rt('recovery')); }
     // Complaints staff rights, set by the admin in Settings (settings/main.staffRights)
     function sr(k, d) { return get(/databases/$(database)/documents/settings/main).data.get('staffRights', {}).get(k, d); }
     function staffTopicOk(t) {
@@ -53,23 +57,26 @@ service cloud.firestore {
     }
 
     // Admin-only private config (e.g. the email script link and its secret key)
+    // Payment receipt screenshots (rcpt_*) can be added by users with the Receive payment right.
     match /private/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || (id.matches('rcpt_.*') && isOffice()) || (id == 'email' && rt('bills'));
+      allow create: if isAdmin() || (id.matches('rcpt_.*') && rt('receive'));
+      allow update, delete: if isAdmin();
     }
 
     // Plots: residents can only read their own plot
     match /houses/{hid} {
-      allow read: if isAdmin() || isReader() || isRecovery() || (isStaff() && sr('inbox', true)) || (isResident() && myHid() == hid);
-      allow write: if isAdmin();
+      allow read: if isAdmin() || isReader() || isRecovery() || isOffice() || (isStaff() && sr('inbox', true)) || (isResident() && myHid() == hid);
+      allow write: if isAdmin() || rt('plotsEdit');
     }
 
     // Meter readings: admin + meter readers only
     // Meter readings. Readers can only ADD a plot's reading; once entered, only the admin can correct or delete it.
     match /readings/{month} {
-      allow read: if isAdmin() || isReader();
-      allow create: if isAdmin() || isReader();
+      allow read: if isAdmin() || readerLike() || isOffice();
+      allow create: if isAdmin() || readerLike();
       allow update: if isAdmin()
-        || (isReader()
+        || (readerLike()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r', 'month'])
           && request.resource.data.month == resource.data.month
           && request.resource.data.r.diff(resource.data.r).changedKeys().size() == 0
@@ -80,13 +87,13 @@ service cloud.firestore {
     // Meter problems the reader notes while taking readings (leaks, broken meters).
     // Readers can add notes and mark them repaired; only the admin can reopen or delete.
     match /meterIssues/{id} {
-      allow read: if isAdmin() || isReader();
+      allow read: if isAdmin() || readerLike() || rt('issues');
       allow create: if isAdmin()
-        || (isReader()
+        || ((readerLike() || rt('issues'))
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.status == 'open');
       allow update: if isAdmin()
-        || (isReader()
+        || ((readerLike() || rt('issues'))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'fixedAt', 'fixedBy'])
           && request.resource.data.status == 'fixed');
       allow delete: if isAdmin();
@@ -95,23 +102,27 @@ service cloud.firestore {
     // Bill run info (month, due date) — no personal data
     match /billRuns/{month} {
       allow read: if hasRole();
-      allow write: if isAdmin();
+      allow write: if isAdmin() || rt('billsManage');
     }
 
     // One document per plot per month. Residents can only read their own.
     match /bills/{id} {
-      allow read: if isAdmin() || isRecovery() || (isResident() && resource.data.hid == myHid());
-      allow write: if isAdmin();
+      allow read: if isAdmin() || isRecovery() || isOffice() || (isResident() && resource.data.hid == myHid());
+      allow create, delete: if isAdmin() || rt('billsManage');
+      allow update: if isAdmin() || rt('billsManage')
+        || ((rt('receive') || rt('proofs')) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payments', 'paid']))
+        || (rt('bills') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['waSentAt', 'emailSentAt']));
     }
 
     // Payment proofs sent by residents; only the admin can approve/reject
     match /proofs/{id} {
-      allow read: if isAdmin() || (isResident() && resource.data.hid == myHid());
+      allow read: if isAdmin() || rt('proofs') || (isResident() && resource.data.hid == myHid());
       allow create: if isResident()
         && request.resource.data.hid == myHid()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || rt('proofs');
+      allow delete: if isAdmin();
     }
 
     // Recovery calls: one document per call (what the client said, promise date/amount, next call date).

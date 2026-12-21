@@ -149,6 +149,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .nsec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8fb8ac;padding:12px 12px 2px;font-weight:600}.side nav{gap:2px!important}.side nav{overflow-y:auto}
 .pdesc{color:var(--mute);margin:-6px 0 14px;font-size:14px}@media(min-width:900px){.pdesc{margin:-12px 0 18px}}
 .rgrid{display:grid;gap:14px}@media(min-width:900px){.rgrid{grid-template-columns:1fr 1fr}}.rep{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.rep:first-of-type{border-top:0}.rep .m{flex:1;min-width:0}.rep .m b{display:block}.rep .m small{color:var(--mute);display:block;font-size:13px}.rep .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rgh{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--pri);font-weight:700;margin:14px 0 2px}
 .item.rc{align-items:flex-start}.rcw{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}.rq{margin-top:5px;font-size:13.5px;white-space:normal;word-break:break-word}
 .rh{max-height:230px;overflow:auto;padding:12px 14px}.rh h2{font-size:14px;margin-bottom:8px}.tl{border-left:3px solid var(--pri2);padding:3px 0 7px 10px;font-size:14px}
 .outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.outs label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:9px 10px;font-size:14px;cursor:pointer}.outs label:has(input:checked){border-color:var(--pri);background:var(--pri2)}.outs input{accent-color:var(--pri);width:18px;height:18px;flex:none}
@@ -273,6 +274,31 @@ const SR = [["inbox", "Open the Inbox", "Without this the staff login sees nothi
 const sr = k => { const r = st().staffRights || {}; const d = SR.find(x => x[0] === k); return r[k] === undefined ? (d ? d[3] : false) : !!r[k]; };
 const isSuper = () => !!(S.me && S.me.role === "admin");
 const isOffice = () => S.mode === "admin" || S.mode === "staff";
+/* User-wise rights (Settings → User rights). Admin logins have every right. Saved in users/{uid}.rights and enforced in firestore.rules too. */
+const RIGHTS = [
+  ["Pages", [["home", "Dashboard", "Summary of readings, money collected and dues."], ["reports", "Reports & prints page", "The page that lists every report."]]],
+  ["Plots & meters", [["plots", "See plots", "Plot list, owners and mobile numbers."], ["plotsEdit", "Add / edit plots", "Change owner, mobile number, marla, sold; import Excel."], ["readings", "Enter meter readings", "Add this month's readings (a saved reading can only be changed by the admin)."], ["issues", "Meter issues", "See meter problems and mark them repaired."]]],
+  ["Bills", [["bills", "See & send bills", "Open bills; print, PDF, WhatsApp and email."], ["billsManage", "Manage bills", "Generate / regenerate, fines, previous balances, due date, delete a payment."]]],
+  ["Money", [["pending", "Pending dues", "Pending list and the Receivables report (print / Excel)."], ["receive", "Receive payment", "Record cash, JazzCash or bank payments."], ["proofs", "Approve payment screenshots", "Approve or reject payments sent by residents."]]],
+  ["Recovery", [["recovery", "Recovery calls & home visits", "Call list, home visits, Calls vs visits, home visit sheet."]]],
+  ["Residents", [["inbox", "Inbox", "Complaints and messages from residents."], ["creport", "Complaints report", "Complaints received and solved, print / Excel."]]],
+  ["Data", [["backup", "Download backup", "Download all plots, readings and bills."]]]];
+const RLABEL = Object.fromEntries(RIGHTS.flatMap(g => g[1]).map(x => [x[0], x[1]]));
+const ROLE_RIGHTS = { reader: ["readings", "issues"], staff: ["inbox"], recovery: ["recovery"] };
+const ROLE_NAME = { admin: "Admin", reader: "Meter reader", staff: "Complaints staff", recovery: "Recovery person", office: "Office staff" };
+const userRights = u => { const r = new Set(ROLE_RIGHTS[u && u.role] || []); Object.entries((u && u.rights) || {}).forEach(([k, v]) => { if (v) r.add(k); }); return r; };
+const can = k => isSuper() || userRights(S.me).has(k);
+const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
+const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
+const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
+const ACTION_RIGHT = { rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
+const limited = () => S.mode === "admin" && !isSuper();
+/* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
+function gateHtml(h) {
+  if (!limited()) return h;
+  return h.replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, b => { const tag = b.slice(0, b.indexOf(">")), a = (tag.match(/data-a="(\w+)"/) || [])[1]; if (!a) return b; if (a === "tab") return canView((tag.match(/data-v="(\w+)"/) || [])[1]) ? b : ""; return actOk(a) ? b : ""; });
+}
 const staffTopics = () => !sr("inbox") ? [] : ["complaint"].concat(sr("payments") ? ["payment"] : [], sr("messages") ? ["message"] : []);
 const topicOf = m => m.topic || m.kind || "message";
 const bOn = (role, k) => { const b = st().btns || {}; return !(b[role] && b[role][k] === false); };
@@ -346,6 +372,19 @@ function subscribeAdmin() {
   listenIssues(); listenCalls();
 }
 function listenCalls() { listen(query(collection(fs, "recoveryCalls"), orderBy("at", "desc"), limit(3000)), q => { S.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
+/* A staff login with chosen rights: the admin screens, only what the rights allow. */
+function subscribeOffice() {
+  S.ready = { s: false, h: false }; startSlowTimer(); staffKey = null;
+  listen(doc(fs, "settings", "main"), s => { S.settingsExists = s.exists(); S.settings = s.exists() ? s.data() : null; if (can("inbox") || can("creport")) syncStaffMsgs(); }, "s");
+  listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
+  listen(query(collection(fs, "readings"), orderBy("month", "desc"), limit(24)), q => { S.readings = docsToMap(q); });
+  listen(query(collection(fs, "billRuns"), orderBy("month", "desc"), limit(24)), q => { S.billRuns = docsToMap(q); rebuildBills(); });
+  listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); });
+  if (can("proofs")) listen(query(collection(fs, "proofs"), where("status", "==", "pending")), q => { S.proofs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
+  if (can("bills")) listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
+  if (can("issues") || can("readings")) listenIssues();
+  if (can("recovery")) listenCalls();
+}
 function subscribeRecovery() {
   S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
   listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
@@ -395,8 +434,9 @@ async function handleUser(u) {
   let me = null; try { const d = await getDoc(doc(fs, "users", u.uid)); me = d.exists() ? d.data() : null; } catch (e) { console.warn(e); }
   if (seq !== userSeq) return;
   if (!me) { S.mode = "norole"; render(true); return; }
-  S.me = me; S.owner = me.role === "admin"; S.view = "home"; S.q = "";
+  S.me = me; S.owner = me.role === "admin"; S.office = false; S.view = "home"; S.q = "";
   if (me.role === "admin") { S.mode = "admin"; subscribeAdmin(); }
+  else if (me.role === "office" || (ROLE_RIGHTS[me.role] && extraRights(me))) { S.mode = "admin"; S.office = true; subscribeOffice(); }
   else if (me.role === "reader") { S.mode = "reader"; subscribeReader(); }
   else if (me.role === "resident" && me.hid) { S.mode = "resident"; subscribeResident(); }
   else if (me.role === "staff") { S.mode = "staff"; subscribeStaff(); }
@@ -469,6 +509,7 @@ const D = {
   setIssue: (id, f) => updateDoc(doc(fs, "meterIssues", id), f),
   delIssue: id => deleteDoc(doc(fs, "meterIssues", id)),
   addCall: c => setDoc(doc(collection(fs, "recoveryCalls")), c),
+  setRights: (uid, rights) => updateDoc(doc(fs, "users", uid), { rights }),
   async markSeen(ids, field) { if (!ids.length) return; const b = writeBatch(fs); ids.slice(0, 450).forEach(id => b.update(doc(fs, "messages", id), { [field]: true })); await b.commit(); },
   async reviewProof(p, approve, note) {
     const b = writeBatch(fs);
@@ -550,7 +591,7 @@ function render(force) {
   else if (S.mode === "resident") app.innerHTML = viewResident();
   else if (S.mode === "staff") app.innerHTML = viewStaff();
   else if (S.mode === "recovery") app.innerHTML = viewRecovery();
-  else app.innerHTML = viewAdmin();
+  else app.innerHTML = gateHtml(viewAdmin());
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) { } } }
 }
 
@@ -565,20 +606,22 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
-const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", reports: "Reports & Prints" };
+const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", reports: "Reports & Prints", norights: "No access" };
 const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need." };
 function viewAdmin() {
   const s = st();
   let body;
   if (!S.settingsExists || !S.housesExists) { if (S.view !== "settings") body = viewSetup(); }
+  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
   if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, reports: vReports }[S.view] || vHome)();
   const pc = S.proofs.length;
   const ic = unreadAdmin();
+  const sec = (title, items) => { const v = items.filter(x => canView(x[0])); return v.length ? `<div class="nsec">${title}</div>` + v.map(navBtn).join("") : ""; };
   const navBtn = ([k, t, i]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(i)}<span>${t}${k === "pending" && pc ? ` <span class="badge b-unpaid">${pc}</span>` : ""}${k === "inbox" && ic ? ` <span class="badge b-unpaid">${ic}</span>` : ""}${k === "issues" && openIssues().length ? ` <span class="badge b-issue">${openIssues().length}</span>` : ""}</span></button>`;
-  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav><div class="nsec">Monthly work</div>${NAV.map(navBtn).join("")}<div class="nsec">Recovery &amp; reports</div>${navBtn(["recovery", "Recovery calls", "phone"])}${navBtn(["reports", "Reports & prints", "report"])}<div class="nsec">Residents &amp; meters</div>${navBtn(["inbox", "Inbox", "chat"])}${navBtn(["creport", "Complaints report", "report"])}${navBtn(["issues", "Meter issues", "readings"])}<div class="nsec">Setup</div>${navBtn(["logins", "Logins", "users"])}${navBtn(["colors", "Colors", "palette"])}${navBtn(["settings", "Settings", "settings"])}</nav><nav class="foot"><button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
-  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button><button class="ibtn ${S.view === "logins" ? "on" : ""}" data-a="tab" data-v="logins" aria-label="Logins">${icon("users")}</button><button class="ibtn ${S.view === "colors" ? "on" : ""}" data-a="tab" data-v="colors" aria-label="Colors">${icon("palette")}</button><button class="ibtn ${S.view === "settings" ? "on" : ""}" data-a="tab" data-v="settings" aria-label="Settings">${icon("settings")}</button></header>
+  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${sec("Monthly work", NAV)}${sec("Recovery &amp; reports", [["recovery", "Recovery calls", "phone"], ["reports", "Reports & prints", "report"]])}${sec("Residents &amp; meters", [["inbox", "Inbox", "chat"], ["creport", "Complaints report", "report"], ["issues", "Meter issues", "readings"]])}${sec("Setup", [["logins", "Logins", "users"], ["colors", "Colors", "palette"], ["settings", "Settings", "settings"]])}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
+  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button><button class="ibtn ${S.view === "logins" ? "on" : ""}" data-a="tab" data-v="logins" aria-label="Logins">${icon("users")}</button><button class="ibtn ${S.view === "colors" ? "on" : ""}" data-a="tab" data-v="colors" aria-label="Colors">${icon("palette")}</button><button class="ibtn ${S.view === "settings" ? "on" : ""}" data-a="tab" data-v="settings" aria-label="Settings">${icon("settings")}</button>${limited() ? `<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
   <main><div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
-  <nav class="bnav">${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
+  <nav class="bnav">${NAV.filter(x => canView(x[0])).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
 }
 function viewSetup() {
   return `<div class="card"><h2>Welcome — let's set up the system</h2><p class="muted">Bring in your plots first. The quickest way is to import your Excel profile file (or a backup file from the old app). You can also create a simple numbered list.</p>
@@ -617,7 +660,7 @@ function vHome() {
     : `<div class="card"><h2>No bills yet</h2><p class="muted" style="margin:0 0 12px">Once this month's readings are in, generate the bills from the Bills tab.</p><button class="btn pri" data-a="tab" data-v="bills">Go to Bills</button></div>`}
   <div class="card"><h2>Meter readings · ${mLabel(cm)}</h2><div class="bar" style="margin-bottom:12px"><i style="width:${sold.length ? done / sold.length * 100 : 0}%"></i></div><div class="kv"><span>Completed</span><b>${done}</b></div><div class="kv"><span>Remaining</span><b>${sold.length - done}</b></div><div class="kv"><span>Reader sees previous reading</span><b>${s.readerShowPrev !== false ? "Yes" : "No"}</b></div></div>
   <div class="card"><h2>Rates</h2><div class="kv"><span>Per marla</span><b>${money(s.marlaRate)}</b></div><div class="kv"><span>Water per unit</span><b>${s.unitRate ? "Rs " + s.unitRate : '<span style="color:var(--red)">Not set</span>'}</b></div><div class="kv"><span>Total marla (sold)</span><b>${r2(marla)}</b></div><div class="kv"><span>Monthly marla charges</span><b>${money(marla * num(s.marlaRate))}</b></div></div>
-  <div class="card"><h2>Logins</h2><div class="kv"><span>Residents with a login</span><b>${S.users.filter(u => u.role === "resident").length} / ${sold.length}</b></div><div class="kv"><span>Meter readers</span><b>${S.users.filter(u => u.role === "reader").length}</b></div><div class="row" style="margin-top:12px"><button class="btn" data-a="tab" data-v="logins">Manage logins</button><button class="btn" data-a="toReader">Preview reader view</button></div></div>
+  ${isSuper() ? "" : "<!--"}<div class="card"><h2>Logins</h2><div class="kv"><span>Residents with a login</span><b>${S.users.filter(u => u.role === "resident").length} / ${sold.length}</b></div><div class="kv"><span>Meter readers</span><b>${S.users.filter(u => u.role === "reader").length}</b></div><div class="row" style="margin-top:12px"><button class="btn" data-a="tab" data-v="logins">Manage logins</button><button class="btn" data-a="toReader">Preview reader view</button></div></div>${isSuper() ? "" : "-->"}
   </div>`;
 }
 
@@ -713,11 +756,24 @@ function vPending() {
 }
 
 /* ---- Settings ---- */
+function rightsSummary(u) { const r = [...userRights(u)]; return r.length ? r.map(k => RLABEL[k] || k).join(", ") : "No rights yet"; }
+function rightsCard() {
+  const us = S.users.filter(u => u.role !== "resident" && u.role !== "admin").sort((a, b) => String(a.name || a.username).localeCompare(b.name || b.username));
+  return `<div class="card" id="rightscard"><h2>User rights</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">Choose what each staff login can see and do: Receive payment, Recovery, Reports, Bills and so on. Admin logins always have every right. The user sees the change the next time they open or refresh the app.</p>
+  ${us.map(u => `<div class="kv"><span><b>${esc(u.name || u.username)}</b> <span class="muted">· ${esc(u.username)} · ${ROLE_NAME[u.role] || esc(u.role)}</span><br><small class="muted">${esc(rightsSummary(u))}</small></span><button class="btn sm pri" data-a="rightsUser" data-id="${esc(u.uid)}">Rights…</button></div>`).join("") || `<p class="muted">No staff logins yet. Create one in Logins → + Staff login (choose "Office staff").</p>`}</div>`;
+}
+function rightsModal(uid) {
+  const u = S.users.find(x => x.uid === uid); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], cur = userRights(u);
+  openModal(`<h3>Rights · ${esc(u.name || u.username)}<button class="x" data-a="close">×</button></h3>
+  <p class="muted" style="margin:0 0 6px">${esc(u.username)} · ${ROLE_NAME[u.role] || esc(u.role)}. Tick what this login may see and do.</p>
+  <form data-f="rights" data-id="${esc(uid)}">${RIGHTS.map(([g, list]) => `<div class="rgh">${g}</div>${list.map(([k, t, d]) => `<label class="toggle"><input type="checkbox" name="${k}" ${cur.has(k) ? "checked" : ""} ${def.includes(k) ? "disabled" : ""}><span><b>${t}</b><small>${d}${def.includes(k) ? " (comes with the " + (ROLE_NAME[u.role] || u.role) + " login)" : ""}</small></span></label>`).join("")}`).join("")}
+  <div class="row" style="margin-top:12px"><button type="button" class="btn sm" data-a="rightsAll" data-v="1">Tick all</button><button type="button" class="btn sm" data-a="rightsAll" data-v="0">Untick all</button><span class="sp"></span><button class="btn pri">Save rights</button></div></form>`);
+}
 function vSettings() {
   const s = st();
   const fld = (k, label, type = "text", extra = "") => `<label class="f"><span>${label}</span><input type="${type}" name="${k}" value="${esc(s[k])}" ${extra}></label>`;
   const tg = (k, label, sub) => `<label class="toggle"><input type="checkbox" name="${k}" ${s[k] !== false ? "checked" : ""}><span><b>${label}</b><small>${sub}</small></span></label>`;
-  return `<form data-f="settings"><div class="cols">
+  return rightsCard() + `<form data-f="settings"><div class="cols">
   <div class="card"><h2>Society</h2><div class="f2">${fld("name", "Name")}${fld("address", "Address (printed on bills)")}${fld("phone", "Contact / WhatsApp number (printed on bills)", "tel")}</div></div>
   <div class="card"><h2>Rates</h2><div class="f2">${fld("marlaRate", "Rate per marla (Rs)", "number", 'step="0.01" min="0"')}${fld("unitRate", "Water rate per unit (Rs)", "number", 'step="0.01" min="0"')}${fld("fineDefault", "Default late fine (Rs)", "number", 'step="1" min="0"')}${fld("dueDays", "Days until due date (new bills only)", "number", 'min="0"')}</div><p class="muted" style="margin:0;font-size:13px">New rates apply from the next bill run; existing bills are not changed.</p></div>
   <div class="card"><h2>JazzCash</h2><div class="f2">${fld("jazzNumber", "JazzCash number", "tel")}${fld("jazzTitle", "Account title")}</div></div>
@@ -785,7 +841,7 @@ function issPrint() {
 /* ---- READER ---- */
 function viewReader() {
   const m = S.readMonth, { sold, list, doneN } = readingRows(m);
-  return `<header class="appbar mob">${S.owner ? `<button class="ibtn" data-a="toAdmin" aria-label="Back">${icon("back")}</button>` : ""}<div class="t"><b>Meter Reading</b><small>${esc(st().name)}</small></div>${!S.owner ? `<button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
+  return `<header class="appbar mob">${S.owner || S.office ? `<button class="ibtn" data-a="toAdmin" aria-label="Back">${icon("back")}</button>` : ""}<div class="t"><b>Meter Reading</b><small>${esc(st().name)}</small></div>${!S.owner && !S.office ? `<button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
   <main>${S.writeDenied ? `<div class="err">Your readings are not being saved. Please contact the admin.</div>` : ""}
   ${readerTabs()}${S.rview === "issues" ? vIssues() : `
   ${progressCard(m, doneN, sold.length)}
@@ -805,7 +861,7 @@ function vLogins() {
   return `<div class="grid"><div class="stat"><span>Resident logins</span><b>${withN} / ${sold.length}</b><em>sold plots with a login</em></div><div class="stat"><span>Staff logins</span><b>${staff.length}</b><em>admins, readers, complaints and recovery staff</em></div></div>
   <div class="info">Each resident logs in with their username and password and sees <b>only their own plot's bills</b>. Passwords are shown only once, when created or reset — send them straight away.</div>
   <div class="actions"><button class="btn pri" data-a="bulkLogins" ${withN < sold.length ? "" : "disabled"}>Create logins for all (${sold.length - withN})</button><button class="btn" data-a="addStaff">+ Staff login</button></div>
-  <div class="card"><h2>Staff</h2>${staff.map(u => `<div class="kv"><span><b>${esc(u.username)}</b> · ${({ admin: "Admin", reader: "Meter reader", staff: "Complaints staff", recovery: "Recovery person" })[u.role] || esc(u.role)}${u.name ? " · " + esc(u.name) : ""}${u.uid === S.uid ? " (you)" : ""}</span><span class="row">${u.uid === S.uid ? "" : `<button class="btn sm" data-a="resetLogin" data-id="${esc(u.uid)}">Reset password</button><button class="btn sm red" data-a="removeLogin" data-id="${esc(u.uid)}">Remove</button>`}</span></div>`).join("") || `<p class="muted">No staff logins yet.</p>`}</div>
+  <div class="card"><h2>Staff</h2>${staff.map(u => `<div class="kv"><span><b>${esc(u.username)}</b> · ${ROLE_NAME[u.role] || esc(u.role)}${u.name ? " · " + esc(u.name) : ""}${u.uid === S.uid ? " (you)" : ""}</span><span class="row">${u.uid === S.uid ? "" : `${u.role !== "admin" ? `<button class="btn sm pri" data-a="rightsUser" data-id="${esc(u.uid)}">Rights…</button>` : ""}<button class="btn sm" data-a="resetLogin" data-id="${esc(u.uid)}">Reset password</button><button class="btn sm red" data-a="removeLogin" data-id="${esc(u.uid)}">Remove</button>`}</span></div>`).join("") || `<p class="muted">No staff logins yet.</p>`}</div>
   <div class="toolbar"><input id="q" type="search" placeholder="Search plot, owner or username…" value="${esc(S.q)}"><div class="chips">${[["all", "All"], ["none", "No login"], ["has", "Has login"]].map(([k, t]) => `<button class="chip ${S.lfilter === k ? "on" : ""}" data-a="lf" data-v="${k}">${t}</button>`).join("")}</div></div>
   <div class="list">${list.map(({ h, u }) => `<div class="item" data-a="loginItem" data-id="${esc(h.id)}"><div class="hno">${esc(h.no)}</div><div class="m"><b>${esc(h.owner || "—")}</b><small>${u ? "Username: " + esc(u.username) + (u.resetAt ? " · reset " + fmtDate(u.resetAt.slice(0, 10)) : "") : "No login yet"}${h.phone ? " · " + esc(h.phone) : ""}</small></div>${u ? '<span class="badge b-paid">Active</span>' : '<span class="badge b-no">None</span>'}</div>`).join("") || `<div class="empty">No plots</div>`}</div>`;
 }
@@ -1023,7 +1079,7 @@ function vRecovery() {
     const list = (tab === "snz" ? snz : call).filter(qf);
     body = list.map(recItem).join("") || `<div class="empty">${tab === "snz" ? "No snoozed plots." : "Nobody to call today ✓"}</div>`;
   }
-  const np = isSuper() ? noPhoneDues() : [];
+  const np = S.mode === "admin" ? noPhoneDues() : [];
   const npBox = np.length ? `<div class="card npbox"><h2>⚠ No mobile number: ${np.length} plot${np.length > 1 ? "s" : ""} with dues (${money(np.reduce((s, x) => s + x.bal, 0))})</h2><p class="muted" style="margin:0 0 10px;font-size:13.5px">These plots are <b>not sent to the recovery person</b> because there is no mobile number. Add the number and the plot moves into the recovery call list.</p>${np.map(x => `<div class="kv"><span><b>${esc(x.h.no)}</b> · ${esc(x.h.owner || "—")} · <b style="color:var(--red)">${money(x.bal)}</b></span><span class="row"><button class="btn sm" data-a="recCall" data-id="${esc(x.h.id)}">Add home visit</button><button class="btn sm pri" data-a="editHouse" data-id="${esc(x.h.id)}">Add number</button></span></div>`).join("")}</div>` : "";
   return npBox + `<div class="grid"><div class="stat"><span>To call today</span><b>${call.length}</b></div><div class="stat"><span>Promises due today</span><b style="color:var(--amb)">${call.filter(r => r.k === "due").length}</b></div><div class="stat"><span>Snoozed (promised)</span><b style="color:var(--grn)">${money(promised)}</b></div><div class="stat"><span>Broken promises</span><b style="color:var(--red)">${call.filter(r => r.k === "broken").length}</b></div></div>
   <div class="info">Tap a plot, call the owner (or note a home visit), then write what they said. A promise hides the plot until the promise date. On that date it comes back: <b>kept</b> if the payment came, <b>broken</b> if not.</div>
@@ -1063,7 +1119,7 @@ function visitSheetPrint(fd) {
 }
 function cmpRows() {
   const t = todayISO();
-  return pendingList().filter(x => (isSuper() || recPhone(x.h)) && inRange(x)).sort((a, b) => hsort(a.h, b.h)).map(x => { const cs = callsOf(x.h.id); return Object.assign({}, x, { calls: cs.filter(c => !isVisit(c)), visits: cs.filter(isVisit) }); });
+  return pendingList().filter(x => (S.mode === "admin" || recPhone(x.h)) && inRange(x)).sort((a, b) => hsort(a.h, b.h)).map(x => { const cs = callsOf(x.h.id); return Object.assign({}, x, { calls: cs.filter(c => !isVisit(c)), visits: cs.filter(isVisit) }); });
 }
 function cmpCell(list) {
   const c = list[list.length - 1]; if (!c) return `<span class="muted">—</span>`;
@@ -1072,7 +1128,7 @@ function cmpCell(list) {
 }
 function recCmp(q) {
   const rows = cmpRows().filter(r => !q || (r.h.no + " " + (r.h.owner || "")).toLowerCase().includes(q));
-  return `<div class="info">Last phone-call remarks and last home-visit remarks side by side for every plot with dues. Tap a plot to see its full history or add a visit.${isSuper() ? ` <button class="btn sm" data-a="cmpCsv" style="margin-left:6px">Download Excel (CSV)</button>` : ""}</div>
+  return `<div class="info">Last phone-call remarks and last home-visit remarks side by side for every plot with dues. Tap a plot to see its full history or add a visit.${S.mode === "admin" ? ` <button class="btn sm" data-a="cmpCsv" style="margin-left:6px">Download Excel (CSV)</button>` : ""}</div>
   <div class="card" style="padding:0;overflow:auto"><table class="tbl cmp"><thead><tr><th>Plot</th><th>Owner</th><th style="text-align:right">Receivable</th><th>📞 Phone call remarks</th><th>🏠 Home visit remarks</th></tr></thead><tbody>${rows.map(r => `<tr data-a="recCall" data-id="${esc(r.h.id)}"><td><b>${esc(r.h.no)}</b></td><td>${esc(r.h.owner || "—")}${recPhone(r.h) ? "" : `<div><span class="badge b-unpaid">No number</span></div>`}</td><td style="text-align:right;color:var(--red);white-space:nowrap"><b>${money(r.bal)}</b></td><td>${cmpCell(r.calls)}</td><td>${cmpCell(r.visits)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">No plots with dues.</td></tr>`}</tbody></table></div>`;
 }
 function cmpCsv() {
@@ -1129,7 +1185,7 @@ async function saveRecCall(f) {
 /* ---- Reports hub: every report / print in one place, with what it shows ---- */
 function vReports() {
   const pl = pendingList(), np = noPhoneDues().length, lm = latestBillMonth();
-  const rep = (title, what, btns) => `<div class="rep"><div class="m"><b>${title}</b><small>${what}</small></div><div class="btns">${btns}</div></div>`;
+  const rep = (title, what, btns) => { const g = gateHtml(btns); return /<button/.test(g) ? `<div class="rep"><div class="m"><b>${title}</b><small>${what}</small></div><div class="btns">${g}</div></div>` : ""; };
   const b = (a, t, extra = "", pri) => `<button class="btn sm${pri ? " pri" : ""}" data-a="${a}" ${extra}>${t}</button>`;
   const go = (v, t, pri) => b("tab", t, `data-v="${v}"`, pri);
   return `<div class="rgrid">
@@ -1157,7 +1213,7 @@ function vReports() {
   ${rep("Backup", "Download all plots, readings and bills as one file. Keep it safe.", b("backup", "Download"))}
   ${rep("Import plots from Excel", "Add or update plots from your Excel profile file.", go("houses", "Go to Plots"))}
   </div>
-  </div>`;
+  </div>`.replace(/<div class="card"><h2>[^<]*<\/h2>\s*<\/div>/g, "");
 }
 
 /* ---- Complaints report (admin) ---- */
@@ -1324,7 +1380,7 @@ function accountModal() {
 }
 
 /* ============ modal ============ */
-function openModal(html, wide) { const sh = $("#sheet"); sh.className = "sheet" + (wide ? " wide" : ""); sh.innerHTML = html; $("#modal").classList.remove("hidden"); }
+function openModal(html, wide) { const sh = $("#sheet"); sh.className = "sheet" + (wide ? " wide" : ""); sh.innerHTML = gateHtml(html); $("#modal").classList.remove("hidden"); }
 function closeModal() { S.chat = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; }
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 function ask(title, msg, okText = "Yes", danger) {
@@ -1353,9 +1409,11 @@ function houseModal(h) {
   <label class="f"><span>Opening balance (added to the first bill)</span><input type="number" name="prevBal" value="${esc(h.prevBal)}" step="1"></label>
   </div><label class="toggle" style="margin-bottom:14px"><input type="checkbox" name="sold" ${h.sold ? "checked" : ""}><span><b>Sold</b><small>Bills are generated only for sold plots.</small></span></label>
   <div class="row"><button class="btn pri">Save</button>${isNew ? "" : `<span class="sp"></span><button type="button" class="btn red" data-a="delHouse" data-id="${esc(h.id)}">Delete</button>`}</div></form>
-  ${hist ? `<h3 style="margin-top:22px">Bill history</h3><table class="tbl"><tr><th>Month</th><th>Units</th><th>Bill</th><th>Paid</th><th></th></tr>${hist}</table>` : ""}`);
+  ${can("plotsEdit") ? "" : `<p class="muted" style="font-size:13px">You can see this plot but not change it.</p>`}${hist ? `<h3 style="margin-top:22px">Bill history</h3><table class="tbl"><tr><th>Month</th><th>Units</th><th>Bill</th><th>Paid</th><th></th></tr>${hist}</table>` : ""}`);
 }
+function lockHouseForm() { const f = $("#sheet form[data-f=house]"); if (!f || can("plotsEdit")) return; f.querySelectorAll("input,select,textarea").forEach(e => e.disabled = true); f.querySelectorAll("button").forEach(e => e.remove()); }
 async function saveHouse(form) {
+  if (!can("plotsEdit")) return toast("You don't have the right to change plots");
   const fd = new FormData(form); const id = form.dataset.id;
   const no = String(fd.get("no") || "").trim(); if (!no) return toast("Enter a plot number");
   const list = S.houses.slice();
@@ -1942,6 +2000,7 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("[data-a]"); if (!t) return;
   const a = t.dataset.a, id = t.dataset.id, m = t.dataset.m;
   if (t.tagName === "A") return;
+  if (limited() && (a === "tab" ? !canView(t.dataset.v) : !actOk(a))) { toast("You don't have the right for this. Ask the admin."); return; }
   switch (a) {
     case "tab": S.view = t.dataset.v; S.q = ""; closeModal(); render(true); window.scrollTo(0, 0); break;
     case "close": closeModal(); break;
@@ -1966,6 +2025,8 @@ document.addEventListener("click", async e => {
     case "theme": { const v = t.dataset.v; if (await write(() => D.saveSettings(Object.assign({}, st(), { theme: v })))) toast("Colours changed"); break; }
     case "themeCustom": { const v = ($("#tcustom") || {}).value; if (/^#[0-9a-f]{6}$/i.test(v || "") && await write(() => D.saveSettings(Object.assign({}, st(), { theme: v.toLowerCase() })))) toast("Colours changed"); break; }
     case "chat": chatModal(id); break;
+    case "rightsUser": rightsModal(id); break;
+    case "rightsAll": $("#sheet form[data-f=rights]").querySelectorAll("input[type=checkbox]:not(:disabled)").forEach(c => c.checked = t.dataset.v === "1"); break;
     case "rtab": S.rtab = t.dataset.v; render(true); break;
     case "cmpCsv": cmpCsv(); break;
     case "visitSheet": visitSheetModal(); break;
@@ -1983,7 +2044,7 @@ document.addEventListener("click", async e => {
     case "lf": S.lfilter = t.dataset.v; render(true); break;
     case "loginItem": loginItemModal(id); break;
     case "bulkLogins": bulkLogins(); break;
-    case "addStaff": openModal(`<h3>Add staff login<button class="x" data-a="close">×</button></h3><form data-f="staffLogin"><div class="f2"><label class="f"><span>Role</span><select name="role"><option value="reader">Meter reader</option><option value="staff">Complaints staff (Inbox only)</option><option value="recovery">Recovery person (recovery calls only)</option><option value="admin">Admin (full access)</option></select></label><label class="f"><span>Name</span><input type="text" name="name"></label><label class="f"><span>Username</span><input type="text" name="u" autocapitalize="none" placeholder="e.g. reader1" required></label><label class="f"><span>Password</span><input type="text" name="p" value="${genPassword()}" required></label></div><button class="btn pri block">Create login</button></form>`); break;
+    case "addStaff": openModal(`<h3>Add staff login<button class="x" data-a="close">×</button></h3><form data-f="staffLogin"><div class="f2"><label class="f"><span>Role</span><select name="role"><option value="reader">Meter reader</option><option value="staff">Complaints staff (Inbox only)</option><option value="recovery">Recovery person (recovery calls only)</option><option value="office">Office staff (choose rights after creating)</option><option value="admin">Admin (full access)</option></select></label><label class="f"><span>Name</span><input type="text" name="name"></label><label class="f"><span>Username</span><input type="text" name="u" autocapitalize="none" placeholder="e.g. reader1" required></label><label class="f"><span>Password</span><input type="text" name="p" value="${genPassword()}" required></label></div><button class="btn pri block">Create login</button></form>`); break;
     case "resetLogin": { const u = S.users.find(x => x.uid === id); if (!u) break; if (!(await ask("Reset password?", "A new password will be created for <b>" + esc(u.username) + "</b>. The old password will stop working.", "Reset"))) break; try { const c = await D.resetLogin(u, genPassword()); credModal([Object.assign(c, { h: u.hid ? S.houses.find(h => h.id === u.hid) : null })]); } catch (e) { toast(e.message || "Could not reset"); } break; }
     case "removeLogin": { const u = S.users.find(x => x.uid === id); if (!u) break; if (await ask("Remove login?", "<b>" + esc(u.username) + "</b> will no longer be able to log in.", "Remove", true)) { if (await write(() => D.removeLogin(u))) { closeModal(); toast("Login removed"); } } break; }
     case "copyCred": { const c = S.lastCreds[+t.dataset.i]; try { await navigator.clipboard.writeText(credText(c, c.h)); toast("Copied"); } catch (e) { toast("Copy failed"); } break; }
@@ -1998,7 +2059,7 @@ document.addEventListener("click", async e => {
     case "addHouse": houseModal(null); break;
     case "importXl": { const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".xlsx,.xlsm,.xls,.csv"; fi.onchange = () => { if (fi.files[0]) importExcel(fi.files[0]); }; fi.click(); break; }
     case "importGo": { const md = (document.querySelector("input[name=imode]:checked") || {}).value || "merge"; if (md === "replace" && !(await ask("Replace the plot list?", "Plots that are not in the Excel file will be removed from the list.", "Replace", true))) break; applyImport(md); break; }
-    case "editHouse": houseModal(S.houses.find(h => h.id === id)); break;
+    case "editHouse": houseModal(S.houses.find(h => h.id === id)); lockHouseForm(); break;
     case "delHouse": { const h = S.houses.find(x => x.id === id); if (await ask("Delete this plot?", "Plot " + esc(h.no) + " will be removed from the list. Existing bills are kept.", "Delete", true)) { if (await write(() => D.saveHouses(S.houses.filter(x => x.id !== id)))) toast("Plot deleted"); } break; }
     case "bulkSold": openModal(`<h3>Mark several plots<button class="x" data-a="close">×</button></h3><form data-f="bulkSold"><label class="f"><span>Plot numbers, separated by commas (e.g. 4.10, 4.11, 5.02)</span><textarea name="nos" rows="3"></textarea></label><label class="toggle"><input type="radio" name="v" value="1" checked><span><b>Sold</b></span></label><label class="toggle" style="margin-bottom:12px"><input type="radio" name="v" value="0"><span><b>Unsold</b></span></label><button class="btn pri block">Apply</button></form>`); break;
     case "reading": readingModal(id); break;
@@ -2134,6 +2195,7 @@ document.addEventListener("submit", async e => {
   else if (k === "pay") savePay(f);
   else if (k === "rcvPay") saveRcv(f);
   else if (k === "recCall") saveRecCall(f);
+  else if (k === "rights") { const u = S.users.find(x => x.uid === f.dataset.id); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], rights = {}; RIGHTS.flatMap(g => g[1]).forEach(([k2]) => { const c = f.querySelector(`input[name="${k2}"]`); if (c && c.checked && !def.includes(k2)) rights[k2] = true; }); if (await write(() => D.setRights(u.uid, rights))) { closeModal(); toast("Rights saved for " + (u.name || u.username)); } }
   else if (k === "visitSheet") { visitSheetPrint(fd); closeModal(); }
   else if (k === "dueEdit") { const m = f.dataset.m, d = String(fd.get("due") || ""); if (!d) return; if (await write(() => D.setDueDate(m, d))) { closeModal(); toast("Due date changed to " + fmtDate(d)); } }
   else if (k === "fine") { const m = f.dataset.m, id = f.dataset.id; const amt = num(fd.get("amt")); if (amt <= 0) return; if (await setFine(m, id, num(S.bills[m].b[id].fine) + amt)) { toast("Fine added"); setTimeout(() => billModal(m, id), 150); } }
