@@ -1175,8 +1175,8 @@ function cmpCsv() {
 }
 /* ===== Monthly JV (journal voucher) Excel for the accounts software =====
    One debit line per plot: this month's water bill (UB) + maintenance (CTB). No previous balance, no fine. */
-const JV_DEF = { acode: "603060015", atitle: "RG WATER RECEIVABLE", stitle: "RG STY", narr: "GT Sty Bill", ccode: "3002043", ctitle: "RG WATER BILL COLLECTION" };
-function jvOpt() { try { return Object.assign({}, JV_DEF, (st().jv || {}), JSON.parse(localStorage.getItem("rgJv") || "{}")); } catch (e) { return Object.assign({}, JV_DEF); } }
+const JV_DEF = { acode: "603060015", atitle: "RG WATER RECEIVABLE", stitle: "RG STY", narr: "RG Sty Bill", ccode: "3002043", ctitle: "RG WATER BILL COLLECTION" };
+function jvOpt() { try { return Object.assign({}, JV_DEF, (st().jv || {}), JSON.parse(localStorage.getItem("rgJv2") || "{}")); } catch (e) { return Object.assign({}, JV_DEF); } }
 function jvRows(m, o) {
   const bill = S.bills[m]; if (!bill) return [];
   const mon = EN_M[+m.slice(5, 7) - 1] + "-" + m.slice(2, 4), hBy = new Map(S.houses.map(h => [h.id, h]));
@@ -1200,7 +1200,7 @@ function jvModal(m) {
   <button class="btn pri block">Download Excel</button></form>`);
 }
 async function jvDownload(fd, m) {
-  const o = {}; ["acode", "atitle", "stitle", "narr", "ccode", "ctitle"].forEach(k => o[k] = String(fd.get(k) || "").trim()); try { localStorage.setItem("rgJv", JSON.stringify(o)); } catch (e) {}
+  const o = {}; ["acode", "atitle", "stitle", "narr", "ccode", "ctitle"].forEach(k => o[k] = String(fd.get(k) || "").trim()); try { localStorage.setItem("rgJv2", JSON.stringify(o)); } catch (e) {}
   const rows = jvRows(m, o); if (!rows.length) return toast("No bill lines for this month");
   let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
   const tot = rows.reduce((s, r) => s + r.deb, 0);
