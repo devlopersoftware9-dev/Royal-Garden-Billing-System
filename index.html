@@ -1472,7 +1472,7 @@ function vPr() {
 function prHist(code) {
   const cs = prCallsOf(code).reverse();
   if (!cs.length) return `<p class="muted" style="margin:0 0 12px">No earlier calls yet.</p>`;
-  return `<div class="card rh"><h2>What the client said before (${cs.length})</h2>${cs.map(c => `<div class="tl"><div class="muted" style="font-size:12.5px">${c.day ? fmtDate(c.day) : "date not written"}${c.by ? " · " + esc(c.by) : ""} · <span class="badge ${prOut(c.out)[1]}">${esc(prOut(c.out)[0])}${c.out === "promise" ? (c.pAmt ? " " + money(c.pAmt) : "") + " by " + fmtDate(c.pDate) : c.next ? " · again " + fmtDate(c.next) : ""}</span></div><div>${esc(c.note || "—")}</div></div>`).join("")}</div>`;
+  return `<div class="card" style="padding:12px 14px"><h2 style="font-size:14px;margin-bottom:8px">What the client said before (${cs.length})</h2><div style="overflow:auto;max-height:300px"><table class="tbl rrd"><thead><tr><th>Call date</th><th>Result</th><th>Promise / next date</th><th class="r">Amount</th><th>Remarks</th><th>By</th></tr></thead><tbody>${cs.map(c => `<tr><td style="white-space:nowrap">${c.day ? fmtDate(c.day) : "—"}</td><td><span class="badge ${prOut(c.out)[1]}">${esc(prOut(c.out)[0])}</span></td><td style="white-space:nowrap">${c.out === "promise" ? fmtDate(c.pDate) : c.next ? fmtDate(c.next) : ""}</td><td class="r">${c.pAmt ? money(c.pAmt) : ""}</td><td>${esc(c.note || "—")}</td><td class="muted" style="white-space:nowrap">${esc(c.by || "")}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 function prLedgerHtml(p) {
   if (!p.led || !p.led.length) return `<p class="muted">No ledger uploaded yet for this party. Balance ${money(p.bal)}.</p>`;
