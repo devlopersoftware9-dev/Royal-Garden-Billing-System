@@ -615,7 +615,7 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 /* Side menu: main sections only; the pages of a section open as tabs at the top of the page. */
-const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Director summary"], ["prgrp", "Group companies"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
+const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Director summary"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
 const navGroupOf = v => NAVG.find(g => g[2].some(x => x[0] === v));
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
 const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prdir: "Director Summary", prgrp: "Group Companies (RB / RT)", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
@@ -1462,10 +1462,10 @@ function listenPr() {
 const PR = () => S.pr || { parties: [], calls: [], all: [], allCalls: [], grp: [], ups: [], fixes: null, cfg: null };
 /* Group companies (owner, 22 Dec 2026): RB / RT build houses and sell them; what they owe is kept out of the plot receivable
    (calls, reports, director summary) and shown on its own "Group companies" tab. Codes are editable by the admin. */
-const prGrpCos = () => { const c = S.pr && S.pr.cfg && S.pr.cfg.groupCos; return Array.isArray(c) ? c : ["RB", "RT"]; };
+const prGrpCos = () => { const c = S.pr && S.pr.cfg && S.pr.cfg.groupCos; return Array.isArray(c) ? c : []; }; /* owner, 22 Dec 2026: the automatic RB/RT rule removed real dues too; off until the admin-approved code list is built */
 /* group company of a GL title: the seller code (e.g. "RT TD SALE …") or the buyer name (e.g. "RG TD SALE P [1.11] {20 M} (RB)" = RG plot bought by RB) */
 const prGrpOf = title => { const x = prParse(title), cos = prGrpCos(), nm = String(x.name || "").trim().toUpperCase(); if (cos.includes(x.co)) return x.co; return cos.find(c => nm === c || new RegExp("^" + c + "\\b").test(nm)) || ""; };
-const prIsGrp = title => !!prGrpOf(title);
+const prIsGrp = title => false;
 function prSplit() {
   const P = S.pr; if (!P) return; const g = new Set();
   P.parties = P.all.filter(p => { if (prIsGrp(p.title)) { g.add(p.code); return false; } return true; }); P.grp = P.all.filter(p => g.has(p.code));
