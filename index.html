@@ -296,7 +296,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prgrp: "prReport", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -1670,15 +1670,16 @@ function prParseRows(rows) {
     else { const b = prAmt(r[ci.bal]); if (b == null) { bad.push(i + 1); return; } p.bal = r2(p.bal + b); }
   });
   if (!P.size) return { err: "No rows with a party code were found." };
-  /* Same data pasted twice (every line exactly twice, 3 times …): keep one copy. Other repeated lines are only reported. */
-  let dupCopies = 0, dupLines = [];
-  if (kind === "ledger") {
-    const cnt = new Map(); P.forEach(p => p.led.forEach(e => { const k = p.code + "|" + e.d + "|" + e.a; cnt.set(k, (cnt.get(k) || 0) + 1); }));
+  /* Double lines (owner, 22 Dec 2026): when every GL line of a party comes 2+ times (data pasted twice, or the GL export doubled it), keep one copy.
+     Single repeated lines inside a normal ledger are kept (two equal payments on one day can be real) and only listed. */
+  let dupCopies = 0, dupLines = [], dupParties = [];
+  if (kind === "ledger") P.forEach(p => {
+    const cnt = new Map(); p.led.forEach(e => { const k = e.d + "|" + e.a; cnt.set(k, (cnt.get(k) || 0) + 1); });
     const g = [...cnt.values()].reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }, 0);
-    if (g > 1) { dupCopies = g; P.forEach(p => { const seen = new Map(); p.led = p.led.filter(e => { const k = e.d + "|" + e.a, n = (seen.get(k) || 0) + 1; seen.set(k, n); return n <= (cnt.get(p.code + "|" + k) / g); }); p.bal = r2(p.led.reduce((s2, e) => s2 + e.a, 0)); }); }
-    else cnt.forEach((n, k) => { if (n > 1) dupLines.push(k); });
-  }
-  return { kind, parties: [...P.values()], bad, rows: body.length, dupCopies, dupLines };
+    if (g > 1) { const was = p.bal, seen = new Map(); p.led = p.led.filter(e => { const k = e.d + "|" + e.a, n = (seen.get(k) || 0) + 1; seen.set(k, n); return n <= cnt.get(k) / g; }); p.bal = r2(p.led.reduce((s2, e) => s2 + e.a, 0)); dupParties.push({ code: p.code, title: p.title, g, was, bal: p.bal }); dupCopies = Math.max(dupCopies, g); }
+    else cnt.forEach((n, k) => { if (n > 1) dupLines.push(p.code + "|" + k); });
+  });
+  return { kind, parties: [...P.values()], bad, rows: body.length, dupCopies, dupLines, dupParties };
 }
 function prReadText(txt) { const lines = String(txt || "").split(/\r?\n/).filter(l => l.trim()); const tab = lines.some(l => l.includes("\t")); return lines.map(l => tab ? l.split("\t") : l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, ""))); }
 async function prUploadFile(file) {
@@ -1703,7 +1704,7 @@ function prPreview(res, src) {
   <p>${res.kind === "ledger" ? `<b>Ledger</b>: ${res.rows} lines` : `<b>Balance list</b>: ${res.rows} lines (no dates, so the ledger and "pending since" stay as before)`} from <b>${esc(src)}</b>.</p>
   <div class="grid prg"><div class="stat"><span>Total receivable</span><b>${money(total)}</b></div><div class="stat"><span>Parties with balance</span><b>${withBal}</b></div><div class="stat"><span>New</span><b style="color:var(--amb)">${isNew.length}</b></div><div class="stat"><span>Cleared (paid off)</span><b style="color:var(--grn)">${cleared.length}</b></div></div>
   ${(() => { const ex = res.parties.filter(p => prExcl()[p.code]); return ex.length ? `<div class="note"><b>${ex.length} code${ex.length > 1 ? "s" : ""} kept out of the receivable</b> (admin-approved list): ${money(ex.reduce((s2, p) => s2 + Math.max(0, p.bal), 0))}. They go to the "Kept out" table, not to calls or reports.</div>` : ""; })()}
-  ${res.dupCopies ? `<div class="note"><b>The same data was pasted ${res.dupCopies} times</b> (every GL line came ${res.dupCopies} times). Only one copy is kept, so balances match the GL.</div>` : ""}
+  ${res.dupParties && res.dupParties.length ? `<div class="note"><b>Double lines fixed for ${res.dupParties.length} part${res.dupParties.length > 1 ? "ies" : "y"}</b>: every GL line came 2 or more times, so one copy is kept and the balance matches the GL. ${res.dupParties.slice(0, 10).map(d => esc(d.code) + " " + esc(prParse(d.title).name) + ": " + money(d.was) + " → " + money(d.bal)).join("; ")}${res.dupParties.length > 10 ? "…" : ""}</div>` : ""}
   ${res.dupLines && res.dupLines.length ? `<div class="note">${res.dupLines.length} line(s) appear more than once with the same code, date and amount (kept as they are, check in the GL if they are real): ${res.dupLines.slice(0, 8).map(k => { const [c, d, a] = k.split("|"); return esc(c) + " " + fmtDate(d) + " " + money(Math.abs(+a)); }).join("; ")}${res.dupLines.length > 8 ? "…" : ""}</div>` : ""}
   ${res.bad.length ? `<div class="note">${res.bad.length} line(s) skipped: date or amount could not be read (lines ${res.bad.slice(0, 12).join(", ")}${res.bad.length > 12 ? "…" : ""}).</div>` : ""}
   ${isNew.length ? `<div class="card rh"><h2>New parties</h2>${li(isNew, p => money(p.bal))}</div>` : ""}
@@ -1725,12 +1726,33 @@ async function prSaveUpload() {
   if (await write(() => D.batched(ops))) { closeModal(); S.prPending = null; const nx = res.parties.filter(p => prExcl()[p.code]).length; toast("Upload saved: " + res.parties.length + " parties" + (nx ? ` · ${nx} kept out of receivable (admin list)` : "")); }
   else if (btn) btn.disabled = false;
 }
+/* Parties whose saved ledger has every line repeated the same number of times (data pasted twice): one copy is the right ledger. */
+function prDupScan() {
+  const out = [];
+  PR().all.forEach(p => { if (!p.led || !p.led.length) return; const cnt = new Map(); p.led.forEach(e => { const k = e.d + "|" + num(e.a); cnt.set(k, (cnt.get(k) || 0) + 1); }); const g = [...cnt.values()].reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }, 0); if (g < 2) return; const seen = new Map(), led = p.led.filter(e => { const k = e.d + "|" + num(e.a), n = (seen.get(k) || 0) + 1; seen.set(k, n); return n <= cnt.get(k) / g; }); out.push({ p, g, led, bal: r2(led.reduce((s2, e) => s2 + num(e.a), 0)) }); });
+  return out.sort((a, b) => Math.abs(num(b.p.bal) - b.bal) - Math.abs(num(a.p.bal) - a.bal));
+}
+function prDupCheck() {
+  const L = prDupScan(); S.prDup = L;
+  if (!L.length) return openModal(`<h3>Double lines check<button class="x" data-a="close">×</button></h3><p>✓ No party has double GL lines. All balances match one copy of the GL.</p>`);
+  const was = L.reduce((s2, r) => s2 + num(r.p.bal), 0), now = L.reduce((s2, r) => s2 + r.bal, 0);
+  openModal(`<h3>Double lines found: ${L.length} parties<button class="x" data-a="close">×</button></h3><p>Every GL line of these parties is saved ${[...new Set(L.map(r => r.g))].join(" / ")} times. Fixing keeps one copy. Total balance of these parties: <b>${money(was)}</b> → <b>${money(now)}</b>.</p>
+  <div style="overflow:auto;max-height:55vh"><table class="tbl rrd"><thead><tr><th>Code</th><th>Party</th><th class="r">Lines</th><th class="r">Balance now (wrong)</th><th class="r">Right balance</th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(r.p.code)}</td><td>${esc(prName(r.p))}<div class="muted" style="font-size:12px">${esc(prParse(r.p.title).plot || "")}</div></td><td class="r">${r.p.led.length} → ${r.led.length}</td><td class="r d">${money(r.p.bal)}</td><td class="r g"><b>${money(r.bal)}</b></td></tr>`).join("")}</tbody></table></div>
+  <div class="actions"><button class="btn pri" data-a="prDupFix">Fix all ${L.length}</button><button class="btn" data-a="close">Cancel</button></div>`);
+}
+async function prDupFix() {
+  const L = S.prDup || []; if (!L.length) return;
+  const at = new Date().toISOString(), by = S.me.name || S.me.username || "";
+  const ops = L.map(r => b => b.update(doc(fs, "prParties", r.p.code), { led: r.led, bal: r.bal, dupFixedAt: at, dupFixedBy: by, dupWas: num(r.p.bal) }));
+  if (await write(() => D.batched(ops))) { S.prDup = null; closeModal(); toast(`Fixed ${L.length} parties: double lines removed`); }
+}
 function vPrUp() {
   const ups = PR().ups, fx = PR().fixes;
   return `<div class="card"><h2>Upload today's GL data</h2><p class="muted" style="margin:0 0 10px">Upload the <b>ledger</b> (SubsideryCode, SubsideryTitle, DocumentDate, Amount). Balances, the ledger and "pending since" are worked out from it. A party that is not in the data any more is marked cleared. A balance list (code, title, balance) also works, but it has no dates.</p>
   <div class="actions"><button class="btn pri" data-a="prUpFile">📂 Choose Excel / CSV file</button></div>
   <form data-f="prPaste"><label class="f"><span>…or copy the columns from Excel / Google Sheet (with the heading row) and paste here</span><textarea name="t" rows="5" placeholder="SubsideryCode	SubsideryTitle	DocumentDate	Amount"></textarea></label><button class="btn block">Read pasted data</button></form></div>
   <div class="card"><h2>Upload history</h2>${ups.length ? `<div style="overflow:auto"><table class="tbl rrd"><thead><tr><th>Date</th><th>By</th><th>Type</th><th class="r">Parties</th><th class="r">Total receivable</th><th class="r">New</th><th class="r">Cleared</th></tr></thead><tbody>${ups.map(u => `<tr><td>${fmtAt(u.at)}</td><td>${esc(u.by || "")}</td><td>${u.kind === "ledger" ? "Ledger" : u.kind === "sheet" ? "Old Google Sheet" : "Balance list"}</td><td class="r">${u.parties || 0}</td><td class="r">${money(u.total)}</td><td class="r">${(u.added || []).length}</td><td class="r">${(u.cleared || []).length}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="margin:0">Nothing uploaded yet.</p>`}</div>
+  ${isSuper() ? `<div class="card"><h2>Check saved data for double lines</h2><p class="muted" style="margin:0 0 10px">Finds parties whose saved GL lines all came twice (or more) because the data was pasted twice, and shows the right balance. Nothing changes until you approve.</p><div class="actions"><button class="btn" data-a="prDupCheck">🔍 Check double lines</button></div></div>` : ""}
   ${prFixesCard(fx)}
   ${isSuper() ? `<div class="card"><h2>Old Google Sheet history</h2><p class="muted" style="margin:0 0 10px">${fx ? `Imported on ${fmtAt(fx.at)}: ${fx.calls || 0} old calls and remarks, ${fx.phones || 0} mobile numbers.` : `Import the call history, promises and mobile numbers from the "Payment Reminder" Google Sheet once (file <b>plot-receivable-import.json</b>).`}</p><button class="btn" data-a="prImport">${fx ? "Import again (replaces the old sheet history)" : "Import old sheet file"}</button></div>` : ""}`;
 }
@@ -2861,6 +2883,8 @@ document.addEventListener("click", async e => {
     case "prGrpPrint": prGrpPrint(); break;
     case "prGrpCsv": prGrpCsv(); break;
     case "prExAsk": prExAsk(id); break;
+    case "prDupCheck": prDupCheck(); break;
+    case "prDupFix": prDupFix(); break;
     case "prExBack": prExBack(id); break;
     case "prRepCsv": prRepCsv(); break;
     case "prLateGo": S.view = "prrep"; S.prRepTab = "late"; S.q = ""; render(true); window.scrollTo(0, 0); break;
