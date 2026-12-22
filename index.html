@@ -1670,7 +1670,15 @@ function prParseRows(rows) {
     else { const b = prAmt(r[ci.bal]); if (b == null) { bad.push(i + 1); return; } p.bal = r2(p.bal + b); }
   });
   if (!P.size) return { err: "No rows with a party code were found." };
-  return { kind, parties: [...P.values()], bad, rows: body.length };
+  /* Same data pasted twice (every line exactly twice, 3 times …): keep one copy. Other repeated lines are only reported. */
+  let dupCopies = 0, dupLines = [];
+  if (kind === "ledger") {
+    const cnt = new Map(); P.forEach(p => p.led.forEach(e => { const k = p.code + "|" + e.d + "|" + e.a; cnt.set(k, (cnt.get(k) || 0) + 1); }));
+    const g = [...cnt.values()].reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }, 0);
+    if (g > 1) { dupCopies = g; P.forEach(p => { const seen = new Map(); p.led = p.led.filter(e => { const k = e.d + "|" + e.a, n = (seen.get(k) || 0) + 1; seen.set(k, n); return n <= (cnt.get(p.code + "|" + k) / g); }); p.bal = r2(p.led.reduce((s2, e) => s2 + e.a, 0)); }); }
+    else cnt.forEach((n, k) => { if (n > 1) dupLines.push(k); });
+  }
+  return { kind, parties: [...P.values()], bad, rows: body.length, dupCopies, dupLines };
 }
 function prReadText(txt) { const lines = String(txt || "").split(/\r?\n/).filter(l => l.trim()); const tab = lines.some(l => l.includes("\t")); return lines.map(l => tab ? l.split("\t") : l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, ""))); }
 async function prUploadFile(file) {
@@ -1695,6 +1703,8 @@ function prPreview(res, src) {
   <p>${res.kind === "ledger" ? `<b>Ledger</b>: ${res.rows} lines` : `<b>Balance list</b>: ${res.rows} lines (no dates, so the ledger and "pending since" stay as before)`} from <b>${esc(src)}</b>.</p>
   <div class="grid prg"><div class="stat"><span>Total receivable</span><b>${money(total)}</b></div><div class="stat"><span>Parties with balance</span><b>${withBal}</b></div><div class="stat"><span>New</span><b style="color:var(--amb)">${isNew.length}</b></div><div class="stat"><span>Cleared (paid off)</span><b style="color:var(--grn)">${cleared.length}</b></div></div>
   ${(() => { const ex = res.parties.filter(p => prExcl()[p.code]); return ex.length ? `<div class="note"><b>${ex.length} code${ex.length > 1 ? "s" : ""} kept out of the receivable</b> (admin-approved list): ${money(ex.reduce((s2, p) => s2 + Math.max(0, p.bal), 0))}. They go to the "Kept out" table, not to calls or reports.</div>` : ""; })()}
+  ${res.dupCopies ? `<div class="note"><b>The same data was pasted ${res.dupCopies} times</b> (every GL line came ${res.dupCopies} times). Only one copy is kept, so balances match the GL.</div>` : ""}
+  ${res.dupLines && res.dupLines.length ? `<div class="note">${res.dupLines.length} line(s) appear more than once with the same code, date and amount (kept as they are, check in the GL if they are real): ${res.dupLines.slice(0, 8).map(k => { const [c, d, a] = k.split("|"); return esc(c) + " " + fmtDate(d) + " " + money(Math.abs(+a)); }).join("; ")}${res.dupLines.length > 8 ? "…" : ""}</div>` : ""}
   ${res.bad.length ? `<div class="note">${res.bad.length} line(s) skipped: date or amount could not be read (lines ${res.bad.slice(0, 12).join(", ")}${res.bad.length > 12 ? "…" : ""}).</div>` : ""}
   ${isNew.length ? `<div class="card rh"><h2>New parties</h2>${li(isNew, p => money(p.bal))}</div>` : ""}
   ${cleared.length ? `<div class="card rh"><h2>Cleared: not in this data or balance 0</h2>${li(cleared, p => money(p.bal) + " → 0")}</div>` : ""}
