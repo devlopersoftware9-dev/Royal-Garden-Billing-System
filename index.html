@@ -294,9 +294,9 @@ const ROLE_NAME = { admin: "Admin", reader: "Meter reader", staff: "Complaints s
 const userRights = u => { const r = new Set(ROLE_RIGHTS[u && u.role] || []); Object.entries((u && u.rights) || {}).forEach(([k, v]) => { if (v) r.add(k); }); return r; };
 const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
-const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
+const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prgrp: "prReport", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -615,17 +615,17 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 /* Side menu: main sections only; the pages of a section open as tabs at the top of the page. */
-const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Director summary"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
+const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Director summary"], ["prgrp", "Group companies"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
 const navGroupOf = v => NAVG.find(g => g[2].some(x => x[0] === v));
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
-const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prdir: "Director Summary", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
-const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", pr: "Plot sales dues (from the accounts GL): who to call today, what each client said before, and their ledger.", prrep: "Plot sales receivable: total, how old the dues are, company-wise, promises and calls.", prdir: "One page for directors: total receivable, what clients promised this month, what will realistically come in, and the risks. Print it as PDF.", prup: "Upload the GL ledger every day. Also the list of mistakes found in the old Google Sheet.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
+const TITLES = { issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prdir: "Director Summary", prgrp: "Group Companies (RB / RT)", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
+const DESC = { home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", pr: "Plot sales dues (from the accounts GL): who to call today, what each client said before, and their ledger.", prrep: "Plot sales receivable: total, how old the dues are, company-wise, promises and calls.", prgrp: "What our own house-building companies (RB, RT) owe. Kept apart from the plot receivable.", prdir: "One page for directors: total receivable, what clients promised this month, what will realistically come in, and the risks. Print it as PDF.", prup: "Upload the GL ledger every day. Also the list of mistakes found in the old Google Sheet.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
 function viewAdmin() {
   const s = st();
   let body;
   if (!S.settingsExists || !S.housesExists) { if (S.view !== "settings") body = viewSetup(); }
-  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "rreport", "pr", "prrep", "prdir", "prup", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
-  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, rreport: vRReport, pr: vPr, prrep: vPrRep, prdir: vPrDir, prup: vPrUp, reports: vReports }[S.view] || vHome)();
+  if (!body && limited() && !canView(S.view)) { const first = ["home", "pending", "recovery", "rreport", "pr", "prrep", "prdir", "prgrp", "prup", "bills", "houses", "readings", "inbox", "reports", "issues", "creport"].find(canView); if (first) S.view = first; else S.view = "norights", body = `<div class="card"><h2>No rights yet</h2><p class="muted" style="margin:0">The admin has not given this login any rights. Ask the admin to tick your rights in Settings → User rights.</p></div>`; }
+  if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, rreport: vRReport, pr: vPr, prrep: vPrRep, prdir: vPrDir, prgrp: vPrGrp, prup: vPrUp, reports: vReports }[S.view] || vHome)();
   const pc = S.proofs.length;
   const ic = unreadAdmin();
   const sec = (title, items) => { const v = items.filter(x => canView(x[0])); return v.length ? `<div class="nsec">${title}</div>` + v.map(navBtn).join("") : ""; };
@@ -1452,13 +1452,24 @@ const PR_OLD = { note: ["Remark", "b-no"] };
 const prOut = k => PR_OUT[k] || PR_OLD[k] || [k || "Call", "b-no"];
 const prAny = () => can("prCalls") || can("prUpload") || can("prReport");
 function listenPr() {
-  S.pr = { parties: [], calls: [], ups: [], fixes: null };
-  listen(collection(fs, "prParties"), q => { S.pr.parties = q.docs.map(d => Object.assign({ code: d.id }, d.data())); });
-  listen(query(collection(fs, "prCalls"), orderBy("at", "desc"), limit(8000)), q => { S.pr.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
+  S.pr = { parties: [], calls: [], all: [], allCalls: [], grp: [], ups: [], fixes: null, cfg: null };
+  listen(collection(fs, "prParties"), q => { S.pr.all = q.docs.map(d => Object.assign({ code: d.id }, d.data())); prSplit(); });
+  listen(query(collection(fs, "prCalls"), orderBy("at", "desc"), limit(8000)), q => { S.pr.allCalls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); prSplit(); });
+  listen(doc(fs, "prMeta", "cfg"), d => { S.pr.cfg = d.exists() ? d.data() : null; prSplit(); });
   listen(query(collection(fs, "prUploads"), orderBy("at", "desc"), limit(90)), q => { S.pr.ups = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
   listen(doc(fs, "prMeta", "sheetFixes"), d => { S.pr.fixes = d.exists() ? d.data() : null; });
 }
-const PR = () => S.pr || { parties: [], calls: [], ups: [], fixes: null };
+const PR = () => S.pr || { parties: [], calls: [], all: [], allCalls: [], grp: [], ups: [], fixes: null, cfg: null };
+/* Group companies (owner, 22 Dec 2026): RB / RT build houses and sell them; what they owe is kept out of the plot receivable
+   (calls, reports, director summary) and shown on its own "Group companies" tab. Codes are editable by the admin. */
+const prGrpCos = () => { const c = S.pr && S.pr.cfg && S.pr.cfg.groupCos; return Array.isArray(c) ? c : ["RB", "RT"]; };
+const prIsGrp = title => prGrpCos().includes(prParse(title).co);
+function prSplit() {
+  const P = S.pr; if (!P) return; const g = new Set();
+  P.parties = P.all.filter(p => { if (prIsGrp(p.title)) { g.add(p.code); return false; } return true; }); P.grp = P.all.filter(p => g.has(p.code));
+  P.calls = P.allCalls.filter(c => !g.has(c.code) && !(c.title && prIsGrp(c.title)));
+}
+const prFind = code => (PR().all || PR().parties).find(x => x.code === code);
 /* "R2 TD SALE P [28.08+28.10] {5.5+5.5 M} (ZUBAIR GREEN TOWN)" → company R2, plots 28.08+28.10, size 5.5+5.5 M, name ZUBAIR GREEN TOWN */
 function prParse(t) {
   t = String(t || "").trim(); const co = (t.match(/^([A-Z0-9]{2,3})\b/) || [])[1] || "";
@@ -1487,7 +1498,7 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a
 /* Days late of one due: paid → paid date − due date; still pending → today − due date (0 if not due yet). */
 const dueLate = x => x.left > 0.005 ? (x.d > todayISO() ? 0 : daysBetween(x.d, todayISO())) : Math.max(0, daysBetween(x.d, x.paidOn || x.d));
 const daysSince = d => d ? Math.max(0, Math.round((new Date(todayISO() + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5)) : 0;
-const prCallsOf = code => PR().calls.filter(c => c.code === code).sort((a, b) => String(a.day || "").localeCompare(String(b.day || "")) || String(a.at).localeCompare(String(b.at)));
+const prCallsOf = code => PR().allCalls.filter(c => c.code === code).sort((a, b) => String(a.day || "").localeCompare(String(b.day || "")) || String(a.at).localeCompare(String(b.at)));
 const prNext = c => c ? (c.out === "promise" ? c.pDate : c.next || null) : null;
 /* Money received since a day: from the ledger (payments are minus amounts), else from the drop in balance. */
 function prGot(p, c) {
@@ -1550,7 +1561,7 @@ function vPr() {
 }
 function prHist(code) {
   const asc = prCallsOf(code); if (!asc.length) return `<p class="muted" style="margin:0 0 12px">No earlier calls yet.</p>`;
-  const p = PR().parties.find(x => x.code === code) || {}, led = p.led && p.led.length ? p.led : null, t = todayISO();
+  const p = prFind(code) || {}, led = p.led && p.led.length ? p.led : null, t = todayISO();
   const balAt = c => led ? r2(led.reduce((s, e) => s + (String(e.d) <= String(c.day || "") ? num(e.a) : 0), 0)) : (c.bal != null && c.bal !== "" ? num(c.bal) : null);
   let n = 0, prevB = null; const rows = asc.map(c => { const r = { c }; r.b = balAt(c); r.chg = r.b != null && prevB != null ? r2(r.b - prevB) : null; if (r.b != null) prevB = r.b; if (c.out === "promise") { r.n = ++n; if (led && c.pDate) { const got = r2(led.reduce((s, e) => s + (num(e.a) < 0 && e.d >= c.day && e.d <= c.pDate ? -num(e.a) : 0), 0)); r.kept = c.pDate >= t ? null : got; } } return r; }).reverse();
   const ext = Math.max(0, n - 1); const b0 = rows.length ? rows[rows.length - 1].b : null, paidSince = led ? r2(led.reduce((s, e) => s + (num(e.a) < 0 && String(e.d) >= String(asc[0].day || "") ? -num(e.a) : 0), 0)) : 0;
@@ -1568,7 +1579,7 @@ function prLedgerHtml(p) {
   <div style="overflow:auto;max-height:260px"><table class="tbl rrd"><thead><tr><th>Date</th><th class="r">Due</th><th class="r">Received</th><th class="r">Balance</th></tr></thead><tbody>${L.rows.map(e => `<tr><td>${fmtDate(e.d)}</td><td class="r">${e.a > 0 ? money(e.a) : ""}</td><td class="r g">${e.a < 0 ? money(-e.a) : ""}</td><td class="r">${money(e.bal)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function prCallModal(code, view) {
-  const p = PR().parties.find(x => x.code === code) || (() => { const c = PR().calls.find(x => x.code === code); return c ? { code, title: c.title || "", bal: 0 } : null; })(); if (!p) return;
+  const p = prFind(code) || (() => { const c = PR().allCalls.find(x => x.code === code); return c ? { code, title: c.title || "", bal: 0 } : null; })(); if (!p) return;
   const x = prParse(p.title), L = prLedger(p), t = todayISO(), due = p.led && p.led.length && !p.balOnly ? L.overdue : num(p.bal);
   const ph = prPhone(p), wp = waPhone(ph), tel = String(ph || "").replace(/[^\d+]/g, "");
   const msg = `Assalam o Alaikum ${x.name}. ${st().name} office se baat ho rahi hai. Aap ke ${(x.kind || "plot").toLowerCase()}${x.plot ? " " + x.plot : ""} ki ${money(due)} adaigi baqi hai. Aap kis tareekh tak adaigi kar dein ge?`;
@@ -1594,7 +1605,7 @@ function prSync() {
   if (o !== "promise" && o !== "wrong") f.next.value = addDays(todayISO(), (PR_OUT[o] || [])[2] || 1);
 }
 async function savePrCall(f) {
-  const fd = new FormData(f), code = f.dataset.id, p = PR().parties.find(x => x.code === code); if (!p) return;
+  const fd = new FormData(f), code = f.dataset.id, p = prFind(code); if (!p) return;
   const out = String(fd.get("out") || "promise"), note = String(fd.get("note") || "").trim(), t = todayISO();
   if (!note) return toast("Write what the client said in Remarks");
   const c = { code, title: p.title || "", out, note, day: t, at: new Date().toISOString(), uid: S.uid, by: S.me.name || S.me.username || "", bal: num(p.bal) };
@@ -1605,7 +1616,7 @@ async function savePrCall(f) {
   else if (btn) btn.disabled = false;
 }
 function prPhoneModal(code) {
-  const p = PR().parties.find(x => x.code === code); if (!p) return;
+  const p = prFind(code); if (!p) return;
   openModal(`<h3>Mobile numbers · ${esc(prName(p))}<button class="x" data-a="close">×</button></h3><form data-f="prPhone" data-id="${esc(code)}"><div class="f2"><label class="f"><span>Mobile 1</span><input type="tel" name="phone" value="${esc(p.phone || "")}" placeholder="03xx-xxxxxxx"></label><label class="f"><span>Mobile 2</span><input type="tel" name="phone2" value="${esc(p.phone2 || "")}" placeholder="03xx-xxxxxxx"></label></div><button class="btn pri block">Save</button></form>`);
 }
 async function savePrPhone(f) {
@@ -1619,7 +1630,7 @@ function prPrintHtml(title, html, land) {
   w.document.close();
 }
 function prLedPrint(code) {
-  const p = PR().parties.find(x => x.code === code); if (!p) return; const L = prLedger(p);
+  const p = prFind(code); if (!p) return; const L = prLedger(p);
   prPrintHtml("Ledger · " + prName(p), `<p><b>${esc(p.title)}</b> · code ${esc(p.code)} · Balance <b>${money(p.bal)}</b> · Due now ${money(L.overdue)}${L.since ? " · pending since " + fmtDate(L.since) : ""}</p><h3>Dues (oldest paid first)</h3><table><thead><tr><th>Due date</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Pending</th></tr></thead><tbody>${L.dues.map(x => `<tr><td>${fmtDate(x.d)}</td><td class="r">${money(x.a)}</td><td class="r">${money(x.paid)}</td><td class="r">${x.left > 0.005 ? money(x.left) : "paid"}</td></tr>`).join("")}</tbody></table><h3>Statement</h3><table><thead><tr><th>Date</th><th class="r">Due</th><th class="r">Received</th><th class="r">Balance</th></tr></thead><tbody>${L.rows.map(e => `<tr><td>${fmtDate(e.d)}</td><td class="r">${e.a > 0 ? money(e.a) : ""}</td><td class="r">${e.a < 0 ? money(-e.a) : ""}</td><td class="r">${money(e.bal)}</td></tr>`).join("")}</tbody></table><h3>Call history</h3><table><thead><tr><th>Date</th><th>Result</th><th>Remarks</th></tr></thead><tbody>${prCallsOf(code).reverse().map(c => `<tr><td>${fmtDate(c.day)}</td><td>${esc(prOut(c.out)[0])}${c.pDate ? " by " + fmtDate(c.pDate) : ""}</td><td>${esc(c.note || "")}</td></tr>`).join("")}</tbody></table>`);
 }
 
@@ -1673,9 +1684,9 @@ async function prUploadFile(file) {
 }
 function prPreview(res, src) {
   if (res.err) { openModal(`<h3>Could not use this data<button class="x" data-a="close">×</button></h3><p>${esc(res.err)}</p>`); return; }
-  const old = new Map(PR().parties.map(p => [p.code, p])), now = new Map(res.parties.map(p => [p.code, p]));
+  const old = new Map(PR().all.map(p => [p.code, p])), now = new Map(res.parties.map(p => [p.code, p]));
   const isNew = res.parties.filter(p => p.bal > 0.5 && !(old.get(p.code) && num(old.get(p.code).bal) > 0.5));
-  const cleared = PR().parties.filter(p => num(p.bal) > 0.5 && !(now.get(p.code) && now.get(p.code).bal > 0.5));
+  const cleared = PR().all.filter(p => num(p.bal) > 0.5 && !(now.get(p.code) && now.get(p.code).bal > 0.5));
   const changed = res.parties.filter(p => old.get(p.code) && Math.abs(num(old.get(p.code).bal) - p.bal) > 0.5 && p.bal > 0.5 && num(old.get(p.code).bal) > 0.5);
   const total = res.parties.reduce((s, p) => s + Math.max(0, p.bal), 0), withBal = res.parties.filter(p => p.bal > 0.5).length;
   S.prPending = Object.assign({ src }, res);
@@ -1693,9 +1704,9 @@ async function prSaveUpload() {
   const res = S.prPending; if (!res) return; const at = new Date().toISOString(), by = S.me.name || S.me.username || "", t = todayISO();
   const now = new Map(res.parties.map(p => [p.code, p])), ops = [];
   res.parties.forEach(p => { const d = { code: p.code, title: p.title, bal: p.bal, upAt: at, gone: p.bal > 0.5 ? "" : t }; if (res.kind === "ledger") { d.led = p.led.sort((a, b) => a.d.localeCompare(b.d)); d.balOnly = false; } else d.balOnly = true; ops.push(b => b.set(doc(fs, "prParties", p.code), d, { merge: true })); });
-  const cleared = PR().parties.filter(p => !now.has(p.code) && num(p.bal) > 0.5);
+  const cleared = PR().all.filter(p => !now.has(p.code) && num(p.bal) > 0.5);
   cleared.forEach(p => ops.push(b => b.update(doc(fs, "prParties", p.code), { bal: 0, gone: t, upAt: at })));
-  const old = new Map(PR().parties.map(p => [p.code, p]));
+  const old = new Map(PR().all.map(p => [p.code, p]));
   const added = res.parties.filter(p => p.bal > 0.5 && !(old.get(p.code) && num(old.get(p.code).bal) > 0.5)).map(p => p.code);
   const gone = cleared.map(p => p.code).concat(res.parties.filter(p => p.bal <= 0.5 && old.get(p.code) && num(old.get(p.code).bal) > 0.5).map(p => p.code));
   ops.push(b => b.set(doc(collection(fs, "prUploads")), { at, by, uid: S.uid, kind: res.kind, src: res.src || "", rows: res.rows, parties: res.parties.filter(p => p.bal > 0.5).length, total: r2(res.parties.reduce((s, p) => s + Math.max(0, p.bal), 0)), added, cleared: gone }));
@@ -1729,9 +1740,9 @@ function prFixCsv() { const fx = PR().fixes; if (fx) prCsvDl("google-sheet-mista
 async function prImportFile(file) {
   let d; try { d = JSON.parse(await file.text()); } catch (e) { return toast("That is not the import file"); }
   if (!d || d.kind !== "rg-plot-receivable-import") return toast("That is not the plot receivable import file");
-  const oldSheet = PR().calls.filter(c => c.src);
+  const oldSheet = PR().allCalls.filter(c => c.src);
   if (!(await ask("Import the old Google Sheet?", `${(d.calls || []).length} old calls/remarks, ${(d.parties || []).length} parties with balance and their mobile numbers will be added.${oldSheet.length ? " The " + oldSheet.length + " calls from the earlier sheet import will be replaced." : ""} Calls entered in the app are kept.`, "Import"))) return;
-  const at = new Date().toISOString(), by = S.me.name || S.me.username || "", ops = [], have = new Map(PR().parties.map(p => [p.code, p]));
+  const at = new Date().toISOString(), by = S.me.name || S.me.username || "", ops = [], have = new Map(PR().all.map(p => [p.code, p]));
   oldSheet.forEach(c => ops.push(b => b.delete(doc(fs, "prCalls", c.id))));
   let phones = 0;
   (d.parties || []).forEach(p => { const h = have.get(p.code), x = { code: p.code, title: (h && h.title) || p.title, phone: (h && h.phone) || p.phone || "", phone2: (h && h.phone2) || p.phone2 || "" }; if (p.phone) phones++; if (!h) Object.assign(x, { bal: num(p.bal), balOnly: true, upAt: at, gone: "" }); ops.push(b => b.set(doc(fs, "prParties", p.code), x, { merge: true })); });
@@ -1819,6 +1830,27 @@ function prLastCsv() { const rows = prLastRows(S.prRepRows || prRows()); prCsvDl
 function prLastPrint() { const tb = $("#prLast"); if (tb) prPrintHtml("Receivable: last remarks", tb.outerHTML.replace(/<span class="badge[^"]*">([^<]*)<\/span>/g, "$1"), true); }
 function prRepCsv() { const rows = (S.prRepRows || prRows()).slice().sort((a, b) => b.bal - a.bal); const K = { new: "Not called yet", snz: "Snoozed", kept: "Promise kept", due: "Promise due today", broken: "Promise broken", back: "Call again" }; prCsvDl("plot-receivable-" + todayISO() + ".csv", ["Code", "Company", "Party", "Plot", "Size", "Title", "Mobile", "Mobile 2", "Balance", "Due now", "Pending since", "Days", "Last call", "Last remarks", "Last result", "Next call", "Status"], rows.map(r => { const x = prParse(r.p.title); return [r.p.code, x.co, x.name, x.plot, x.size, r.p.title, r.p.phone, r.p.phone2, Math.round(r.bal), Math.round(r.due), fmtDate(r.since), r.since ? daysSince(r.since) : "", r.c ? fmtDate(r.c.day) : "", r.c ? r.c.note : "", r.c ? prOut(r.c.out)[0] : "", r.nx ? fmtDate(r.nx) : "", K[r.k]]; })); }
 function prRepPrint() { const a = $("#prAge"), c = $("#prCo"), tb = $("#prTbl"); prPrintHtml("Plot receivable report", `${a ? a.innerHTML : ""}${c ? c.innerHTML : ""}<h3>Parties</h3>${tb ? tb.outerHTML : ""}`, true); }
+
+/* ---- Group companies (RB / RT): what our own house-building companies owe. Kept out of the plot receivable. ---- */
+function prGrpRows() {
+  const q = S.q.trim().toLowerCase(), f = S.prGrpCo || "";
+  return PR().grp.filter(p => num(p.bal) > 0.5).map(p => { const x = prParse(p.title), led = p.led && p.led.length && !p.balOnly, L = prLedger(p), pays = (p.led || []).filter(e => num(e.a) < 0).map(e => e.d).sort(); return { p, x, bal: num(p.bal), due: led ? L.overdue : num(p.bal), since: led ? L.since : "", lastPay: pays.length ? pays[pays.length - 1] : "" }; })
+    .filter(r => (!f || r.x.co === f) && (!q || (r.p.code + " " + r.p.title).toLowerCase().includes(q))).sort((a, b) => a.x.co.localeCompare(b.x.co) || b.bal - a.bal);
+}
+function vPrGrp() {
+  const cos = prGrpCos(), all = PR().grp.filter(p => num(p.bal) > 0.5), list = prGrpRows(), f = S.prGrpCo || "";
+  const by = cos.map(c => { const l = all.filter(p => prParse(p.title).co === c); return { c, n: l.length, bal: l.reduce((s2, p) => s2 + num(p.bal), 0) }; });
+  return `<div class="info">These are our own group companies (they build houses and sell them). What they owe is <b>not</b> counted in the plot receivable, the call list, the reports or the director summary. Company codes: <b>${cos.map(esc).join(", ")}</b>.</div>
+  <div class="grid prg"><div class="stat"><span>Total to collect from group companies</span><b style="color:var(--red)">${money(by.reduce((s2, b) => s2 + b.bal, 0))}</b></div>${by.map(b => `<div class="stat"><span>${esc(b.c)} · ${b.n} ${b.n === 1 ? "entry" : "entries"}</span><b>${money(b.bal)}</b></div>`).join("")}</div>
+  ${isSuper() ? `<form class="card row" data-f="prGrpCfg" style="gap:8px;align-items:center;flex-wrap:wrap"><b>Group company codes</b><input name="cos" value="${esc(cos.join(", "))}" style="max-width:220px"><button class="btn sm">Save</button><span class="muted" style="font-size:12.5px">The first letters of the GL title, e.g. RB, RT. Separate with commas.</span></form>` : ""}
+  <div class="toolbar"><input id="q" type="search" placeholder="Search name, plot, code…" value="${esc(S.q)}"><div class="chips">${[["", "All"]].concat(cos.map(c => [c, c])).map(([k, t]) => `<button class="chip ${f === k ? "on" : ""}" data-a="prGrpCo" data-v="${esc(k)}">${esc(t)}</button>`).join("")}</div></div>
+  <div class="actions"><button class="btn" data-a="prGrpPrint">🖨 Print</button><button class="btn" data-a="prGrpCsv">⬇ Excel (CSV)</button></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl rrd" id="prGrpT"><thead><tr><th>#</th><th>Company</th><th style="min-width:170px">Client / title</th><th>Plot / house</th><th>Size</th><th class="r">Balance to collect</th><th class="r">Due now</th><th>Pending since</th><th>Last receipt</th></tr></thead><tbody>
+  <tr class="tot"><td></td><td></td><td><b>TOTAL (${list.length})</b></td><td></td><td></td><td class="r"><b>${money(list.reduce((s2, r) => s2 + r.bal, 0))}</b></td><td class="r"><b>${money(list.reduce((s2, r) => s2 + r.due, 0))}</b></td><td colspan="2"></td></tr>
+  ${list.map((r, i) => `<tr data-a="prCall" data-id="${esc(r.p.code)}" data-v="led" style="cursor:pointer"><td>${i + 1}</td><td><b>${esc(r.x.co)}</b></td><td><b>${esc(r.x.name)}</b><div class="muted" style="font-size:12px">${esc(r.p.code)}${r.x.kind ? " · " + esc(r.x.kind) : ""}</div></td><td>${esc(r.x.plot || "—")}</td><td>${esc(r.x.size || "")}</td><td class="r d"><b>${money(r.bal)}</b></td><td class="r">${money(r.due)}</td><td style="white-space:nowrap">${r.since ? fmtDate(r.since) + ` <span class="muted">(${daysSince(r.since)} d)</span>` : "—"}</td><td style="white-space:nowrap">${r.lastPay ? fmtDate(r.lastPay) : "—"}</td></tr>`).join("") || `<tr><td colspan="9" class="empty">Nothing to collect from ${cos.map(esc).join(" / ")}${PR().all.length ? "" : " (upload the GL ledger first)"}.</td></tr>`}</tbody></table></div>`;
+}
+function prGrpPrint() { const tb = $("#prGrpT"); if (tb) prPrintHtml("Group companies receivable (" + prGrpCos().join(" / ") + ")", tb.outerHTML, true); }
+function prGrpCsv() { prCsvDl("group-companies-receivable-" + todayISO() + ".csv", ["Company", "Code", "Client", "Plot", "Size", "Title", "Balance", "Due now", "Pending since", "Last receipt"], prGrpRows().map(r => [r.x.co, r.p.code, r.x.name, r.x.plot, r.x.size, r.p.title, Math.round(r.bal), Math.round(r.due), fmtDate(r.since), fmtDate(r.lastPay)])); }
 
 /* ---- Director summary: one page for directors — totals, what is promised, what will realistically come in, risks. Charts + plain paragraphs. ---- */
 const DIR_CSS = `.dd{--s1:#257de0;--s2:#f47230;--tx:#191919;--tx2:#5f6b66;--ln:#e3e8e6;color:var(--tx)}.dd .dh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--tx);padding-bottom:8px;margin-bottom:14px}.dd .dh h1{font-size:21px;margin:0;letter-spacing:-.2px}.dd .dh small{color:var(--tx2);font-size:12.5px}.dd .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}.dd .kp div{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:11px 13px}.dd .kp span{display:block;font-size:12px;color:var(--tx2)}.dd .kp b{display:block;font-size:21px;margin-top:2px;font-variant-numeric:tabular-nums}.dd .kp em{font-style:normal;font-size:11.5px;color:var(--tx2)}.dd .nar{background:#fff;border:1px solid var(--ln);border-left:4px solid var(--tx);border-radius:12px;padding:12px 16px;margin-bottom:14px}.dd .nar p{margin:0 0 8px;font-size:14px;line-height:1.55}.dd .nar p:last-child{margin:0}.dd .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}.dd .plan div{border-radius:12px;padding:11px 13px;border:1px solid var(--ln);background:#fff}.dd .plan b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.dd .plan span{font-size:12px;color:var(--tx2)}.dd .plan .ok{border-color:#9fd3b0;background:#f1faf4}.dd .cg{display:grid;gap:14px;margin-bottom:14px}@media(min-width:900px){.dd .cg{grid-template-columns:1fr 1fr}.dd .cg .w{grid-column:1/-1}}.dd .ch{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;break-inside:avoid}.dd .ch h3{font-size:14px;margin:0 0 2px}.dd .ch .sub{font-size:12px;color:var(--tx2);margin:0 0 8px}.dd .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin-bottom:4px}.dd .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.dd svg{display:block;width:100%;height:auto;overflow:visible}.dd svg text{fill:var(--tx2);font-size:11px;font-family:inherit}.dd svg .vl{fill:var(--tx);font-weight:600}.dd svg rect.hit{fill:transparent}.dd svg g.bar:hover path{opacity:.82}.dd .hb{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:6px 10px;align-items:center;font-size:12.5px}.dd .hb .t{height:14px;background:#f1f3f2;border-radius:0 4px 4px 0}.dd .hb .t i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}.dd .hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}.dd .hb .l small{display:block;color:var(--tx2);font-size:11px}.dd .hb>div:hover .t i,.dd .hb .t:hover i{opacity:.82}.dd .sb{display:flex;height:22px;gap:2px;margin:6px 0 10px}.dd .sb i{display:block;height:100%}.dd .sb i:first-child{border-radius:4px 0 0 4px}.dd .sb i:last-child{border-radius:0 4px 4px 0}.dd table{width:100%;border-collapse:collapse;font-size:12.5px}.dd th,.dd td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}.dd th{font-size:11.5px;color:var(--tx2);font-weight:600}.dd td.r,.dd th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.dd details{margin-top:8px;font-size:12px}.dd details summary{cursor:pointer;color:var(--tx2)}.dd .nd{color:var(--tx2);font-size:13px;padding:18px 0;text-align:center}.dd .foot{font-size:11.5px;color:var(--tx2);margin-top:6px}`;
@@ -1938,6 +1970,7 @@ function vReports() {
   ${prAny() ? `<div class="card"><h2>🏷 Plot receivable (plot sales)</h2>
   ${rep("Receivable calls", "Who to call today for plot sales dues, with each party's history and ledger.", go("pr", "Open", 1))}
   ${rep("Director summary (plot receivable)", "One page for directors: totals, promises this month, realistic recovery, charts. Print / PDF.", go("prdir", "Open", true))}
+  ${rep("Group companies receivable (RB / RT)", "What our own house-building companies owe, kept apart from the plot receivable. Print / Excel.", go("prgrp", "Open"))}
   ${rep("Receivable report", "Total, aging of dues, company-wise, promises. Print / Excel.", go("prrep", "Open"))}
   ${rep("Receivable: promise passed, not called", "Type the number of days: parties whose promise date passed that many days ago and the recovery person has not called since.", b("prIdleGo", "Open"))}
   ${rep("Receivable: late payments", "Each due date from the GL ledger, when it was paid and how many days late; still pending dues first.", b("prLateGo", "Open"))}
@@ -2801,6 +2834,9 @@ document.addEventListener("click", async e => {
     case "prFixCsv": prFixCsv(); break;
     case "prRepPrint": prRepPrint(); break;
     case "prDirPrint": prDirPrint(); break;
+    case "prGrpPrint": prGrpPrint(); break;
+    case "prGrpCsv": prGrpCsv(); break;
+    case "prGrpCo": S.prGrpCo = t.dataset.v; render(true); break;
     case "prRepCsv": prRepCsv(); break;
     case "prLateGo": S.view = "prrep"; S.prRepTab = "late"; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "prLastGo": S.view = "prrep"; S.prRepTab = "last"; S.q = ""; render(true); window.scrollTo(0, 0); break;
@@ -2982,6 +3018,7 @@ document.addEventListener("submit", async e => {
   else if (k === "recCall") saveRecCall(f);
   else if (k === "prCall") savePrCall(f);
   else if (k === "prPhone") savePrPhone(f);
+  else if (k === "prGrpCfg") { const cos = String(fd.get("cos") || "").toUpperCase().split(/[\s,]+/).filter(Boolean); if (await write(() => setDoc(doc(fs, "prMeta", "cfg"), { groupCos: cos, at: new Date().toISOString(), by: S.me.name || S.me.username || "" }, { merge: true }))) toast("Saved: " + (cos.join(", ") || "no group companies")); }
   else if (k === "prPaste") { const txt = String(fd.get("t") || ""); if (!txt.trim()) return toast("Paste the data first"); prPreview(prParseRows(prReadText(txt)), "pasted data"); }
   else if (k === "rights") { const u = S.users.find(x => x.uid === f.dataset.id); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], rights = {}; RIGHTS.flatMap(g => g[1]).forEach(([k2]) => { const c = f.querySelector(`input[name="${k2}"]`); if (c && c.checked && !def.includes(k2)) rights[k2] = true; }); if (await write(() => D.setRights(u.uid, rights))) { closeModal(); toast("Rights saved for " + (u.name || u.username)); } }
   else if (k === "visitSheet") { visitSheetPrint(fd); closeModal(); }
