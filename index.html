@@ -1114,11 +1114,17 @@ function noNumSheetModal() {
   <form data-f="noNumSheet"><label class="toggle"><input type="radio" name="w" value="dues" checked><span><b>Only plots with dues (${dues.size})</b></span></label>
   <label class="toggle"><input type="radio" name="w" value="all"><span><b>All plots with no number (${all})</b></span></label>
   <div class="f2" style="margin-top:12px"><label class="f"><span>Recovery person's name (printed on top)</span><input type="text" name="vby" value="${esc(S.lastVby || "")}"></label><label class="f"><span>Streets (optional, e.g. 1, 2, 5)</span><input type="text" name="streets" placeholder="All streets"></label></div>
-  <label class="toggle"><input type="checkbox" name="sb" checked><span><b>Show balance due</b></span></label>
+  <div style="margin:4px 0 12px"><b style="font-size:14px">Show on the sheet</b>
+  <label class="toggle"><input type="checkbox" name="sb" ${nnOpt().sb ? "checked" : ""}><span><b>Previous balance (Rs due)</b><small>Untick to print the list without amounts.</small></span></label>
+  <label class="toggle"><input type="checkbox" name="sr" ${nnOpt().sr ? "checked" : ""}><span><b>Last remarks (last call and last visit)</b><small>Untick to print without the earlier comments.</small></span></label></div>
   <button class="btn pri block">Print sheet</button></form>`);
 }
+function nnOpt() { try { return Object.assign({ sb: true, sr: true }, JSON.parse(localStorage.getItem("rgNoNumOpt") || "{}")); } catch (e) { return { sb: true, sr: true }; } }
 function noNumSheetPrint(fd) {
-  const vby = String(fd.get("vby") || "").trim(), t = todayISO(), sb = !!fd.get("sb"); S.lastVby = vby;
+  const vby = String(fd.get("vby") || "").trim(), t = todayISO(), sb = !!fd.get("sb"), sr = !!fd.get("sr"); S.lastVby = vby;
+  try { localStorage.setItem("rgNoNumOpt", JSON.stringify({ sb, sr })); } catch (e) {}
+  const rem = c => c ? `${esc(c.note || "")}<br><span class="s">${fmtDate(c.day)}${c.out === "promise" ? " · promised " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span>` : "";
+  const lastOf = (h, v) => callsOf(h.id).filter(c => v ? isVisit(c) : !isVisit(c)).pop();
   const dues = new Map(noPhoneDues().map(x => [x.h.id, x.bal])), streets = new Set(String(fd.get("streets") || "").split(/[,\s]+/).filter(Boolean));
   let rows = noNumHouses().map(h => ({ h, bal: dues.get(h.id) || 0 }));
   if (fd.get("w") === "dues") rows = rows.filter(r => r.bal > 0);
@@ -1128,8 +1134,8 @@ function noNumSheetPrint(fd) {
   const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<!DOCTYPE html><html><head><title>Plots with no number ${fmtDate(t)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial;margin:0}h2{margin:0 0 2px;font-size:16px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}table{border-collapse:collapse;width:100%;font-size:11px}td,th{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}td{height:42px}th{background:#eee;font-size:10.5px}tr{page-break-inside:avoid}thead{display:table-header-group}.r{text-align:right;white-space:nowrap}.s{color:#555;font-size:9.5px}</style></head><body>
   <div class="top"><div><h2>${esc(st().name)} — Plots with no mobile number</h2>Date: <b>${fmtDate(t)}</b> &nbsp; Recovery person: <b>${esc(vby) || "________________"}</b> &nbsp; ${rows.length} plots</div><div class="s">Write the WhatsApp number, a second number and, if the plot was resold, the new owner's name. Bring this sheet back to the office.</div></div>
-  <table><thead><tr><th>#</th><th>Plot</th><th style="width:15%">Owner on record</th>${sb ? `<th class="r">Due</th>` : ""}<th style="width:14%">WhatsApp number</th><th style="width:14%">Second number</th><th style="width:7%">Resold? Yes / No</th><th style="width:16%">New owner's name</th><th style="width:${sb ? 17 : 22}%">Remarks</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.h.no)}</b>${r.h.street ? `<br><span class="s">Street ${esc(r.h.street)}</span>` : ""}</td><td>${esc(r.h.owner || "")}</td>${sb ? `<td class="r">${r.bal > 0 ? `<b>${money(r.bal)}</b>` : "—"}</td>` : ""}<td></td><td></td><td></td><td></td><td></td></tr>`).join("")}
+  <table><thead><tr><th>#</th><th>Plot</th><th style="width:15%">Owner on record</th>${sb ? `<th class="r">Due</th>` : ""}${sr ? `<th style="width:13%">Last call remarks</th><th style="width:13%">Last visit remarks</th>` : ""}<th style="width:${sr ? 11 : 14}%">WhatsApp number</th><th style="width:${sr ? 11 : 14}%">Second number</th><th style="width:7%">Resold? Yes / No</th><th style="width:${sr ? 12 : 16}%">New owner's name</th><th style="width:${(sb ? 17 : 22) - (sr ? 10 : 0)}%">Remarks</th></tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.h.no)}</b>${r.h.street ? `<br><span class="s">Street ${esc(r.h.street)}</span>` : ""}</td><td>${esc(r.h.owner || "")}</td>${sb ? `<td class="r">${r.bal > 0 ? `<b>${money(r.bal)}</b>` : "—"}</td>` : ""}${sr ? `<td>${rem(lastOf(r.h, false))}</td><td>${rem(lastOf(r.h, true))}</td>` : ""}<td></td><td></td><td></td><td></td><td></td></tr>`).join("")}
   </tbody></table><p style="margin-top:10px">Recovery person's signature: ____________________ &nbsp;&nbsp; Entered in app by (office): ____________________</p><script>print()<\/script></body></html>`);
   w.document.close();
 }
