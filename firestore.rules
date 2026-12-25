@@ -173,6 +173,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Shop rent: shops list and one rent bill per shop per month (admin, or logins with the Shop rent right)
+    match /shops/{id} {
+      allow read, write: if isAdmin() || rt('shops');
+    }
+    match /shopBills/{id} {
+      allow read, write: if isAdmin() || rt('shops');
+    }
+
     // Inbox: complaints, messages and payment screenshots between a plot and the office.
     // topic = complaint / payment / message. Residents only see and write their own plot's messages.
     // Complaints staff only see the topics the admin allows (complaints always, payments / general messages if ticked).
