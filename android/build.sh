@@ -5,7 +5,8 @@
 set -euo pipefail
 KEY=$(realpath "$1"); cd "$(dirname "$0")"; HERE=$PWD; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; cd "$W"; mkdir dl lib cls dex
 G=https://dl.google.com/android/maven2; M=https://repo1.maven.org/maven2
-get() { curl -sfL -o "dl/$1" "$2"; }
+# Set DL_CACHE to a folder of already downloaded files to reuse them.
+get() { if [ -n "${DL_CACHE:-}" ] && [ -s "$DL_CACHE/$1" ]; then cp "$DL_CACHE/$1" "dl/$1"; else curl -fL -sS --retry 3 -o "dl/$1" "$2"; fi; }
 get aapt2.jar $G/com/android/tools/build/aapt2/9.5.3-16666295/aapt2-9.5.3-16666295-linux.jar
 get r8.jar $G/com/android/tools/r8/9.6.3/r8-9.6.3.jar
 get apksig.jar $G/com/android/tools/build/apksig/9.5.3/apksig-9.5.3.jar
