@@ -190,6 +190,11 @@ details.issue textarea{width:100%}
 @media(min-width:900px){.reader .appbar.mob{display:flex}.reader main{max-width:720px}}
 #printArea{display:none}
 input[type=file]{max-width:100%}
+/* login page */
+.lgn{max-width:none;padding:0 0 30px}.lhero{background:var(--pri);color:#fff;text-align:center;padding:calc(46px + var(--sat)) 20px 84px;border-radius:0 0 30px 30px}.lhero img{border-radius:20px;border:2px solid rgba(255,255,255,.35);display:block;margin:0 auto 14px}.lhero h1{margin:0;font-size:25px;font-weight:750}.lhero p{margin:4px 0 0;font-size:15px;opacity:.9}
+.lgn form{max-width:400px;width:calc(100% - 32px);margin:-54px auto 0;padding:22px 18px;border-radius:20px;box-shadow:0 8px 26px rgba(20,30,26,.13)}.lgn form h2{font-size:20px;margin:0 0 16px}.lgn .f{margin-bottom:16px}.lgn .f>span{font-size:14px;font-weight:650;color:var(--ink)}
+.fi{position:relative;display:block}.fi>svg{position:absolute;left:14px;top:50%;width:21px;height:21px;margin-top:-10.5px;color:var(--pri);pointer-events:none}.fi input{width:100%;min-height:52px;padding-left:46px!important;font-size:16px;border:1.5px solid #bcc7c3!important}.fi input:focus{border-color:var(--pri)!important}.fi #lp{padding-right:78px}.fi .eye{position:absolute;right:5px;top:50%;height:42px;margin-top:-21px;padding:0 13px;border:0;border-radius:9px;background:var(--pri2);color:var(--pri-d);font:650 14px/1 inherit;font-family:inherit;cursor:pointer}
+.lgn form .btn.pri{min-height:52px;font-size:17px;margin-top:4px}.lhelp{margin:16px 0 0;text-align:center;font-size:14px;color:var(--mute)}.ldl .btn{color:var(--ink)}.ldl{text-align:center;margin:18px 0 0}
 /* phone: Menu page of icon boxes, and page tabs as clear buttons */
 @media(max-width:899px){.subnav{gap:8px;margin-bottom:14px}.subnav .chip{flex:1 1 auto;border:1px solid #c5cecb;border-bottom-width:3px;border-radius:12px;min-height:46px;padding:7px 12px;font-size:14px}.subnav .chip.on{border-color:var(--pri)}}
 .menuon .modal{background:#eef1f0;align-items:stretch}.menuon .sheet{max-width:none;max-height:none;border-radius:0;background:#eef1f0;padding:0 0 calc(92px + var(--sab))}
@@ -265,6 +270,7 @@ const IC = {
   back: '<path d="M15 18l-6-6 6-6"/>',
   phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
 };
+IC.user = `<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`;
 IC.shop = `<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5"/>`;
 IC.cash = `<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>`;
 IC.menu = `<path d="M4 6h16M4 12h16M4 18h16"/>`;
@@ -276,7 +282,7 @@ const BTNS = [["pay", "Record payment", 1, 0], ["fine", "Add fine", 1, 0], ["arr
 /* Colour scheme (Colors tab). Saved in settings/main.theme, so every login sees the same colours. */
 const THEMES = [["green", "Garden green", "#0f5c4d"], ["teal", "Teal", "#0e6e78"], ["blue", "Royal blue", "#1d4f91"], ["indigo", "Indigo", "#3b3f9e"], ["purple", "Purple", "#6a3d9a"], ["maroon", "Maroon", "#8c1f33"], ["brown", "Brown", "#7a4a1e"], ["orange", "Orange", "#b54d12"], ["olive", "Olive", "#556b1f"], ["slate", "Slate grey", "#334155"], ["black", "Charcoal", "#1f2326"]];
 function mix(hex, to, t) { const a = hex.replace("#", ""), b = to.replace("#", ""); const c = i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0"); return "#" + c(0) + c(2) + c(4); }
-function themeColor() { const t = (S.settings && S.settings.theme) || (() => { try { return localStorage.getItem("rg-theme"); } catch (e) { return null; } })() || "green"; if (/^#[0-9a-f]{6}$/i.test(t)) return t; const f = THEMES.find(x => x[0] === t); return f ? f[2] : THEMES[0][2]; }
+function themeColor() { const t = (S.settings && S.settings.theme) || (() => { try { return localStorage.getItem("rg-theme"); } catch (e) { return null; } })() || (S.settings ? "green" : "purple"); if (/^#[0-9a-f]{6}$/i.test(t)) return t; const f = THEMES.find(x => x[0] === t); return f ? f[2] : THEMES[0][2]; }
 function themeVars(c) { return { pri: c, priD: mix(c, "#000000", .22), pri2: mix(c, "#ffffff", .88), ink: mix(c, "#000000", .35), soft: mix(c, "#ffffff", .8), soft2: mix(c, "#ffffff", .7) }; }
 let lastTheme = null;
 function applyTheme() {
@@ -649,9 +655,9 @@ function render(force) {
 function viewLogin() {
   if (S.needsBootstrap) return `<div class="login"><div class="logo">${icon("lock")}</div><h2 style="text-align:center;margin:0 0 4px">Create the admin account</h2><p class="muted" style="text-align:center;margin:0 0 20px">First-time setup. This account will manage the whole system.</p>
   <form data-f="bootstrap" class="card"><label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name"></label><label class="f"><span>Admin username</span><input type="text" name="u" autocapitalize="none" autocomplete="username" placeholder="e.g. admin" required></label><label class="f"><span>Password (at least 6 characters)</span><input type="password" name="p" autocomplete="new-password" required></label><button class="btn pri block">Create admin account</button></form></div>`;
-  return `<div class="login"><div class="logo">${icon("readings")}</div><h2 style="text-align:center;margin:0 0 4px">Royal Garden</h2><p class="muted" style="text-align:center;margin:0 0 24px">Water &amp; Maintenance Billing</p>
-  <form data-f="login" class="card"><label class="f"><span>Username</span><input id="lu" type="text" name="u" autocapitalize="none" autocomplete="username" placeholder="e.g. your plot number" required></label><label class="f"><span>Password</span><input type="password" name="p" autocomplete="current-password" required></label><div id="lerr"></div><button class="btn pri block">Log in</button></form>
-  <p class="muted" style="text-align:center;font-size:13px">Forgot your password? Contact the society office.</p>${isApp() ? "" : `<p style="text-align:center"><a class="btn sm" href="/app/">Download app</a></p>`}</div>`;
+  return `<div class="login lgn"><div class="lhero"><img src="/icons/icon-192.png" alt="" width="76" height="76"><h1>Royal Garden</h1><p>Water &amp; Maintenance Billing</p></div>
+  <form data-f="login" class="card"><h2>Log in</h2><label class="f"><span>Username</span><div class="fi">${icon("user")}<input id="lu" type="text" name="u" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Your username or plot number" required></div></label><label class="f"><span>Password</span><div class="fi">${icon("lock")}<input id="lp" type="password" name="p" autocapitalize="none" autocomplete="current-password" placeholder="Your password" required><button type="button" class="eye" data-a="seePw">Show</button></div></label><div id="lerr"></div><button class="btn pri block">Log in</button><p class="lhelp">Forgot your password? Contact the society office.</p></form>
+  ${isApp() ? "" : `<p class="ldl"><a class="btn" href="/app/">Download app</a></p>`}</div>`;
 }
 
 /* ---- ADMIN shell ---- */
@@ -3490,6 +3496,7 @@ document.addEventListener("click", async e => {
     case "zoomImg": window.open().document.write(`<img src="${t.src}" style="max-width:100%">`); break;
     case "toReader": closeModal(); S.mode = "reader"; S.q = ""; S.rfilter = "pending"; render(true); window.scrollTo(0, 0); break;
     case "toAdmin": S.mode = "admin"; S.q = ""; render(true); break;
+    case "seePw": { const i = $("#lp"), on = i.type === "password"; i.type = on ? "text" : "password"; t.textContent = on ? "Hide" : "Show"; i.focus(); break; }
     case "mobMenu": if (document.body.classList.contains("menuon")) closeModal(); else mobMenu(); break;
     case "logout": closeModal(); if (auth) await signOut(auth); break;
     case "lf": S.lfilter = t.dataset.v; render(true); break;
@@ -3597,7 +3604,7 @@ document.addEventListener("change", async e => {
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, fd = new FormData(f); S.dirty = false;
   if (k === "login") {
-    const btn = f.querySelector("button"); btn.disabled = true; $("#lerr").innerHTML = "";
+    const btn = f.querySelector(".pri"); btn.disabled = true; $("#lerr").innerHTML = "";
     try { await login(fd.get("u"), String(fd.get("p") || "")); } catch (err) { $("#lerr").innerHTML = `<div class="err">${esc(err.message)}</div>`; btn.disabled = false; }
   } else if (k === "bootstrap") {
     const btn = f.querySelector("button"); btn.disabled = true;
