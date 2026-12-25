@@ -181,6 +181,15 @@ service cloud.firestore {
       allow read, write: if isAdmin() || rt('shops');
     }
 
+    // Monthly payments the office makes (payee list with bank accounts, one record per payee per month).
+    // Private: only the admin, or logins with the Monthly payments right.
+    match /monthPayees/{id} {
+      allow read, write: if isAdmin() || rt('mpay');
+    }
+    match /monthPays/{id} {
+      allow read, write: if isAdmin() || rt('mpay');
+    }
+
     // Inbox: complaints, messages and payment screenshots between a plot and the office.
     // topic = complaint / payment / message. Residents only see and write their own plot's messages.
     // Complaints staff only see the topics the admin allows (complaints always, payments / general messages if ticked).
