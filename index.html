@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Royal Garden">
 <title>Royal Garden Water Billing</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#f3f5f4;--card:#fff;--ink:#16201c;--mute:#66736e;--line:#e2e7e5;--pri:#0f5c4d;--pri-d:#0b4639;--pri2:#e4f1ed;--red:#b3261e;--red2:#fbe9e7;--amb:#9a5800;--amb2:#fff3dc;--grn:#1b7a3d;--grn2:#e3f4e8;--r:14px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
@@ -158,7 +161,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .mpinc{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:13.5px}.mpinc label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;padding:4px 0}.mpinc input,.mpInI{width:18px;height:18px;flex:none;accent-color:var(--pri)}.mpinc span{color:var(--mute)}.mpwho{display:flex;gap:10px;align-items:center}tr.out td{opacity:.5}tr.out td:first-child{opacity:1}tr.out .mpwho>div{opacity:.5;text-decoration:line-through}
 .mpg{padding:0;overflow:hidden}.mpg header{display:flex;align-items:baseline;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}.mpg header h2{margin:0}.mpg header>b{margin-left:auto;font-size:17px;font-variant-numeric:tabular-nums}
 .mpl{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}.mpl th{text-align:left;font-size:12px;font-weight:600;color:var(--mute);padding:9px 18px 7px}.mpl td{padding:11px 18px;border-top:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}.mpl tbody tr:hover{background:#fafbfb}.mpl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.mpl th:nth-child(3){width:150px}.mpl th:nth-child(4){width:92px}.mpl td b{font-weight:600}.mpl small{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;color:var(--mute);font-size:13px;margin-top:2px}.mpl small em{font-style:normal;color:var(--ink)}.mpl i{font-style:normal;color:var(--amb)}.mpl tr.off td{opacity:.55}
-.mpno{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}.mpcp{border:0;background:var(--pri2);color:var(--pri);border-radius:7px;padding:4px 9px;font:600 12px/1.2 inherit;font-family:inherit;cursor:pointer}
+.mpno{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}.mpcp{border:0;background:var(--pri2);color:var(--pri);border-radius:7px;padding:4px 9px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 @media(max-width:699px){.mpl thead{display:none}.mpl,.mpl tbody{display:block}.mpl tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 16px;border-top:1px solid var(--line)}.mpl tbody tr:first-child{border-top:0}.mpl td{border:0;padding:0}.mpl td:nth-child(2){grid-column:1;grid-row:2}.mpl td:nth-child(3){grid-column:2;grid-row:1}.mpl td:nth-child(4){grid-column:2;grid-row:2}}
 .boot{padding:70px 24px;text-align:center;color:var(--mute)}
 .qrprev{width:130px;height:130px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -186,6 +189,7 @@ details.issue textarea{width:100%}
 .reader main{padding-bottom:calc(30px + var(--sab))}
 @media(min-width:900px){.reader .appbar.mob{display:flex}.reader main{max-width:720px}}
 #printArea{display:none}
+input[type=file]{max-width:100%}@media(max-width:899px){.subnav{margin-bottom:12px}}.mmenu section{padding:10px 0;border-bottom:1px solid var(--line)}.mmenu b{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}.mmenu b svg{width:18px;height:18px;color:var(--pri)}.mmenu section.one{display:flex;justify-content:space-between;align-items:center}.mmenu section.one b{margin:0}.mmenu section>div{display:flex;flex-wrap:wrap;gap:8px}.mmenu button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;font-family:inherit;font-size:14px;font-weight:600;min-height:44px;cursor:pointer}.mmenu button.on{background:var(--pri);border-color:var(--pri);color:#fff}.mfoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.mfoot .btn{text-align:center;text-decoration:none}
 @media print{
   body>*:not(#printArea){display:none!important}
   html,body{background:#fff!important;margin:0;padding:0}
@@ -253,6 +257,7 @@ const IC = {
   back: '<path d="M15 18l-6-6 6-6"/>',
   phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
 };
+IC.menu = `<path d="M4 6h16M4 12h16M4 18h16"/>`;
 const icon = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
 const DEF = { name: "Royal Garden", address: "", phone: "", marlaRate: 250, unitRate: 0, fineDefault: 0, dueDays: 10, jazzNumber: "", jazzTitle: "", bankName: "", bankTitle: "", bankAcc: "", iban: "", qr: "", readerShowPrev: true, readerShowOwner: true, btns: {} };
@@ -636,7 +641,7 @@ function viewLogin() {
   <form data-f="bootstrap" class="card"><label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name"></label><label class="f"><span>Admin username</span><input type="text" name="u" autocapitalize="none" autocomplete="username" placeholder="e.g. admin" required></label><label class="f"><span>Password (at least 6 characters)</span><input type="password" name="p" autocomplete="new-password" required></label><button class="btn pri block">Create admin account</button></form></div>`;
   return `<div class="login"><div class="logo">${icon("readings")}</div><h2 style="text-align:center;margin:0 0 4px">Royal Garden</h2><p class="muted" style="text-align:center;margin:0 0 24px">Water &amp; Maintenance Billing</p>
   <form data-f="login" class="card"><label class="f"><span>Username</span><input id="lu" type="text" name="u" autocapitalize="none" autocomplete="username" placeholder="e.g. your plot number" required></label><label class="f"><span>Password</span><input type="password" name="p" autocomplete="current-password" required></label><div id="lerr"></div><button class="btn pri block">Log in</button></form>
-  <p class="muted" style="text-align:center;font-size:13px">Forgot your password? Contact the society office.</p></div>`;
+  <p class="muted" style="text-align:center;font-size:13px">Forgot your password? Contact the society office.</p>${isApp() ? "" : `<p style="text-align:center"><a class="btn sm" href="/app/">Download app</a></p>`}</div>`;
 }
 
 /* ---- ADMIN shell ---- */
@@ -661,9 +666,16 @@ function viewAdmin() {
   const cg = navGroupOf(S.view), subs = cg ? cg[2].filter(x => canView(x[0])) : [];
   const subnav = subs.length > 1 ? `<div class="chips subnav">${subs.map(([k, t]) => `<button class="chip ${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${t}${k === "pending" && pc ? " (" + pc + ")" : ""}${k === "inbox" && ic ? " (" + ic + ")" : ""}${k === "issues" && openIssues().length ? " (" + openIssues().length + ")" : ""}</button>`).join("")}</div>` : "";
   return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${NAVG.map(gBtn).join("")}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
-  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button><button class="ibtn ${S.view === "logins" ? "on" : ""}" data-a="tab" data-v="logins" aria-label="Logins">${icon("users")}</button><button class="ibtn ${S.view === "colors" ? "on" : ""}" data-a="tab" data-v="colors" aria-label="Colors">${icon("palette")}</button><button class="ibtn ${S.view === "settings" ? "on" : ""}" data-a="tab" data-v="settings" aria-label="Settings">${icon("settings")}</button>${limited() ? `<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
+  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button></header>
   <main>${subnav}<div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
-  <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"], ["shops", "Shops", "bills"], ["mpay", "Payments", "bills"]] : []).filter(x => canView(x[0])).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}</nav>`;
+  <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"], ["shops", "Shops", "bills"], ["mpay", "Payments", "bills"]] : []).filter(x => canView(x[0])).slice(0, 4).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}<button data-a="mobMenu">${icon("menu")}<span>Menu${pc + ic ? " (" + (pc + ic) + ")" : ""}</span></button></nav>`;
+}
+/* Phone menu: every section of the computer's side menu, with its pages. */
+const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function mobMenu() {
+  const n = { pending: S.proofs.length, inbox: unreadAdmin(), issues: openIssues().length };
+  openModal(`<h3>Menu<button class="x" data-a="close">×</button></h3><div class="mmenu">${NAVG.map(([t, i, list]) => { const l = list.filter(x => canView(x[0])); return l.length ? `<section class="${list.length === 1 ? "one" : ""}"><b>${icon(i)}${t}</b><div>${l.map(([k, u]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${list.length === 1 ? "Open" : u}${n[k] ? " (" + n[k] + ")" : ""}</button>`).join("")}</div></section>` : ""; }).join("")}</div>
+  <div class="mfoot"><button class="btn" data-a="toReader">Open reader view</button>${limited() ? `<button class="btn" data-a="myAccount">Change password</button>` : ""}${isApp() ? "" : `<a class="btn" href="/app/">Download app</a>`}<button class="btn" data-a="logout">Log out</button></div>`);
 }
 function viewSetup() {
   return `<div class="card"><h2>Welcome — let's set up the system</h2><p class="muted">Bring in your plots first. The quickest way is to import your Excel profile file (or a backup file from the old app). You can also create a simple numbered list.</p>
@@ -3464,8 +3476,9 @@ document.addEventListener("click", async e => {
       const f = res ? { status: "resolved", resolvedAt: now, resolvedBy: who } : { status: "open", resolvedAt: "", resolvedBy: "", reopenedAt: now };
       if (await write(() => D.updateMsg(id, f))) toast(res ? "Complaint marked resolved" : "Complaint reopened"); break; }
     case "zoomImg": window.open().document.write(`<img src="${t.src}" style="max-width:100%">`); break;
-    case "toReader": S.mode = "reader"; S.q = ""; S.rfilter = "pending"; render(true); window.scrollTo(0, 0); break;
+    case "toReader": closeModal(); S.mode = "reader"; S.q = ""; S.rfilter = "pending"; render(true); window.scrollTo(0, 0); break;
     case "toAdmin": S.mode = "admin"; S.q = ""; render(true); break;
+    case "mobMenu": mobMenu(); break;
     case "logout": closeModal(); if (auth) await signOut(auth); break;
     case "lf": S.lfilter = t.dataset.v; render(true); break;
     case "loginItem": loginItemModal(id); break;
@@ -3680,6 +3693,7 @@ document.addEventListener("submit", async e => {
   }
 });
 boot();
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { }));
 </script>
 </body>
 </html>
