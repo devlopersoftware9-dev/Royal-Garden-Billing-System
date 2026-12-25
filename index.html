@@ -188,9 +188,6 @@ details.issue textarea{width:100%}
   .pp:last-child{break-after:auto;page-break-after:auto}
   .pp.one{width:210mm;height:296mm}
   .pp.one img{width:210mm;height:296mm;object-fit:contain;display:block}
-  .pp.half{width:210mm;height:296mm}
-  .pp.half img{width:210mm;height:148mm;object-fit:contain;display:block;box-sizing:border-box}
-  .pp.half img:first-child{border-bottom:0.3mm dashed #999}
   .pp.two{width:297mm;height:209mm;display:flex}
   .pp.two img{width:148.5mm;height:209mm;object-fit:contain;display:block;box-sizing:border-box}
   .pp.two img:first-child{border-right:0.3mm dashed #999}
@@ -2839,7 +2836,7 @@ async function printBills(m, list, perPage) {
 window.addEventListener("afterprint", () => { const pa = $("#printArea"); if (pa) pa.innerHTML = ""; });
 
 /* ============ Shop rent: shops list, monthly rent bills (separate from plots; not in society reports) ============ */
-const SHOPDEF = { finePct: 10, dueDay: 10, pay: "" };
+const SHOPDEF = { finePct: 10, dueDay: 10, pay: "", wa: "" };
 const shSet = () => Object.assign({}, SHOPDEF, S.shopSet || {});
 const shSort = (a, b) => (parseFloat(a.no) || 0) - (parseFloat(b.no) || 0) || String(a.no).localeCompare(String(b.no));
 const shShops = () => (S.shops || []).slice().sort(shSort);
@@ -2869,7 +2866,7 @@ function vShops() {
   const m = shMonth(), list = shBills(m), act = shActive(), s = shSet();
   const head = `<div class="toolbar"><input type="month" id="shm" value="${m}" style="flex:0 1 190px;min-width:150px">${act.length ? `<button class="btn ${list.length ? "" : "pri"}" data-a="shGen">${list.length ? "Regenerate" : "Generate bills · " + mLabel(m)}</button>` : ""}${list.length ? `<button class="btn grn" data-a="shWaAll">Send on WhatsApp</button><button class="btn" data-a="shPrintAll">Print all (2 per A4)</button><button class="btn" data-a="shPdfAll">PDF all</button>` : ""}</div>`;
   if (!act.length) return head + `<div class="info">No shops in the list yet. Add them once; after that every month needs only one click.</div>` + shAddCard();
-  const noPay = s.pay ? "" : `<div class="note">The bank account line is empty, so it will not show on the bills. ${isSuper() ? `<button class="btn sm" data-a="shSet">Add it</button>` : "Ask the admin to add it."}</div>`;
+  const noPay = s.pay && s.wa ? "" : `<div class="note">The ${[s.pay ? "" : "bank account", s.wa ? "" : "WhatsApp number for receipts"].filter(Boolean).join(" and ")} not filled in yet, so not printed on the bills. ${isSuper() ? `<button class="btn sm" data-a="shSet">Add it</button>` : "Ask the admin to add it."}</div>`;
   if (!list.length) return head + noPay + `<div class="empty">No shop bills for ${mLabel(m)} yet.<br>${act.length} shops · monthly rent ${money(act.reduce((t, x) => t + num(x.rent), 0))}</div>`;
   const missing = act.filter(x => !list.some(b => b.sid === x.id)).length;
   const sum = f => money(list.reduce((t, b) => t + f(b), 0));
@@ -2881,7 +2878,7 @@ function vShops() {
 }
 function vShopList() {
   const l = shShops(), s = shSet();
-  return `<div class="toolbar"><button class="btn pri" data-a="shEdit">+ Add shop</button>${isSuper() ? `<button class="btn" data-a="shSet">Bank account, fine % and last date</button>` : ""}</div>
+  return `<div class="toolbar"><button class="btn pri" data-a="shEdit">+ Add shop</button>${isSuper() ? `<button class="btn" data-a="shSet">Bank account, WhatsApp no., fine %</button>` : ""}</div>
   ${l.length ? `<div class="card"><h2>${shActive().length} shops · monthly rent ${money(shActive().reduce((t, x) => t + num(x.rent), 0))}</h2><div style="overflow-x:auto"><table class="tbl rr"><thead><tr><th>Shop</th><th>Name</th><th>Dimensions</th><th>Mobile</th><th class="r">Monthly rent</th><th></th></tr></thead><tbody>${l.map(x => `<tr><td><b>${esc(x.no)}</b></td><td>${esc(x.name)}${x.active === false ? ` <span class="badge b-no">Closed</span>` : ""}</td><td>${esc(x.size || "—")}</td><td style="white-space:nowrap">${esc(x.phone || "—")}</td><td class="r">${money(x.rent)}</td><td><button class="btn sm" data-a="shEdit" data-id="${esc(x.id)}">Edit</button></td></tr>`).join("")}</tbody></table></div><p class="muted" style="margin:10px 0 0;font-size:13px">A changed rent goes on bills made after the change. Fine ${num(s.finePct)}% of the rent after day ${num(s.dueDay)}.</p></div>` : ""}${shAddCard()}`;
 }
 function shEditModal(id) {
@@ -2895,7 +2892,7 @@ function shEditModal(id) {
 }
 function shSetModal() {
   const s = shSet();
-  openModal(`<h3>Shop bill settings<button class="x" data-a="close">×</button></h3><form data-f="shSet"><label class="f"><span>Bank account line at the bottom of the bill</span><input type="text" name="pay" value="${esc(s.pay)}" placeholder="Bank, account title, account number"></label><div class="f2"><label class="f"><span>Fine after the last date (% of the rent)</span><input type="number" name="finePct" min="0" max="100" step="0.5" value="${num(s.finePct)}"></label><label class="f"><span>Last date (day of the month)</span><input type="number" name="dueDay" min="1" max="28" step="1" value="${num(s.dueDay)}"></label></div><p class="muted" style="margin:0 0 12px;font-size:13px">A changed fine % or last date is used when bills are generated or regenerated.</p><button class="btn pri block">Save</button></form>`);
+  openModal(`<h3>Shop bill settings<button class="x" data-a="close">×</button></h3><form data-f="shSet"><label class="f"><span>Bank account line at the bottom of the bill</span><input type="text" name="pay" value="${esc(s.pay)}" placeholder="Bank, account title, account number"></label><label class="f"><span>WhatsApp number for payment receipts (printed on the bill)</span><input type="tel" name="wa" value="${esc(s.wa)}" placeholder="03xx-xxxxxxx"></label><div class="f2"><label class="f"><span>Fine after the last date (% of the rent)</span><input type="number" name="finePct" min="0" max="100" step="0.5" value="${num(s.finePct)}"></label><label class="f"><span>Last date (day of the month)</span><input type="number" name="dueDay" min="1" max="28" step="1" value="${num(s.dueDay)}"></label></div><p class="muted" style="margin:0 0 12px;font-size:13px">A changed fine % or last date is used when bills are generated or regenerated.</p><button class="btn pri block">Save</button></form>`);
 }
 function shGenModal() {
   const m = shMonth(), old = shBills(m), s = shSet();
@@ -2942,47 +2939,60 @@ async function shPasteSave(t) {
   const docs = {}; good.forEach(x => { const o = (S.shops || []).find(y => String(y.no) === x.no); docs[o ? o.id : shId(x.no)] = Object.assign({ active: o ? o.active !== false : true }, x); });
   if (await write(() => D.saveShops(docs))) { S.view = "shoplist"; render(true); if (bad.length) openModal(`<h3>${good.length} shops saved<button class="x" data-a="close">×</button></h3><div class="note">These rows were not saved (shop number, name or rent is missing, or the shop number is repeated):<br>${bad.map(x => esc(x.no + " " + x.name)).join("<br>")}</div>`); else toast(good.length + " shops saved"); }
 }
-/* Half an A4 page: 2 bills print on one sheet */
-async function shopCanvas(b) {
+/* Half an A4 page (2 bills print on one sheet). office = with the tear-off office copy (print and PDF); the WhatsApp picture has only the bill. */
+async function shopCanvas(b, office) {
   await fontsReady();
-  const W = 1240, H = 877, L = 60, R = W - 60, c = document.createElement("canvas"); c.width = W; c.height = H;
-  const x = c.getContext("2d"), TV = themeVars(themeColor()), P = TV.pri; x.textBaseline = "middle"; x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-  const tx = (t, px, y, size, o = {}) => { x.textAlign = o.align || "left"; x.fillStyle = o.color || "#16201c"; const f = z => x.font = (o.bold ? "700 " : "400 ") + z + "px " + LAT; f(size); const s = String(t); while (o.max && size > 14 && x.measureText(s).width > o.max) f(--size); x.fillText(s, px, y); };
-  const rs = n => (n < 0 ? "- " : "") + "Rs " + Math.abs(Math.round(n) || 0).toLocaleString("en-PK");
-  x.fillStyle = P; x.fillRect(0, 0, W, 120);
-  tx("Shop Rent Bill", L, 60, 50, { bold: true, color: "#fff" });
-  tx(mLabel(b.month).toUpperCase(), R, 46, 36, { bold: true, color: "#fff", align: "right" }); tx("Billing month", R, 86, 20, { color: TV.soft, align: "right" });
-  // left: who
-  const top = 150, lw = 500, rh = 72, rows = [["Name", b.name], ["Shop No.", b.no], ["Dimensions", b.size || "-"], ["Mobile", shPhone(b) || "-"], ["Issue date", fmtDate(b.issue)], ["Last date", fmtDate(b.due)]];
-  x.strokeStyle = "#cfd8d4"; x.lineWidth = 2;
-  rows.forEach(([k, v], i) => { const y = top + i * rh; x.strokeRect(L, y, lw, rh); tx(k, L + 18, y + rh / 2, 23, { color: "#66736e" }); tx(v, L + 170, y + rh / 2, 28, { bold: true, max: lw - 186 }); });
-  // right: how much
-  const X = L + lw + 30, rw = R - X, row = (y, h, k, v, o = {}) => { if (o.bg) { x.fillStyle = o.bg; x.fillRect(X, y, rw, h); } x.strokeRect(X, y, rw, h); tx(k, X + 18, y + h / 2, o.size || 25, { bold: o.bold, color: o.color, max: rw - 250 }); tx(v, R - 18, y + h / 2, (o.size || 25) + 3, { bold: true, color: o.color, align: "right" }); };
-  const prev = num(b.prev), fine = shFine(b);
-  row(top, 72, "Rent of " + mLabel(b.month), rs(b.rent));
-  row(top + 72, 72, prev < 0 ? "Advance (deducted)" : "Previous balance", rs(prev));
-  row(top + 144, 96, "Total till " + fmtDate(b.due), rs(shBase(b)), { bg: "#fff3a8", bold: true, size: 30 });
-  row(top + 240, 72, "Fine after last date (" + num(b.finePct) + "% of rent)", rs(fine), { color: "#b3261e" });
-  row(top + 312, 120, b.fineOn ? "Payable now (fine added)" : "Total after last date", rs(shAfter(b)), { bg: b.fineOn ? "#fde4e1" : TV.pri2, bold: true, size: 30, color: b.fineOn ? "#b3261e" : P });
-  // foot
-  const pay = shSet().pay;
-  if (pay) { x.strokeRect(L, 612, R - L, 84); tx("Pay to:", L + 18, 654, 23, { color: "#66736e" }); tx(pay, L + 120, 654, 30, { bold: true, max: R - L - 140 }); }
-  tx("Please pay by " + fmtDate(b.due) + ". After this date a fine of " + num(b.finePct) + "% of the rent (" + rs(fine) + ") applies.", W / 2, 736, 23, { align: "center", color: "#7a4500", max: R - L });
-  tx("After paying, please send the receipt or a screenshot on WhatsApp.", W / 2, 776, 21, { align: "center", color: "#3b4a45" });
-  x.fillStyle = P; x.fillRect(0, H - 14, W, 14);
+  const W = 1240, H = 877, C = "#0a5a9c", G = "#14632a", RED = "#a3201a", c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"); x.textBaseline = "middle"; x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+  const tx = (t, px, y, size, o = {}) => { x.textAlign = o.align || "left"; x.fillStyle = o.color || "#1a1a1a"; const f = z => x.font = (o.bold ? "700 " : "400 ") + z + "px " + LAT; f(size); const s = String(t); while (o.max && size > 12 && x.measureText(s).width > o.max) f(--size); x.fillText(s, px, y); };
+  const line = (x1, y1, x2, y2, col = C, w = 2) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); };
+  const n0 = n => (n < 0 ? "- " : "") + Math.abs(Math.round(n) || 0).toLocaleString("en-PK"), rs = n => (n < 0 ? "- " : "") + "Rs " + n0(Math.abs(n));
+  const s = shSet(), prev = num(b.prev), fine = shFine(b), due = fmtDate(b.due), pct = num(b.finePct) + "%", prevT = prev < 0 ? "Advance (deducted)" : "Previous balance";
+  if (office) {
+    const l = 24, r = 296, short = due.slice(0, 6);
+    x.fillStyle = C; x.fillRect(l, 30, r - l, 50); tx("OFFICE COPY", (l + r) / 2, 56, 23, { bold: true, color: "#fff", align: "center" });
+    tx("Shop Rent · " + mLabel(b.month), (l + r) / 2, 108, 21, { align: "center" });
+    [["Shop", b.no], ["Name", b.name], ["Rent", n0(b.rent)], [prev < 0 ? "Advance" : "Previous", n0(prev)], ["Till " + short, n0(shBase(b))], ["After " + short, n0(shAfter(b))]].forEach(([k, v], i) => { const y = 158 + i * 53; tx(k, l, y, 22); tx(v, r, y, 23, { bold: true, align: "right", max: 185 }); line(l, y + 27, r, y + 27, "#bbb", 1.5); });
+    ["Amount received", "Date", "Receipt / TID", "Received by (sign)"].forEach((t, i) => { const y = 474 + i * 92; tx(t, l, y, 19, { color: "#444" }); line(l, y + 60, r, y + 60, "#222", 2); });
+    x.save(); x.setLineDash([12, 9]); line(320, 0, 320, H, "#777", 3); x.restore();
+  }
+  const L = office ? 348 : 28, R = W - 28, w = R - L, T = 28, B = H - 28, mid = L + w / 2;
+  x.fillStyle = C; x.fillRect(L, T, w, 86); tx("SHOP RENT BILL", L + 24, T + 44, 37, { bold: true, color: "#fff" });
+  tx(mLabel(b.month).toUpperCase(), R - 24, T + 44, 30, { bold: true, color: "#fff", align: "right" });
+  const cw = w / 3; [["Shop No.", b.no], ["Name", b.name], ["Mobile", shPhone(b) || "-"], ["Dimensions", b.size || "-"], ["Issue date", fmtDate(b.issue)], ["Last date", due]].forEach(([k, v], i) => { const px = L + (i % 3) * cw, y = 114 + Math.floor(i / 3) * 82; tx(k, px + 18, y + 24, 18, { color: C }); tx(v, px + 18, y + 55, 26, { bold: true, max: cw - 32 }); if (i % 3) line(px, y, px, y + 82); });
+  line(L, 196, R, 196); line(L, 278, R, 278);
+  const y0 = 278, y1 = 668, h2 = (y1 - y0) / 2;
+  [["Rent of " + mLabel(b.month), n0(b.rent)], [prevT, n0(prev)], ["Total", n0(shBase(b))], ["Fine " + pct + (b.fineOn ? " (added)" : " after last date"), n0(fine)]].forEach(([k, v], i) => { const rh = (y1 - y0) / 4, y = y0 + i * rh; tx(k, L + 20, y + rh / 2, 25, { max: w / 2 - 150, bold: i === 2 }); tx(v, mid - 18, y + rh / 2, 27, { bold: true, align: "right" }); if (i) line(L + 20, y, mid - 18, y, "#cfdfec", 1.5); });
+  const big = (y, col, bg, k, v) => { x.fillStyle = bg; x.fillRect(mid, y, w / 2, h2); tx(k, mid + 22, y + h2 / 2 - 38, 23, { bold: true, color: col, max: w / 2 - 40 }); tx(v, mid + 22, y + h2 / 2 + 20, 56, { bold: true, color: col, max: w / 2 - 40 }); };
+  big(y0, G, "#e4f3e6", "Payable till " + due, rs(shBase(b)));
+  big(y0 + h2, RED, "#fde8e6", b.fineOn ? "Payable now (fine added)" : "Payable after " + due, rs(shAfter(b)));
+  line(mid, y0, mid, y1); line(mid, y0 + h2, R, y0 + h2); line(L, y1, R, y1);
+  // foot: where to pay, where to send the receipt
+  let y = 698; if (s.pay) { tx(s.pay, L + 22, y, 27, { bold: true, max: w - 44 }); y += 20; line(L, y + 6, R, y + 6); y += 38; } else y = 724;
+  tx(s.wa ? "After paying, send the receipt on WhatsApp:  " + s.wa : "After paying, please send the receipt on WhatsApp.", L + 22, y, 25, { bold: true, color: G, max: w - 44 });
+  tx("After " + due + " a fine of " + pct + " of the rent (" + rs(fine) + ") applies.", L + 22, y + 46, 20, { max: w - 44 });
+  x.strokeStyle = C; x.lineWidth = 3; x.strokeRect(L, T, w, B - T);
   return c;
+}
+/* A4 pages with 2 bills each, office copies included */
+async function shPages(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i += 2) {
+    const c = document.createElement("canvas"); c.width = 1240; c.height = 1754; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 1240, 1754);
+    for (let j = 0; j < 2 && list[i + j]; j++) x.drawImage(await shopCanvas(list[i + j], true), 0, j * 877);
+    x.strokeStyle = "#777"; x.lineWidth = 3; x.setLineDash([12, 9]); x.beginPath(); x.moveTo(0, 877); x.lineTo(1240, 877); x.stroke(); out.push(c);
+  }
+  return out;
 }
 async function shPrint(list) {
   if (!list.length) return toast("No bills to print");
-  const urls = []; for (const b of list) urls.push((await shopCanvas(b)).toDataURL("image/jpeg", 0.92));
-  let html = ""; for (let i = 0; i < urls.length; i += 2) html += `<div class="pp half">${urls.slice(i, i + 2).map(u => `<img src="${u}" alt="">`).join("")}</div>`;
-  const pa = $("#printArea"); pa.innerHTML = html;
+  const pa = $("#printArea"); pa.innerHTML = (await shPages(list)).map(c => `<div class="pp one"><img src="${c.toDataURL("image/jpeg", 0.92)}" alt=""></div>`).join("");
   let ps = $("#pageSize"); if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
   ps.textContent = "@page{size:A4 portrait;margin:0}";
   await Promise.all([...pa.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => { }) : null));
   setTimeout(() => window.print(), 50);
 }
-async function shPdf(list, name) { if (!list.length) return toast("No bills to export"); const im = []; for (const b of list) im.push(await canvasJpeg(await shopCanvas(b))); saveFile(name, makePdf(im)); }
+async function shPdf(list, name) { if (!list.length) return toast("No bills to export"); const im = []; for (const c of await shPages(list)) im.push(await canvasJpeg(c)); saveFile(name, makePdf(im)); }
 const shFile = b => "Shop-" + String(b.no).replace(/[^A-Za-z0-9]+/g, "-") + "-rent-" + b.month;
 async function shBillModal(k) {
   const b = (S.shopBills || {})[k]; if (!b) return closeModal();
@@ -3324,7 +3334,7 @@ document.addEventListener("submit", async e => {
   else if (k === "rights") { const u = S.users.find(x => x.uid === f.dataset.id); if (!u) return; const def = ROLE_RIGHTS[u.role] || [], rights = {}; RIGHTS.flatMap(g => g[1]).forEach(([k2]) => { const c = f.querySelector(`input[name="${k2}"]`); if (c && c.checked && !def.includes(k2)) rights[k2] = true; }); if (await write(() => D.setRights(u.uid, rights))) { closeModal(); toast("Rights saved for " + (u.name || u.username)); } }
   else if (k === "shPaste") shPasteSave(fd.get("t"));
   else if (k === "shGen") { const i = String(fd.get("issue")), d = String(fd.get("due")); if (d < i) return toast("The last date is before the issue date"); shGenerate(f.dataset.m, i, d); }
-  else if (k === "shSet") { if (await write(() => D.saveShopSet({ pay: String(fd.get("pay") || "").trim(), finePct: Math.max(0, num(fd.get("finePct"))), dueDay: Math.min(28, Math.max(1, Math.round(num(fd.get("dueDay"))))) }))) { closeModal(); render(true); toast("Saved"); } }
+  else if (k === "shSet") { if (await write(() => D.saveShopSet({ pay: String(fd.get("pay") || "").trim(), wa: String(fd.get("wa") || "").trim(), finePct: Math.max(0, num(fd.get("finePct"))), dueDay: Math.min(28, Math.max(1, Math.round(num(fd.get("dueDay"))))) }))) { closeModal(); render(true); toast("Saved"); } }
   else if (k === "shEdit") {
     const id = f.dataset.id, x = { no: String(fd.get("no") || "").trim(), name: String(fd.get("name") || "").trim(), size: String(fd.get("size") || "").trim(), phone: String(fd.get("phone") || "").trim(), rent: Math.round(num(fd.get("rent"))), active: !!fd.get("active") };
     if (S.shops.some(y => y.id !== id && String(y.no) === x.no)) return toast("Shop " + x.no + " is already in the list");
