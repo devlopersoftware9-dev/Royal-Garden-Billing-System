@@ -25,6 +25,7 @@ p{margin:0;color:#5f6c66}
 .web{display:inline-block;margin-top:18px;color:#5b3486;font-weight:600;padding:8px}
 ol{text-align:left;margin:28px 0 0;padding:18px 18px 18px 40px;background:#f4f0f8;border-radius:14px}
 li+li{margin-top:8px}
+.sm{font-size:14px}#apk{margin-top:6px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -39,6 +40,7 @@ li+li{margin-top:8px}
   <ol id="android" hidden><li>Press the <b>⋮</b> menu at the top right of Chrome.</li><li>Press <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Press <b>Install</b>.</li></ol>
   <ol id="ios" hidden><li>Open this link in <b>Safari</b>.</li><li>Press the <b>Share</b> button.</li><li>Press <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
   <ol id="pc" hidden><li>Open this link in <b>Chrome</b> on your phone to get the phone app.</li><li>On this computer, press the install icon at the right end of the address bar.</li></ol>
+  <div id="apk" hidden><a class="web" href="https://raw.githubusercontent.com/devlopersoftware9-dev/royal-garden-billing-system/add-billing-app/android/RoyalGarden.apk">Download the APK file</a><p class="sm">Android asks to allow installs from Chrome the first time.</p></div>
   <a class="web" href="/" id="web">Use it in the browser</a>
 </main>
 <script>
@@ -46,8 +48,9 @@ const $ = id => document.getElementById(id), show = (id, on) => { $(id).hidden =
 const ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 /* Browsers inside WhatsApp, Facebook and similar apps cannot install anything. */
 const inApp = android && /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(ua);
+show("apk", android && !inApp);
 let ask = null;
-const done = () => { $("msg").textContent = "The app is on your phone. Open it from the Royal Garden icon on your home screen."; ["get", "chrome", "android", "ios", "pc", "web"].forEach(k => show(k, false)); show("open", true); };
+const done = () => { $("msg").textContent = "The app is on your phone. Open it from the Royal Garden icon on your home screen."; ["get", "chrome", "android", "ios", "pc", "web", "apk"].forEach(k => show(k, false)); show("open", true); };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => { });
 if (inApp) { show("get", false); show("chrome", true); $("chrome").href = "intent://" + location.host + "/app/#Intent;scheme=https;package=com.android.chrome;end"; }
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) done();

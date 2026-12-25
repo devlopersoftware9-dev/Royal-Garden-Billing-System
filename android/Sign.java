@@ -1,0 +1,5 @@
+import com.android.apksig.*;import java.io.*;import java.nio.file.*;import java.security.*;import java.security.cert.X509Certificate;import java.util.*;
+public class Sign{public static void main(String[] a)throws Exception{char[] p=Files.readString(Path.of(a[1])).trim().toCharArray();KeyStore k=KeyStore.getInstance("PKCS12");k.load(new FileInputStream(a[0]),p);X509Certificate c=(X509Certificate)k.getCertificate("app");
+var s=new ApkSigner.SignerConfig.Builder("app",(PrivateKey)k.getKey("app",p),List.of(c)).build();new ApkSigner.Builder(List.of(s)).setInputApk(new File(a[2])).setOutputApk(new File(a[3])).setV1SigningEnabled(true).setV2SigningEnabled(true).setV3SigningEnabled(true).build().sign();
+var r=new ApkVerifier.Builder(new File(a[3])).build().verify();System.out.println("verified "+r.isVerified()+" v2 "+r.isVerifiedUsingV2Scheme()+" v3 "+r.isVerifiedUsingV3Scheme()+" "+r.getErrors()+r.getWarnings());
+byte[] d=MessageDigest.getInstance("SHA-256").digest(c.getEncoded());StringBuilder b=new StringBuilder();for(byte x:d){if(b.length()>0)b.append(':');b.append(String.format("%02X",x));}System.out.println("sha256 "+b);}}
