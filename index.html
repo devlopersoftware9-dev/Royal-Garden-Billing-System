@@ -189,7 +189,15 @@ details.issue textarea{width:100%}
 .reader main{padding-bottom:calc(30px + var(--sab))}
 @media(min-width:900px){.reader .appbar.mob{display:flex}.reader main{max-width:720px}}
 #printArea{display:none}
-input[type=file]{max-width:100%}@media(max-width:899px){.subnav{margin-bottom:12px}}.mmenu section{padding:10px 0;border-bottom:1px solid var(--line)}.mmenu b{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}.mmenu b svg{width:18px;height:18px;color:var(--pri)}.mmenu section.one{display:flex;justify-content:space-between;align-items:center}.mmenu section.one b{margin:0}.mmenu section>div{display:flex;flex-wrap:wrap;gap:8px}.mmenu button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;font-family:inherit;font-size:14px;font-weight:600;min-height:44px;cursor:pointer}.mmenu button.on{background:var(--pri);border-color:var(--pri);color:#fff}.mfoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.mfoot .btn{text-align:center;text-decoration:none}
+input[type=file]{max-width:100%}
+/* phone: Menu page of icon boxes, and page tabs as clear buttons */
+@media(max-width:899px){.subnav{gap:8px;margin-bottom:14px}.subnav .chip{flex:1 1 auto;border:1px solid #c5cecb;border-bottom-width:3px;border-radius:12px;min-height:46px;padding:7px 12px;font-size:14px}.subnav .chip.on{border-color:var(--pri)}}
+.menuon .modal{background:#eef1f0;align-items:stretch}.menuon .sheet{max-width:none;max-height:none;border-radius:0;background:#eef1f0;padding:0 0 calc(92px + var(--sab))}
+.menuon .sheet h3{position:sticky;top:0;z-index:2;margin:0;background:var(--pri);color:#fff;font-size:19px;padding:calc(13px + env(safe-area-inset-top)) 16px 13px}.menuon .sheet .x{width:44px;height:40px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:24px}
+.menuon .bnav{z-index:31}.menuon .bnav button.on{color:var(--mute)}.menuon .bnav button.on svg{background:none;padding:0;width:22px;height:22px;margin:3px 0}.menuon .bnav button:last-child{color:var(--pri)}.menuon .bnav button:last-child svg{background:var(--pri2);border-radius:99px;padding:3px 14px;width:50px;height:28px;margin:0}
+.mmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;padding:14px}.mmenu button{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;min-height:112px;padding:14px 4px 10px;border:1px solid #d5dcda;border-bottom:3px solid #c5cecb;border-radius:16px;background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:650;line-height:1.25;cursor:pointer}.mmenu button:active{background:var(--pri2);transform:translateY(1px)}.mmenu button.on{border-color:var(--pri);background:var(--pri2)}
+.mmenu i{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:#fff}.mmenu i svg{width:26px;height:26px}.mmenu .badge{position:absolute;top:7px;right:7px}
+.mfoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}.mfoot .btn:not(.red){color:var(--ink)}.mfoot .btn{min-height:48px;text-align:center;text-decoration:none}
 @media print{
   body>*:not(#printArea){display:none!important}
   html,body{background:#fff!important;margin:0;padding:0}
@@ -257,6 +265,8 @@ const IC = {
   back: '<path d="M15 18l-6-6 6-6"/>',
   phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
 };
+IC.shop = `<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5"/>`;
+IC.cash = `<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>`;
 IC.menu = `<path d="M4 6h16M4 12h16M4 18h16"/>`;
 const icon = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
@@ -646,7 +656,7 @@ function viewLogin() {
 
 /* ---- ADMIN shell ---- */
 /* Side menu: main sections only; the pages of a section open as tabs at the top of the page. */
-const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Shops rent", "bills", [["shops", "Monthly bills"], ["shoplist", "Shops list"]]], ["Monthly payments", "bills", [["mpay", "This month"], ["mplist", "Payment list"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Summary"], ["prmaster", "Plot master"], ["prgrp", "Kept out"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
+const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Shops rent", "shop", [["shops", "Monthly bills"], ["shoplist", "Shops list"]]], ["Monthly payments", "cash", [["mpay", "This month"], ["mplist", "Payment list"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Summary"], ["prmaster", "Plot master"], ["prgrp", "Kept out"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
 const navGroupOf = v => NAVG.find(g => g[2].some(x => x[0] === v));
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
 const TITLES = { mpay: "Monthly Payments", mplist: "Payment List", shops: "Shop Rent Bills", shoplist: "Shops List", issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prdir: "Receivable Summary", prgrp: "Kept Out of Receivable", prmaster: "Plot Master", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
@@ -670,12 +680,14 @@ function viewAdmin() {
   <main>${subnav}<div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
   <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"], ["shops", "Shops", "bills"], ["mpay", "Payments", "bills"]] : []).filter(x => canView(x[0])).slice(0, 4).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}<button data-a="mobMenu">${icon("menu")}<span>Menu${pc + ic ? " (" + (pc + ic) + ")" : ""}</span></button></nav>`;
 }
-/* Phone menu: every section of the computer's side menu, with its pages. */
+/* Phone menu: one box per section of the computer's side menu; the section's pages are tabs on the page. */
+const MCOL = { "Dashboard": "#5b3486", "Plots": "#1f6fb5", "Readings": "#0b8aa0", "Bills & payments": "#1f8f4c", "Society recovery": "#c2571a", "Shops rent": "#9a3b8f", "Monthly payments": "#2f7d6b", "Plot receivable": "#b03a4a", "Residents": "#3f5fc4", "Reports & prints": "#8a6a10", "Setup": "#56635f" };
 const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function mobMenu() {
   const n = { pending: S.proofs.length, inbox: unreadAdmin(), issues: openIssues().length };
-  openModal(`<h3>Menu<button class="x" data-a="close">×</button></h3><div class="mmenu">${NAVG.map(([t, i, list]) => { const l = list.filter(x => canView(x[0])); return l.length ? `<section class="${list.length === 1 ? "one" : ""}"><b>${icon(i)}${t}</b><div>${l.map(([k, u]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${list.length === 1 ? "Open" : u}${n[k] ? " (" + n[k] + ")" : ""}</button>`).join("")}</div></section>` : ""; }).join("")}</div>
-  <div class="mfoot"><button class="btn" data-a="toReader">Open reader view</button>${limited() ? `<button class="btn" data-a="myAccount">Change password</button>` : ""}${isApp() ? "" : `<a class="btn" href="/app/">Download app</a>`}<button class="btn" data-a="logout">Log out</button></div>`);
+  openModal(`<h3>Menu<button class="x" data-a="close" aria-label="Close menu">×</button></h3><div class="mmenu">${NAVG.map(([t, i, list]) => { const vs = list.map(x => x[0]).filter(canView); if (!vs.length) return ""; const here = vs.includes(S.view), c = vs.reduce((a, k) => a + (n[k] || 0), 0); return `<button class="${here ? "on" : ""}" data-a="tab" data-v="${here ? S.view : vs[0]}"><i style="background:${MCOL[t] || "var(--pri)"}">${icon(i)}</i><span>${t.replace("&", "&amp;")}</span>${c ? `<span class="badge b-unpaid">${c}</span>` : ""}</button>`; }).join("")}</div>
+  <div class="mfoot"><button class="btn" data-a="toReader">Open reader view</button>${limited() ? `<button class="btn" data-a="myAccount">Change password</button>` : ""}${isApp() ? "" : `<a class="btn" href="/app/">Download app</a>`}<button class="btn red" data-a="logout">Log out</button></div>`);
+  document.body.classList.add("menuon"); $("#sheet").scrollTop = 0;
 }
 function viewSetup() {
   return `<div class="card"><h2>Welcome — let's set up the system</h2><p class="muted">Bring in your plots first. The quickest way is to import your Excel profile file (or a backup file from the old app). You can also create a simple numbered list.</p>
@@ -2303,8 +2315,8 @@ function accountModal() {
 }
 
 /* ============ modal ============ */
-function openModal(html, wide) { const sh = $("#sheet"); sh.className = "sheet" + (wide ? " wide" : ""); sh.innerHTML = gateHtml(html); $("#modal").classList.remove("hidden"); }
-function closeModal() { S.chat = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; }
+function openModal(html, wide) { document.body.classList.remove("menuon"); const sh = $("#sheet"); sh.className = "sheet" + (wide ? " wide" : ""); sh.innerHTML = gateHtml(html); $("#modal").classList.remove("hidden"); }
+function closeModal() { document.body.classList.remove("menuon"); S.chat = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; }
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 function ask(title, msg, okText = "Yes", danger) {
   return new Promise(res => {
@@ -3478,7 +3490,7 @@ document.addEventListener("click", async e => {
     case "zoomImg": window.open().document.write(`<img src="${t.src}" style="max-width:100%">`); break;
     case "toReader": closeModal(); S.mode = "reader"; S.q = ""; S.rfilter = "pending"; render(true); window.scrollTo(0, 0); break;
     case "toAdmin": S.mode = "admin"; S.q = ""; render(true); break;
-    case "mobMenu": mobMenu(); break;
+    case "mobMenu": if (document.body.classList.contains("menuon")) closeModal(); else mobMenu(); break;
     case "logout": closeModal(); if (auth) await signOut(auth); break;
     case "lf": S.lfilter = t.dataset.v; render(true); break;
     case "loginItem": loginItemModal(id); break;
