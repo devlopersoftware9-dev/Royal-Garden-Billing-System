@@ -3123,14 +3123,14 @@ const mpDupText = d => `This ${{ code: "account code", title: "account title", s
 /* Doubles that are already in the list, from before the check */
 function mpDupNote() {
   const l = mpList(), out = []; l.forEach((x, i) => { const d = mpDupOf(x, l.slice(0, i)); if (d) out.push([x, d.o]); });
-  return out.length ? `<div class="note" style="background:#fdecea;color:#8c1d13"><b>Already in the list twice:</b> ${out.map(([x, o]) => `<div style="margin-top:6px">${esc([o.code, mpName(o), num(o.amount) ? money(o.amount) : ""].filter(Boolean).join(" · "))} and ${esc([x.code, mpName(x), num(x.amount) ? money(x.amount) : "no amount"].filter(Boolean).join(" · "))} <button class="btn sm" data-a="mpEdit" data-id="${esc(x.id)}">Open the second one</button></div>`).join("")}</div>` : "";
+  return out.length ? `<div class="note" style="background:#fdecea;color:#8c1d13"><b>Already in the list twice:</b> ${out.map(([x, o]) => `<div style="margin-top:6px">${esc([o.code, mpName(o), num(o.amount) ? money(o.amount) : ""].filter(Boolean).join(" · "))} and ${esc([x.code, mpName(x), num(x.amount) ? money(x.amount) : "no amount"].filter(Boolean).join(" · "))} <button class="btn sm red" data-a="mpDel" data-id="${esc(x.id)}">Delete the second one</button></div>`).join("")}</div>` : "";
 }
 /* Checks the open Add / Edit form while typing. An edit that does not touch an old double can still be saved. */
 function mpDupForm(f) {
   const v = Object.fromEntries(new FormData(f).entries()), id = f.dataset.id, old = (S.mpList || []).find(x => x.id === id), l = mpList();
   let d = mpDupOf(v, l, id); if (d && old && mpDupWhy(old, d.o)) d = null;
   const no = mpFlat(v.acNo), same = !d && no.length > 6 ? l.find(x => x.id !== id && mpFlat(x.acNo) === no) : null, box = f.querySelector(".mpdup");
-  if (box) box.innerHTML = d ? `<div class="note" role="alert" style="background:#fdecea;color:#8c1d13"><b>Duplicate payment.</b> ${esc(mpDupText(d))}. It cannot be added again. <button type="button" class="btn sm" data-a="mpEdit" data-id="${esc(d.o.id)}">Open that one</button></div>` : same ? `<div class="note">Please check: this bank account number is also used for ${esc(mpName(same))}.</div>` : "";
+  if (box) box.innerHTML = d ? `<div class="note" role="alert" style="background:#fdecea;color:#8c1d13"><b>Duplicate payment.</b> ${esc(mpDupText(d))}. It cannot be added again.</div>` : same ? `<div class="note">Please check: this bank account number is also used for ${esc(mpName(same))}.</div>` : "";
   return d;
 }
 /* Rows copied from the sheet (tab separated). Columns are found by their headings, so hidden or extra columns do no harm. */
