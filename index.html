@@ -163,8 +163,11 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.outs label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:9px 10px;font-size:14px;cursor:pointer}.outs label:has(input:checked){border-color:var(--pri);background:var(--pri2)}.outs input{accent-color:var(--pri);width:18px;height:18px;flex:none}
 .mpst{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}.mpst .stat{padding:8px 12px;border-radius:10px}.mpst .stat span,.mpst .stat em{font-size:12px}.mpst .stat b{font-size:16px;margin:1px 0;white-space:nowrap}.mpch{gap:6px}.mpch .chip{padding:5px 11px;font-size:13px;min-height:0}
 .mpinc{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:13.5px}.mpinc label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;padding:4px 0}.mpinc input,.mpInI{width:18px;height:18px;flex:none;accent-color:var(--pri)}.mpinc span{color:var(--mute)}.mpwho{display:flex;gap:10px;align-items:center}tr.out td{opacity:.5}tr.out td:first-child{opacity:1}tr.out .mpwho>div{opacity:.5;text-decoration:line-through}
-.mpg{padding:0;overflow:hidden}.mpg header{display:flex;align-items:baseline;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}.mpg header h2{margin:0}.mpg header>b{margin-left:auto;font-size:17px;font-variant-numeric:tabular-nums}
-.mpl{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}.mpl th{text-align:left;font-size:12px;font-weight:600;color:var(--mute);padding:9px 18px 7px}.mpl td{padding:11px 18px;border-top:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}.mpl tbody tr:hover{background:#fafbfb}.mpl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.mpl th:nth-child(3){width:150px}.mpl th:nth-child(4){width:92px}.mpl td b{font-weight:600}.mpl small{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;color:var(--mute);font-size:13px;margin-top:2px}.mpl small em{font-style:normal;color:var(--ink)}.mpl i{font-style:normal;color:var(--amb)}.mpl tr.off td{opacity:.55}
+.mptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.mptile{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;min-width:0}.mptile:hover{border-color:var(--pri)}.mptile span,.mptile em{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}.mptile b{display:block;font-size:17px;margin:1px 0;white-space:nowrap;font-variant-numeric:tabular-nums}.mptile.on{background:var(--pri);border-color:var(--pri);color:#fff}.mptile.on span,.mptile.on em{color:#fff}
+.mpbar{gap:8px;margin-bottom:8px}.mpcap{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 12px;font-size:13.5px;color:var(--mute);min-height:32px}.mpcap b{color:var(--ink);font-weight:600}.mpna{font:inherit;font-weight:600;border:0;border-radius:99px;padding:5px 12px;background:var(--amb2);color:#5c3b00;cursor:pointer;margin-left:auto}
+.mpg .mpInT{width:18px;height:18px;flex:none;accent-color:var(--pri);align-self:center;margin:0 2px 0 0}.mpam{display:inline-flex;align-items:center;gap:4px;font-weight:600}.mpam input.mpUse{width:104px;padding:6px 8px;min-height:34px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;background:transparent}.mpam:hover input.mpUse{border-color:var(--pri)}.mpl th.r{padding-right:27px}@media(min-width:700px){.mpg header>b{margin-right:101px}}@media(max-width:699px){.mpbar input#q{flex:1 1 100%}.mpbar .btn{flex:1 1 auto}.mpna{margin-left:0}}.mpam input.mpUse:focus{border-color:var(--pri);background:#fff}.mpam input.mpUse::placeholder{color:var(--amb);opacity:1}
+.mpg{padding:0;overflow:hidden}.mpg header{display:flex;align-items:baseline;gap:8px;padding:11px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--pri) 7%,#fff)}.mpg header h2{margin:0}.mpg header>b{margin-left:auto;font-size:17px;font-variant-numeric:tabular-nums}
+.mpl{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}.mpl th{text-align:left;font-size:12px;font-weight:600;color:var(--mute);padding:9px 18px 7px}.mpl td{padding:7px 18px;border-top:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}.mpl tbody tr:hover{background:#fafbfb}.mpl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.mpl th:nth-child(3){width:170px}.mpl th:nth-child(4){width:92px}.mpl td b{font-weight:600}.mpl small{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;color:var(--mute);font-size:13px;margin-top:2px}.mpl small em{font-style:normal;color:var(--ink)}.mpl i{font-style:normal;color:var(--amb)}.mpl tr.off td{opacity:.55}
 .mpno{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}.mpcp{border:0;background:var(--pri2);color:var(--pri);border-radius:7px;padding:4px 9px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 @media(max-width:699px){.mpl thead{display:none}.mpl,.mpl tbody{display:block}.mpl tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 16px;border-top:1px solid var(--line)}.mpl tbody tr:first-child{border-top:0}.mpl td{border:0;padding:0}.mpl td:nth-child(2){grid-column:1;grid-row:2}.mpl td:nth-child(3){grid-column:2;grid-row:1}.mpl td:nth-child(4){grid-column:2;grid-row:2}}
 .boot{padding:70px 24px;text-align:center;color:var(--mute)}
@@ -559,6 +562,7 @@ const D = {
   updateShopBill: (id, f) => updateDoc(doc(fs, "shopBills", id), f),
   delShopBill: id => deleteDoc(doc(fs, "shopBills", id)),
   async saveMpList(l) { await D.batched(l.map(x => b => b.set(x.id ? doc(fs, "monthPayees", x.id) : doc(collection(fs, "monthPayees")), x.d))); },
+  updateMpPayee: (id, f) => updateDoc(doc(fs, "monthPayees", id), f),
   delMpPayee: id => deleteDoc(doc(fs, "monthPayees", id)),
   async saveMpPays(map) { await D.batched(Object.entries(map).map(([id, d]) => b => b.set(doc(fs, "monthPays", id), d))); },
   updateMpPay: (id, f) => updateDoc(doc(fs, "monthPays", id), f),
@@ -3061,10 +3065,10 @@ function mpWhere(x) {
 }
 /* The filter of the page. Print, WhatsApp and Save use the same rows as the page shows. */
 const mpFilt = kind => (kind === "month" ? S.mpf : S.mpLf) || "all";
-const mpFiltName = f => ({ all: "All payments", due: "Not paid", paid: "Paid" })[f] || f;
+const mpFiltName = f => ({ all: "All payments", noamt: "No amount", due: "Not paid", paid: "Paid" })[f] || f;
 function mpShown(kind, f = mpFilt(kind)) {
   const q = kind === "month" ? "" : String(S.q || "").trim().toLowerCase();
-  return (kind === "month" ? mpRows(mpMonth()) : mpList()).filter(x => (f === "all" || (f === "due" ? !x.paid : f === "paid" ? x.paid : x.mode === f)) && (!q || [x.code, x.title, x.bank, x.acTitle, x.acNo, x.from, x.amount].join(" ").toLowerCase().includes(q)));
+  return (kind === "month" ? mpRows(mpMonth()) : mpList()).filter(x => (f === "all" || (f === "noamt" ? !num(x.amount) && x.active !== false : f === "due" ? !x.paid : f === "paid" ? x.paid : x.mode === f)) && (!q || [x.code, x.title, x.bank, x.acTitle, x.acNo, x.from, x.amount].join(" ").toLowerCase().includes(q)));
 }
 /* Payments left out of Print, WhatsApp and Save: whole types or single ones. Only for this visit; the list and the month are not changed. */
 const mpOut = () => S.mpOut || (S.mpOut = { t: new Set(), i: new Set() });
@@ -3075,19 +3079,38 @@ function mpIncBar(kind) {
   const f = mpFilt(kind), one = mpModes().includes(f), rows = mpShown(kind).filter(x => kind === "month" || x.active !== false), on = rows.filter(x => mpIn(x, f)), modes = one ? [] : mpModes().filter(v => rows.some(x => x.mode === v)), out = rows.length - on.length;
   return `<div class="mpinc"><b>Print, WhatsApp and Save:</b>${modes.map(v => `<label><input type="checkbox" class="mpInT" value="${esc(v)}" ${mpOut().t.has(v) ? "" : "checked"}>${esc(v)}</label>`).join("")}<span>${out ? `${on.length} of ${rows.length} payments` : `all ${rows.length} payments`} · ${money(mpSum(on))}</span>${out ? `<button type="button" class="btn sm" data-a="mpInAll">Put all back</button>` : ""}</div>`;
 }
+/* The line under the buttons: what Print, WhatsApp and Save will use */
+function mpCap() {
+  const f = mpFilt("list"), rows = mpShown("list").filter(x => x.active !== false), on = rows.filter(x => mpIn(x, f)), out = rows.length - on.length, no = mpActive().filter(x => !num(x.amount)).length;
+  return `<span>Ticked payments are printed or sent: <b>${f === "all" ? "" : esc(mpFiltName(f)) + ", "}${out ? on.length + " of " + rows.length : "all " + rows.length} · ${money(mpSum(on))}</b></span>${out ? `<button type="button" class="btn sm" data-a="mpInAll">Tick all</button>` : ""}${no || f === "noamt" ? `<button type="button" class="mpna ${f === "noamt" ? "on" : ""}" data-a="mpLf" data-v="${f === "noamt" ? "all" : "noamt"}" aria-pressed="${f === "noamt"}">${f === "noamt" ? "Show all payments" : no + " without an amount"}</button>` : ""}`;
+}
 function vMPList() {
   const l = mpList(), act = mpActive();
   if (!l.length) return `<div class="toolbar"><button class="btn pri" data-a="mpEdit">+ Add new</button></div>${mpPasteCard()}`;
-  const hit = mpShown("list"), lf = mpFilt("list"), all = mpModes(), chip = (k, t) => `<button class="chip ${lf === k ? "on" : ""}" data-a="mpLf" data-v="${esc(k)}">${esc(t)}</button>`;
-  const modes = mpModes().filter(v => l.some(x => x.mode === v)), of = (a, v) => a.filter(x => x.mode === v), noAmt = act.filter(x => !num(x.amount)).length;
-  return `<div class="grid mpst"><div class="stat"><span>Every month</span><b>${money(mpSum(act))}</b><em>${act.length} payments</em></div>${modes.map(v => `<div class="stat"><span>${esc(v)}</span><b>${money(mpSum(of(act, v)))}</b><em>${of(act, v).length} payment${of(act, v).length === 1 ? "" : "s"}</em></div>`).join("")}</div>
-  <div class="toolbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn pri" data-a="mpEdit">+ Add new</button></div>
-  <div class="chips mpch" style="margin:0 0 10px">${chip("all", "All (" + act.length + ")")}${all.map(v => chip(v, v + " (" + of(act, v).length + ")")).join("")}</div>
-  <div class="toolbar">${mpOutBtns("list")}<button class="btn" data-a="mpPasteOpen">Paste from sheet</button></div>
-  ${mpDupNote()}${mpIncBar("list")}
-  ${noAmt ? `<div class="note">${noAmt} payment${noAmt === 1 ? " has" : "s have"} no usual amount. If it changes every month, leave it and type it in "This month".</div>` : ""}
-  ${modes.filter(v => of(hit, v).length).map(v => { const g = of(hit, v), ga = g.filter(x => x.active !== false); return `<section class="card mpg"><header><h2>${esc(v)}</h2><span class="muted">${ga.length}</span><b>${money(mpSum(ga))}</b><button class="btn sm" data-a="mpEdit" data-v="${esc(v)}" aria-label="Add a new ${esc(v)} payment">+ Add</button></header><table class="mpl"><thead><tr><th>${v === "School Fee" ? "Account" : "Name"}</th><th>${v === "School Fee" ? "Student" : v === "Cash" ? "How" : "Pay to"}</th><th class="r">Usual amount</th><th></th></tr></thead><tbody>${g.map(x => `<tr class="${x.active === false ? "off" : mpIn(x, lf) ? "" : "out"}"><td><div class="mpwho">${mpTick("list", x)}<div>${mpWho(x)}</div></div></td><td>${mpWhere(x)}</td><td class="r">${num(x.amount) ? `<b>${money(x.amount)}</b>` : `<i>Not set</i>`}</td><td class="r"><button class="btn sm" data-a="mpEdit" data-id="${esc(x.id)}" aria-label="Edit ${esc(mpName(x))}">Edit</button></td></tr>`).join("")}</tbody></table></section>`; }).join("") || `<div class="empty">${S.q ? `No payment matches "${esc(S.q)}".` : `Nothing in "${esc(lf)}" yet.<br><button class="btn pri" style="margin-top:12px" data-a="mpEdit" data-v="${esc(lf)}">+ Add ${esc(lf)}</button>`}</div>`}
-  <p class="muted" style="margin:0;font-size:13px">A change here is used for months you start later. A month already started keeps its own amounts.</p>`;
+  const hit = mpShown("list"), lf = mpFilt("list"), modes = mpModes().filter(v => l.some(x => x.mode === v)), of = (a, v) => a.filter(x => x.mode === v), typed = mpModes().includes(lf);
+  const tile = (k, t, a) => `<button class="mptile ${lf === k ? "on" : ""}" data-a="mpLf" data-v="${esc(k)}" aria-pressed="${lf === k}"><span>${esc(t)}</span><b data-mpl="${esc(k)}">${money(mpSum(a))}</b><em>${a.length} payment${a.length === 1 ? "" : "s"}</em></button>`;
+  const row = x => { const k = esc(x.id), n = esc(mpName(x)); return `<tr class="${x.active === false ? "off" : mpIn(x, lf) ? "" : "out"}"><td><div class="mpwho">${mpTick("list", x)}<div>${mpWho(x)}</div></div></td><td>${mpWhere(x)}</td><td class="r"><label class="mpam"><input type="text" inputmode="numeric" class="mpUse" id="mpu-${k}" data-k="${k}" value="${mpFmt(x.amount)}" placeholder="Not set" aria-label="Usual amount, ${n}" autocomplete="off"></label></td><td class="r"><button type="button" class="btn sm" data-a="mpEdit" data-id="${k}" aria-label="Edit ${n}">Edit</button></td></tr>`; };
+  return `<div class="mptiles">${tile("all", "All payments", act)}${modes.map(v => tile(v, v, of(act, v))).join("")}</div>
+  <div class="toolbar mpbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn" data-a="mpPrint" data-v="list">Print</button><button class="btn grn" data-a="mpWa" data-v="list">WhatsApp</button><button class="btn" data-a="mpSave" data-v="list">Save</button><button class="btn" data-a="mpPasteOpen">Paste from sheet</button><button class="btn pri" data-a="mpEdit"${typed ? ` data-v="${esc(lf)}"` : ""}>+ Add new</button></div>
+  <div class="mpcap" id="mpCap">${mpCap()}</div>
+  ${mpDupNote()}
+  <form data-f="mpListT">${modes.filter(v => of(hit, v).length).map(v => { const g = of(hit, v), ga = g.filter(x => x.active !== false); return `<section class="card mpg"><header>${typed ? "" : `<input type="checkbox" class="mpInT" value="${esc(v)}" aria-label="Print all ${esc(v)} payments" title="Untick to leave all ${esc(v)} payments out of Print, WhatsApp and Save" ${mpOut().t.has(v) ? "" : "checked"}>`}<h2>${esc(v)}</h2><span class="muted">${ga.length}</span><b data-mps="${esc(v)}">${money(mpSum(ga))}</b></header><table class="mpl"><thead><tr><th>${v === "School Fee" ? "Account" : "Name"}</th><th>${v === "School Fee" ? "Student" : v === "Cash" ? "How" : "Pay to"}</th><th class="r">Usual amount (Rs)</th><th></th></tr></thead><tbody>${g.map(row).join("")}</tbody></table></section>`; }).join("")}</form>
+  ${hit.length ? "" : `<div class="empty">${S.q ? `No payment matches "${esc(S.q)}".` : lf === "noamt" ? "Every payment has an amount." : `Nothing in "${esc(lf)}" yet.`}</div>`}
+  <p class="muted" style="margin:0;font-size:13px">Click an amount to change it; it saves by itself. Changes are used for months you start later. A month already started keeps its own amounts. School fees that change every month can stay "Not set".</p>`;
+}
+const mpFmt = v => num(v) ? Math.round(num(v)).toLocaleString("en-US") : "";
+/* Usual amount typed in the list. Only the numbers on the page are repainted, so the next box keeps the cursor. */
+async function mpUseSave(el) {
+  const x = (S.mpList || []).find(y => y.id === el.dataset.k); if (!x) return;
+  const raw = el.value.replace(/rs\.?|[,\s]/gi, ""), was = num(x.amount), v = Math.round(num(raw));
+  if (raw && !/^\d+(\.\d+)?$/.test(raw)) { el.value = mpFmt(was); return toast("Type the amount in numbers only"); }
+  el.value = mpFmt(v); if (v === was) return;
+  const set = a => { const o = (S.mpList || []).find(y => y.id === x.id); if (o) o.amount = a; }; set(v);
+  if (await write(() => D.updateMpPayee(x.id, { amount: v }))) toast(mpName(x) + ": " + (v ? money(v) + " saved" : "amount removed")); else { set(was); if (el.isConnected) el.value = mpFmt(was); }
+  const act = mpActive(), hit = mpShown("list", mpFilt("list") === "noamt" ? "all" : mpFilt("list")).filter(y => y.active !== false);
+  document.querySelectorAll("[data-mpl]").forEach(e => { const k = e.dataset.mpl; e.textContent = money(mpSum(act, y => k === "all" || y.mode === k)); });
+  document.querySelectorAll("[data-mps]").forEach(e => { e.textContent = money(mpSum(hit, y => y.mode === e.dataset.mps && !!document.getElementById("mpu-" + y.id))); });
+  const c = $("#mpCap"); if (c) c.innerHTML = mpCap();
 }
 function mpEditModal(id, mode) {
   const x = (S.mpList || []).find(v => v.id === id) || { code: "", title: "", mode: mode || "Online", bank: "", acTitle: "", acNo: "", amount: "", active: true };
@@ -3748,6 +3771,7 @@ document.addEventListener("change", async e => {
   else if (t.classList && t.classList.contains("prPh")) prPhSave(t);
   else if (t.id === "mpm") { if (t.value) { S.mpMonth = t.value; S.mpf = "all"; render(true); } }
   else if (t.classList && (t.classList.contains("mpInT") || t.classList.contains("mpInI"))) { const o = mpOut(), set = t.classList.contains("mpInT") ? o.t : o.i, k = t.value && set === o.t ? t.value : t.dataset.id; if (t.checked) set.delete(k); else set.add(k); render(true); }
+  else if (t.classList && t.classList.contains("mpUse")) mpUseSave(t);
   else if (t.classList && t.classList.contains("mpAmt")) mpAmtSave(t);
   else if (t.classList && t.classList.contains("mpPaid")) mpPaidSave(t);
   else if (t.classList && t.classList.contains("mpDate")) mpDateSave(t);
