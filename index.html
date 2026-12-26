@@ -325,7 +325,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prgrp: "prReport", prmaster: "prCalls", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues", shops: "shops", shoplist: "shops", mpay: "mpay", mplist: "mpay" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { mpStart: "mpay", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpRowDel: "mpay", mpPasteGo: "mpay", mpF: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { mpStart: "mpay", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpRowDel: "mpay", mpPasteGo: "mpay", mpF: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -1468,10 +1468,10 @@ async function rrCsv() {
 /* Date-wise receipts: every payment received, grouped by the day it was entered (or the day it was paid). */
 function rdAll() {
   const hs = new Map((S.houses || []).map(h => [h.id, h])), seen = new Set(), out = [];
-  Object.values(S.billDocs || {}).forEach(b => (b.payments || []).forEach(p => {
+  Object.entries(S.billDocs || {}).forEach(([bk, b]) => (b.payments || []).forEach((p, pi) => {
     const key = p.at ? b.hid + "|" + p.at + "|" + p.amt : null; if (key) { if (seen.has(key)) return; seen.add(key); }
     const h = hs.get(b.hid) || { no: b.no || "?", owner: b.owner || "" };
-    out.push({ amt: num(p.amt), date: p.date || (p.at || "").slice(0, 10), at: p.at || "", ent: (p.at && isoDay(p.at)) || p.date || "", month: b.month, no: h.no, owner: h.owner || "", method: p.method || "", note: p.note || "", by: p.by || "", rcpt: !!p.rcpt });
+    out.push({ amt: num(p.amt), date: p.date || (p.at || "").slice(0, 10), at: p.at || "", ent: (p.at && isoDay(p.at)) || p.date || "", month: b.month, no: h.no, owner: h.owner || "", method: p.method || "", note: p.note || "", by: p.by || "", rcpt: !!p.rcpt, bk, pi, ed: (p.edits || []).length });
   }));
   return out.filter(r => r.amt);
 }
@@ -1483,14 +1483,14 @@ function rdList() {
     .sort((a, b) => String(b[by]).localeCompare(String(a[by])) || String(b.at).localeCompare(String(a.at)));
 }
 function rdTable(forPrint) {
-  const by = S.rdBy === "paid" ? "date" : "ent", L = rdList(), days = new Map();
+  const by = S.rdBy === "paid" ? "date" : "ent", L = rdList(), days = new Map(), ed = !forPrint && actOk("rdEd");
   L.forEach(r => { const k = r[by] || "—"; if (!days.has(k)) days.set(k, []); days.get(k).push(r); });
   const T = L.reduce((s, r) => s + r.amt, 0); let n = 0;
   const tm = iso => { const d = new Date(iso); return isNaN(d) ? "" : pad(d.getHours()) + ":" + pad(d.getMinutes()); };
-  const rows = [...days].map(([d, rs]) => `<tr class="tot"><td colspan="5"><b>${d === "—" ? "No date" : fmtDate(d)}</b> <span class="muted">· ${rs.length} receipt${rs.length === 1 ? "" : "s"}</span></td><td class="r"><b>${money(rs.reduce((s, r) => s + r.amt, 0))}</b></td><td colspan="4"></td></tr>` +
-    rs.map(r => `<tr><td>${++n}</td><td style="white-space:nowrap">${r.ent ? fmtDate(r.ent) + ` <span class="muted">${tm(r.at)}</span>` : "—"}</td><td style="white-space:nowrap">${r.date ? fmtDate(r.date) : "—"}</td><td><b>${esc(r.no)}</b></td><td>${esc(r.owner || "—")}</td><td class="r g"><b>${money(r.amt)}</b></td><td>${esc(r.method || "—")}</td><td>${r.month ? mLabel(r.month) : ""}</td><td>${esc(r.note || "")}${r.rcpt && !forPrint ? " 📎" : ""}</td><td>${esc(r.by || "—")}</td></tr>`).join("")).join("");
+  const rows = [...days].map(([d, rs]) => `<tr class="tot"><td colspan="5"><b>${d === "—" ? "No date" : fmtDate(d)}</b> <span class="muted">· ${rs.length} receipt${rs.length === 1 ? "" : "s"}</span></td><td class="r"><b>${money(rs.reduce((s, r) => s + r.amt, 0))}</b></td><td colspan="${ed ? 5 : 4}"></td></tr>` +
+    rs.map(r => `<tr><td>${++n}</td><td style="white-space:nowrap">${r.ent ? fmtDate(r.ent) + ` <span class="muted">${tm(r.at)}</span>` : "—"}</td><td style="white-space:nowrap">${r.date ? fmtDate(r.date) : "—"}</td><td><b>${esc(r.no)}</b></td><td>${esc(r.owner || "—")}</td><td class="r g"><b>${money(r.amt)}</b></td><td>${esc(r.method || "—")}</td><td>${r.month ? mLabel(r.month) : ""}</td><td>${esc(r.note || "")}${r.rcpt && !forPrint ? " 📎" : ""}</td><td>${esc(r.by || "—")}${r.ed ? ` <span class="muted" title="Edited">✎</span>` : ""}</td>${ed ? `<td><button class="btn sm" data-a="rdEd" data-k="${esc(r.bk)}" data-v="${r.pi}">Edit</button></td>` : ""}</tr>`).join("")).join("");
   return `<p class="muted" style="margin:0 0 8px;font-size:13px">${L.length} receipt${L.length === 1 ? "" : "s"} on ${days.size} day${days.size === 1 ? "" : "s"} · Total <b style="color:var(--grn)">${money(T)}</b></p>
-  <div style="overflow:auto;${forPrint ? "" : "max-height:58dvh"}"><table class="tbl rrd rrm"><thead><tr><th>#</th><th>Entered on</th><th>Paid on</th><th>Plot</th><th>Owner</th><th class="r">Amount</th><th>Method</th><th>Bill month</th><th>Note / TID</th><th>Entered by</th></tr></thead><tbody>${rows || `<tr><td colspan="10" class="empty">No receipts in these dates</td></tr>`}</tbody>${L.length ? `<tfoot><tr><td colspan="5"><b>Total (${L.length})</b></td><td class="r g"><b>${money(T)}</b></td><td colspan="4"></td></tr></tfoot>` : ""}</table></div>`;
+  <div style="overflow:auto;${forPrint ? "" : "max-height:58dvh"}"><table class="tbl rrd rrm"><thead><tr><th>#</th><th>Entered on</th><th>Paid on</th><th>Plot</th><th>Owner</th><th class="r">Amount</th><th>Method</th><th>Bill month</th><th>Note / TID</th><th>Entered by</th>${ed ? "<th></th>" : ""}</tr></thead><tbody>${rows || `<tr><td colspan="${ed ? 11 : 10}" class="empty">No receipts in these dates</td></tr>`}</tbody>${L.length ? `<tfoot><tr><td colspan="5"><b>Total (${L.length})</b></td><td class="r g"><b>${money(T)}</b></td><td colspan="${ed ? 5 : 4}"></td></tr></tfoot>` : ""}</table></div>`;
 }
 function rdModal() {
   const by = S.rdBy === "paid" ? "paid" : "ent", t = todayISO();
@@ -1501,6 +1501,49 @@ function rdModal() {
   <input id="rdQ" type="search" placeholder="Search plot, owner, TID, who entered…" value="${esc(S.rdQ || "")}" style="flex:1;min-width:180px"></div>
   <div id="rdBody">${rdTable()}</div>`, true);
 }
+function meName() { return (S.me && (S.me.name || S.me.username)) || "admin"; }
+function rdEdModal(bk, pi) {
+  const b = (S.billDocs || {})[bk], p = b && (b.payments || [])[pi]; if (!p) return toast("This payment was not found. Refresh and try again.");
+  const opts = soldHouses().map(h => `<option value="${esc(h.id)}" ${h.id === b.hid ? "selected" : ""}>${esc(h.no)} — ${esc(h.owner || "")}</option>`).join("");
+  const mo = ["JazzCash", "Cash", "Bank", "Easypaisa"]; if (p.method && !mo.includes(p.method)) mo.push(p.method);
+  openModal(`<h3>Edit payment<button class="x" data-a="close">×</button></h3>
+  <p class="muted" style="margin:0 0 10px">Entered ${p.at ? fmtAt(p.at) : "—"}${p.by ? " by " + esc(p.by) : ""} · ${mLabel(b.month)} bill of plot <b>${esc(b.no || "")}</b></p>
+  <form data-f="rdEdit" data-k="${esc(bk)}" data-v="${pi}" data-at="${esc(p.at || "")}">
+  <label class="f"><span>Plot (house number)</span><select name="hid" required>${opts}</select></label>
+  <div class="f2"><label class="f"><span>Amount (Rs)</span><input type="number" name="amt" value="${num(p.amt)}" min="1" step="1" required></label>
+  <label class="f"><span>Date received</span><input type="date" name="date" value="${esc(p.date || "")}"></label>
+  <label class="f"><span>Method</span><select name="method">${mo.map(m => `<option ${m === p.method ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+  <label class="f"><span>Note / TID</span><input type="text" name="note" value="${esc(p.note || "")}"></label></div>
+  <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="del" style="width:auto"> <span style="color:var(--red)">Delete this payment (entered by mistake)</span></label>
+  ${(p.edits || []).length ? `<p class="muted" style="font-size:12.5px">Edited before: ${p.edits.map(e => esc(fmtAt(e.at) + " by " + (e.by || "?") + " (was plot " + (e.was.no || "") + ", " + money(e.was.amt) + ")")).join("; ")}</p>` : ""}
+  <div class="actions"><button type="button" class="btn" data-a="rdOpen">Back</button><button class="btn pri">Save</button></div></form>`, true);
+}
+async function rdEdSave(f) {
+  const fd = new FormData(f), bk = f.dataset.k, pi = num(f.dataset.v), src = (S.billDocs || {})[bk];
+  let i = src ? (src.payments || []).findIndex((x, j) => j === pi && (x.at || "") === f.dataset.at) : -1;
+  if (i < 0 && src && f.dataset.at) i = (src.payments || []).findIndex(x => x.at === f.dataset.at);
+  if (i < 0) return toast("This payment changed meanwhile. Refresh and try again.");
+  const old = src.payments[i], hid = String(fd.get("hid") || ""), amt = num(fd.get("amt")), del = !!fd.get("del");
+  if (!del && amt <= 0) return toast("Enter an amount");
+  const now = new Date().toISOString(), was = { no: src.no || "", hid: src.hid, amt: num(old.amt), date: old.date || "", method: old.method || "", note: old.note || "" };
+  const sum = ps => r2(ps.reduce((s, x) => s + num(x.amt), 0)), rest = src.payments.filter((x, j) => j !== i);
+  let ok;
+  if (del) {
+    const gone = (src.deletedPayments || []).concat([Object.assign({}, old, { deletedAt: now, deletedBy: meName() })]);
+    ok = await write(() => D.updateBill(src.month, src.hid, { payments: rest, paid: sum(rest), deletedPayments: gone }));
+  } else {
+    const np = Object.assign({}, old, { amt, date: fd.get("date") || old.date || "", method: fd.get("method") || "", note: String(fd.get("note") || "").trim(), edits: (old.edits || []).concat([{ at: now, by: meName(), was }]) });
+    if (hid === src.hid) { const ps = src.payments.slice(); ps[i] = np; ok = await write(() => D.updateBill(src.month, src.hid, { payments: ps, paid: sum(ps) })); }
+    else {
+      const same = S.billDocs[src.month + "_" + hid], tg = same && !same.carried ? { m: src.month, b: same } : openBillFor(hid);
+      if (!tg) return toast("That plot has no bill to put this payment on");
+      const tp = (tg.b.payments || []).concat([np]);
+      ok = await write(async () => { await D.updateBill(src.month, src.hid, { payments: rest, paid: sum(rest) }); await D.updateBill(tg.m, hid, { payments: tp, paid: sum(tp) }); });
+    }
+  }
+  if (ok) { toast(del ? "Payment deleted" : "Payment updated"); setTimeout(rdModal, 200); }
+}
+
 function rdPrint() {
   const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
   const rng = (S.rdFrom ? fmtDate(S.rdFrom) : "start") + " to " + (S.rdTo ? fmtDate(S.rdTo) : fmtDate(todayISO()));
@@ -3473,6 +3516,7 @@ document.addEventListener("click", async e => {
     case "rrSum": rrSummary(); break;
     case "rrSumPrint": rrSumPrint(); break;
     case "rdOpen": rdModal(); break;
+    case "rdEd": rdEdModal(t.dataset.k, num(t.dataset.v)); break;
     case "rdBy": S.rdBy = t.dataset.v; rdModal(); break;
     case "rdP": rdPreset(t.dataset.v); rdModal(); break;
     case "rdPrint": rdPrint(); break;
@@ -3730,6 +3774,7 @@ document.addEventListener("submit", async e => {
   else if (k === "issue") { const iss = readIssue(f); if (!iss) return toast("Choose a problem or write a note"); const h = S.houses.find(x => x.id === f.dataset.id); if (await write(() => D.addIssue(h, S.readMonth, iss))) { closeModal(); toast("Plot " + h.no + ": meter problem noted"); } }
   else if (k === "pay") savePay(f);
   else if (k === "rcvPay") saveRcv(f);
+  else if (k === "rdEdit") rdEdSave(f);
   else if (k === "recCall") saveRecCall(f);
   else if (k === "prCall") savePrCall(f);
   else if (k === "prPhone") savePrPhone(f);

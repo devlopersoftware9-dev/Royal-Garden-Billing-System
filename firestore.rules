@@ -112,7 +112,7 @@ service cloud.firestore {
       allow read: if isAdmin() || isRecovery() || isOffice() || (isResident() && resource.data.hid == myHid());
       allow create, delete: if isAdmin() || rt('billsManage');
       allow update: if isAdmin() || rt('billsManage')
-        || ((rt('receive') || rt('proofs')) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payments', 'paid']))
+        || ((rt('receive') || rt('proofs')) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payments', 'paid', 'deletedPayments']))
         || (rt('bills') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['waSentAt', 'emailSentAt']));
     }
 
