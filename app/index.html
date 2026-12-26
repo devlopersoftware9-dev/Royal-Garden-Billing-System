@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5b3486">
+<meta name="description" content="Download the Royal Garden Billing app on your phone.">
+<meta property="og:title" content="Royal Garden Billing app">
+<meta property="og:description" content="Open this link on your phone and press Download app.">
+<meta property="og:image" content="https://royal-garden-billing.web.app/icons/icon-512.png?v=2">
+<title>Download Royal Garden Billing</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#16201c;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px calc(32px + env(safe-area-inset-bottom))}
+main{width:100%;max-width:380px;text-align:center}
+img{width:112px;height:112px;display:block;margin:0 auto 20px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+p{margin:0;color:#5f6c66}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-family:inherit;font-size:18px;font-weight:600;line-height:1.2;background:#5b3486;color:#fff;cursor:pointer;text-decoration:none;margin-top:28px}
+.btn:active{background:#472869}
+.btn:focus-visible,.web:focus-visible{outline:3px solid #b79ad6;outline-offset:2px}
+.web{display:inline-block;margin-top:18px;color:#5b3486;font-weight:600;padding:8px}
+ol{text-align:left;margin:28px 0 0;padding:18px 18px 18px 40px;background:#f4f0f8;border-radius:14px}
+li+li{margin-top:8px}
+.sm{font-size:14px}#apk{margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-512.png?v=2" alt="">
+  <h1>Royal Garden Billing</h1>
+  <p id="msg">Bills, readings, shops rent and payments on your phone.</p>
+  <button class="btn" id="get">Download app</button>
+  <a class="btn" id="chrome" hidden>Open in Chrome to download</a>
+  <a class="btn" id="open" href="/" hidden>Open app</a>
+  <ol id="android" hidden><li>Press the <b>⋮</b> menu at the top right of Chrome.</li><li>Press <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Press <b>Install</b>.</li></ol>
+  <ol id="ios" hidden><li>Open this link in <b>Safari</b>.</li><li>Press the <b>Share</b> button.</li><li>Press <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
+  <ol id="pc" hidden><li>Open this link in <b>Chrome</b> on your phone to get the phone app.</li><li>On this computer, press the install icon at the right end of the address bar.</li></ol>
+  <div id="apk" hidden><a class="web" href="https://raw.githubusercontent.com/devlopersoftware9-dev/royal-garden-billing-system/add-billing-app/android/RoyalGarden.apk">Download the APK file</a><p class="sm">Android asks to allow installs from Chrome the first time.</p></div>
+  <a class="web" href="/" id="web">Use it in the browser</a>
+</main>
+<script>
+const $ = id => document.getElementById(id), show = (id, on) => { $(id).hidden = !on; };
+const ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+/* Browsers inside WhatsApp, Facebook and similar apps cannot install anything. */
+const inApp = android && /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(ua);
+show("apk", android && !inApp);
+let ask = null;
+const done = () => { $("msg").textContent = "The app is on your phone. Open it from the Royal Garden icon on your home screen."; ["get", "chrome", "android", "ios", "pc", "web", "apk"].forEach(k => show(k, false)); show("open", true); };
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => { });
+if (inApp) { show("get", false); show("chrome", true); $("chrome").href = "intent://" + location.host + "/app/#Intent;scheme=https;package=com.android.chrome;end"; }
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) done();
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; });
+addEventListener("appinstalled", done);
+$("get").onclick = async () => {
+  if (ask) { const p = ask; ask = null; p.prompt(); const r = await p.userChoice; if (r.outcome === "accepted") $("msg").textContent = "Installing. The Royal Garden icon will appear on your home screen."; return; }
+  show(ios ? "ios" : android ? "android" : "pc", true); show("get", false);
+};
+</script>
+</body>
+</html>
