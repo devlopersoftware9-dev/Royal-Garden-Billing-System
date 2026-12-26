@@ -37,14 +37,21 @@ main{padding:16px 16px calc(96px + var(--sab));max-width:1100px;margin:0 auto}
   body:not(.reader) #app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
   .appbar.mob{display:none}
   .bnav{display:none}
-  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;background:var(--pri-d);color:#cfe6df;padding:20px 12px}
-  .side .brand{color:#fff;font-weight:700;font-size:18px;padding:4px 12px 2px}
-  .side .brand small{display:block;font-weight:400;font-size:12px;color:#9fc7bc;margin-top:2px}
-  .side nav{margin-top:22px;display:flex;flex-direction:column;gap:4px}
-  .side nav button{display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:550;text-align:left}
-  .side nav button:hover{background:rgba(255,255,255,.07)}
-  .side nav button.on{background:rgba(255,255,255,.14);color:#fff}
-  .side .foot{margin-top:auto;display:flex;flex-direction:column;gap:4px}
+  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;background:color-mix(in srgb,var(--pri) 5%,#fff);border-right:1px solid var(--line);color:var(--ink);padding:16px 12px 10px}
+  .side .brand{color:var(--pri-d);font-weight:700;font-size:18px;padding:4px 12px 2px}
+  .side .brand small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:2px}
+  .side nav{margin-top:8px;display:flex;flex-direction:column}
+  .side nav:not(.foot){flex:1 1 auto;min-height:0}
+  .side nav button{display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;padding:4px 7px;border-radius:9px;cursor:pointer;font-weight:600;text-align:left}
+  .side nav button:hover{background:color-mix(in srgb,var(--pri) 6%,#fff)}
+  .side nav button.on{background:color-mix(in srgb,var(--pri) 14%,#fff);color:var(--pri-d);box-shadow:inset 4px 0 var(--pri)}
+  .side nav button i{width:32px;height:32px;border-radius:9px;color:#fff;display:grid;place-items:center;flex:none}
+  .side nav button i svg{width:20px;height:20px}
+  .side h6{margin:8px 8px 3px;font-size:12px;font-weight:600;color:var(--mute)}
+  .side .gc{flex:none;background:var(--card);border:1px solid color-mix(in srgb,var(--pri) 16%,#fff);border-radius:12px;padding:3px;display:flex;flex-direction:column}
+  .side .foot{flex:none;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+  .side .foot button{padding:7px 10px}
+  .side .foot button[data-a=logout]{color:var(--red)}
   main{padding:28px 32px 40px;width:100%}
   .pagehead{display:flex;align-items:center;gap:12px;margin-bottom:20px}
   .pagehead h1{margin:0;font-size:24px;font-weight:700;flex:1}
@@ -153,7 +160,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .npbox{border:2px solid #e9b949;background:#fff8e6}.subnav{margin:0 0 6px;flex-wrap:wrap}.prg .stat b{font-size:17px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}.npbox h2{color:#8a5a00}
 .b-call{background:#e8f0fe;color:#1a56b0}.b-visit{background:#f3e8fd;color:#7b3fb0}.tl.v{border-left-color:#e4cff7}.tbl.cmp td{vertical-align:top;font-size:13.5px;min-width:90px}.tbl.cmp td:nth-child(4),.tbl.cmp td:nth-child(5){min-width:220px}.tbl.cmp tr[data-a]{cursor:pointer}.tbl.cmp tr[data-a]:hover{background:#fafcfb}.tbl.cmp th{padding:10px 8px;background:#f1f5f4}.tbl.cmp td{padding:10px 8px}
 .rangebox{padding:12px 14px}.rangebox input{width:120px;padding:8px 10px}
-.nsec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8fb8ac;padding:12px 12px 2px;font-weight:600}.side nav{gap:2px!important}.side nav{overflow-y:auto}
+.side nav{overflow-y:auto}@media(min-width:900px) and (max-height:760px){.side{padding:10px 10px 6px}.side nav{margin-top:4px}.side h6{margin:5px 8px 2px;font-size:11px}.side nav button{padding:2px 6px;font-size:14px}.side nav button i{width:26px;height:26px;border-radius:7px}.side nav button i svg{width:17px;height:17px}.side .gc{padding:2px}.side .foot{margin-top:4px;padding-top:4px}.side .foot button{padding:4px 8px}}
 .pdesc{color:var(--mute);margin:-6px 0 14px;font-size:14px}@media(min-width:900px){.pdesc{margin:-12px 0 18px}}
 .rgrid{display:grid;gap:14px}@media(min-width:900px){.rgrid{grid-template-columns:1fr 1fr}}.rep{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.rep:first-of-type{border-top:0}.rep .m{flex:1;min-width:0}.rep .m b{display:block}.rep .m small{color:var(--mute);display:block;font-size:13px}.rep .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .rgh{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--pri);font-weight:700;margin:14px 0 2px}
@@ -643,7 +650,7 @@ function render(force) {
   if (!force && S.dirty && $("#app form[data-f]")) return; // don't wipe a form the admin is typing in
   S.dirty = false;
   const a = document.activeElement, aid = a && a.id, sel = a && a.selectionStart;
-  const app = $("#app");
+  const app = $("#app"), sideY = ($(".side nav") || {}).scrollTop;
   applyTheme();
   document.body.classList.toggle("reader", S.mode !== "admin");
   if (S.mode === "loading") app.innerHTML = `<div class="boot">Loading…</div>`;
@@ -656,6 +663,7 @@ function render(force) {
   else if (S.mode === "staff") app.innerHTML = viewStaff();
   else if (S.mode === "recovery") app.innerHTML = viewRecovery();
   else app.innerHTML = gateHtml(viewAdmin());
+  if (sideY && $(".side nav")) $(".side nav").scrollTop = sideY; // the menu must not jump to the top on every redraw
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) { } } }
 }
 
@@ -671,6 +679,8 @@ function viewLogin() {
 /* ---- ADMIN shell ---- */
 /* Side menu: main sections only; the pages of a section open as tabs at the top of the page. */
 const NAVG = [["Dashboard", "home", [["home", "Dashboard"]]], ["Plots", "plots", [["houses", "Plots"]]], ["Readings", "readings", [["readings", "Meter readings"], ["issues", "Meter issues"]]], ["Bills & payments", "bills", [["bills", "Bills"], ["pending", "Pending payments"]]], ["Society recovery", "phone", [["recovery", "Recovery calls"], ["rreport", "Recovery report"]]], ["Shops rent", "shop", [["shops", "Monthly bills"], ["shoplist", "Shops list"]]], ["Monthly payments", "cash", [["mpay", "This month"], ["mplist", "Payment list"]]], ["Plot receivable", "pending", [["pr", "Receivable calls"], ["prrep", "Receivable report"], ["prdir", "Summary"], ["prmaster", "Plot master"], ["prgrp", "Kept out"], ["prup", "Upload receivable"]]], ["Residents", "chat", [["inbox", "Inbox"], ["creport", "Complaints report"]]], ["Reports & prints", "report", [["reports", "Reports & prints"]]], ["Setup", "settings", [["settings", "Settings"], ["logins", "Logins"], ["colors", "Colors"]]]];
+/* Side menu cards: every NAVG section must be listed here once. */
+const SIDEG = [["", ["Dashboard"]], ["Water billing", ["Plots", "Readings", "Bills & payments"]], ["Recovery", ["Society recovery", "Plot receivable"]], ["Rent &amp; payments", ["Shops rent", "Monthly payments"]], ["Office", ["Residents", "Reports & prints", "Setup"]]];
 const navGroupOf = v => NAVG.find(g => g[2].some(x => x[0] === v));
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
 const TITLES = { mpay: "Monthly Payments", mplist: "Payment List", shops: "Shop Rent Bills", shoplist: "Shops List", issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prdir: "Receivable Summary", prgrp: "Kept Out of Receivable", prmaster: "Plot Master", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
@@ -683,13 +693,12 @@ function viewAdmin() {
   if (!body) body = ({ issues: vIssues, home: vHome, houses: vHouses, readings: vReadings, bills: vBills, pending: vPending, settings: vSettings, logins: vLogins, inbox: vInbox, colors: vColors, creport: vCReport, recovery: vRecovery, rreport: vRReport, pr: vPr, prrep: vPrRep, prdir: vPrDir, prgrp: vPrGrp, prmaster: vPrMaster, prup: vPrUp, reports: vReports, shops: vShops, shoplist: vShopList, mpay: vMPay, mplist: vMPList }[S.view] || vHome)();
   const pc = S.proofs.length;
   const ic = unreadAdmin();
-  const sec = (title, items) => { const v = items.filter(x => canView(x[0])); return v.length ? `<div class="nsec">${title}</div>` + v.map(navBtn).join("") : ""; };
-  const navBtn = ([k, t, i]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(i)}<span>${t}${k === "pending" && pc ? ` <span class="badge b-unpaid">${pc}</span>` : ""}${k === "inbox" && ic ? ` <span class="badge b-unpaid">${ic}</span>` : ""}${k === "issues" && openIssues().length ? ` <span class="badge b-issue">${openIssues().length}</span>` : ""}</span></button>`;
   const gBadge = vs => { const n = (vs.includes("pending") ? pc : 0), m = (vs.includes("inbox") ? ic : 0), k = (vs.includes("issues") ? openIssues().length : 0); return (n ? ` <span class="badge b-unpaid">${n}</span>` : "") + (m ? ` <span class="badge b-unpaid">${m}</span>` : "") + (k ? ` <span class="badge b-issue">${k}</span>` : ""); };
-  const gBtn = ([t, i, list]) => { const vs = list.map(x => x[0]).filter(canView); if (!vs.length) return ""; return `<button class="${vs.includes(S.view) ? "on" : ""}" data-a="tab" data-v="${vs.includes(S.view) ? S.view : vs[0]}">${icon(i)}<span>${t}${gBadge(vs)}</span></button>`; };
+  const gBtn = ([t, i, list]) => { const vs = list.map(x => x[0]).filter(canView); if (!vs.length) return ""; return `<button class="${vs.includes(S.view) ? "on" : ""}" data-a="tab" data-v="${vs.includes(S.view) ? S.view : vs[0]}"><i style="background:${MCOL[t] || "var(--pri)"}">${icon(i)}</i><span>${t.replace("&", "&amp;")}${gBadge(vs)}</span></button>`; };
+  const gCard = ([h, names]) => { const b = names.map(n => gBtn(NAVG.find(g => g[0] === n))).join(""); return b && (h ? `<h6>${h}</h6><div class="gc">${b}</div>` : b); };
   const cg = navGroupOf(S.view), subs = cg ? cg[2].filter(x => canView(x[0])) : [];
   const subnav = subs.length > 1 ? `<div class="chips subnav">${subs.map(([k, t]) => `<button class="chip ${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${t}${k === "pending" && pc ? " (" + pc + ")" : ""}${k === "inbox" && ic ? " (" + ic + ")" : ""}${k === "issues" && openIssues().length ? " (" + openIssues().length + ")" : ""}</button>`).join("")}</div>` : "";
-  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${NAVG.map(gBtn).join("")}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
+  return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${SIDEG.map(gCard).join("")}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
   <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button></header>
   <main>${subnav}<div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
   <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"], ["shops", "Shops", "bills"], ["mpay", "Payments", "bills"]] : []).filter(x => canView(x[0])).slice(0, 4).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}<button data-a="mobMenu">${icon("menu")}<span>Menu${pc + ic ? " (" + (pc + ic) + ")" : ""}</span></button></nav>`;
