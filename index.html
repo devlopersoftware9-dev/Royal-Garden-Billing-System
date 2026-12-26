@@ -3084,7 +3084,7 @@ function vMPList() {
   <div class="toolbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn pri" data-a="mpEdit">+ Add new</button></div>
   <div class="chips mpch" style="margin:0 0 10px">${chip("all", "All (" + act.length + ")")}${all.map(v => chip(v, v + " (" + of(act, v).length + ")")).join("")}</div>
   <div class="toolbar">${mpOutBtns("list")}<button class="btn" data-a="mpPasteOpen">Paste from sheet</button></div>
-  ${mpIncBar("list")}
+  ${mpDupNote()}${mpIncBar("list")}
   ${noAmt ? `<div class="note">${noAmt} payment${noAmt === 1 ? " has" : "s have"} no usual amount. If it changes every month, leave it and type it in "This month".</div>` : ""}
   ${modes.filter(v => of(hit, v).length).map(v => { const g = of(hit, v), ga = g.filter(x => x.active !== false); return `<section class="card mpg"><header><h2>${esc(v)}</h2><span class="muted">${ga.length}</span><b>${money(mpSum(ga))}</b><button class="btn sm" data-a="mpEdit" data-v="${esc(v)}" aria-label="Add a new ${esc(v)} payment">+ Add</button></header><table class="mpl"><thead><tr><th>${v === "School Fee" ? "Account" : "Name"}</th><th>${v === "School Fee" ? "Student" : v === "Cash" ? "How" : "Pay to"}</th><th class="r">Usual amount</th><th></th></tr></thead><tbody>${g.map(x => `<tr class="${x.active === false ? "off" : mpIn(x, lf) ? "" : "out"}"><td><div class="mpwho">${mpTick("list", x)}<div>${mpWho(x)}</div></div></td><td>${mpWhere(x)}</td><td class="r">${num(x.amount) ? `<b>${money(x.amount)}</b>` : `<i>Not set</i>`}</td><td class="r"><button class="btn sm" data-a="mpEdit" data-id="${esc(x.id)}" aria-label="Edit ${esc(mpName(x))}">Edit</button></td></tr>`).join("")}</tbody></table></section>`; }).join("") || `<div class="empty">${S.q ? `No payment matches "${esc(S.q)}".` : `Nothing in "${esc(lf)}" yet.<br><button class="btn pri" style="margin-top:12px" data-a="mpEdit" data-v="${esc(lf)}">+ Add ${esc(lf)}</button>`}</div>`}
   <p class="muted" style="margin:0;font-size:13px">A change here is used for months you start later. A month already started keeps its own amounts.</p>`;
@@ -3100,9 +3100,39 @@ function mpEditModal(id, mode) {
   <label class="f"><span>Usual amount (Rs)</span><input type="number" name="amount" min="0" step="1" value="${num(x.amount) || ""}" placeholder="Leave empty if it changes"></label></div>
   <label class="toggle" style="margin-bottom:12px"><input type="checkbox" name="active" ${x.active === false ? "" : "checked"}><span><b>Pay every month</b><small>${id ? "Untick to stop it from the next month you start." : "Untick for a one-time payment."}</small></span></label>
   ${started ? `<label class="toggle" style="margin-bottom:12px"><input type="checkbox" name="now" value="${m}" checked><span><b>Add to ${mLabel(m)} too</b><small>This month is already started. Tick to pay it in this month.</small></span></label>` : ""}
-  <button class="btn pri block">Save</button>${id ? `<button type="button" class="btn red block" style="margin-top:8px" data-a="mpDel" data-id="${esc(id)}">Delete from list</button>` : ""}</form>`);
+  <div class="mpdup"></div><button class="btn pri block">Save</button>${id ? `<button type="button" class="btn red block" style="margin-top:8px" data-a="mpDel" data-id="${esc(id)}">Delete from list</button>` : ""}</form>`);
 }
 const mpSame = x => [x.code, x.title, x.acTitle, x.code || x.title ? "" : x.bank, x.mode === MPSAL ? "salary" : ""].map(v => String(v || "").toLowerCase().replace(/\s+/g, " ").trim()).join("|");
+/* No payment twice. Same account code or same account title = duplicate. School fees repeat the account on purpose, so there the student decides; salaries are compared with salaries only. */
+const mpFlat = v => String(v || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
+function mpIdent(x) {
+  if (/^\s*\d{5,}\s*$/.test(x.title || "") && /\p{L}/u.test(x.code || "")) x = Object.assign({}, x, { code: x.title, title: x.code }); // code and title typed in each other's box
+  const m = String(x.title || "").trim().match(/^(\d{5,})[\s.:-]+(.*)$/); // "105010006.RT Capital ..." typed or pasted in one box
+  return { g: x.mode === "School Fee" ? "fee" : x.mode === MPSAL ? "sal" : "pay", code: mpFlat(x.code) || (m ? m[1] : ""), name: mpFlat(m ? m[2] : x.title), who: mpFlat(x.acTitle), bank: mpFlat(x.bank), no: mpFlat(x.acNo) };
+}
+/* Why b is the same payment as a: "code", "title", "student" or "" */
+function mpDupWhy(a, b) {
+  const p = mpIdent(a), q = mpIdent(b), eq = k => !!p[k] && p[k] === q[k]; if (p.g !== q.g) return "";
+  if (p.g === "fee") return eq("bank") || ((eq("code") || eq("name")) && p.who === q.who && (p.who || p.bank === q.bank)) ? "student" : "";
+  if (p.g === "sal") return eq("name") && !(p.no && q.no && p.no !== q.no) ? "title" : "";
+  if (eq("code")) return "code"; if (eq("name")) return "title";
+  return !p.name && !q.name && !p.code && !q.code && (p.who || p.bank) && p.who === q.who && p.bank === q.bank ? "title" : "";
+}
+const mpDupOf = (x, list, id) => { for (const o of list) { if (id && o.id === id) continue; const why = mpDupWhy(x, o); if (why) return { o, why }; } return null; };
+const mpDupText = d => `This ${{ code: "account code", title: "account title", student: "student" }[d.why]} is already added: ${[d.o.code, mpName(d.o), d.why === "student" ? [d.o.acTitle, d.o.bank].filter(Boolean).join(" ") : "", d.o.mode, num(d.o.amount) ? money(d.o.amount) : ""].filter(Boolean).join(" · ")}${d.o.active === false ? " (stopped)" : ""}`;
+/* Doubles that are already in the list, from before the check */
+function mpDupNote() {
+  const l = mpList(), out = []; l.forEach((x, i) => { const d = mpDupOf(x, l.slice(0, i)); if (d) out.push([x, d.o]); });
+  return out.length ? `<div class="note" style="background:#fdecea;color:#8c1d13"><b>Already in the list twice:</b> ${out.map(([x, o]) => `<div style="margin-top:6px">${esc([o.code, mpName(o), num(o.amount) ? money(o.amount) : ""].filter(Boolean).join(" · "))} and ${esc([x.code, mpName(x), num(x.amount) ? money(x.amount) : "no amount"].filter(Boolean).join(" · "))} <button class="btn sm" data-a="mpEdit" data-id="${esc(x.id)}">Open the second one</button></div>`).join("")}</div>` : "";
+}
+/* Checks the open Add / Edit form while typing. An edit that does not touch an old double can still be saved. */
+function mpDupForm(f) {
+  const v = Object.fromEntries(new FormData(f).entries()), id = f.dataset.id, old = (S.mpList || []).find(x => x.id === id), l = mpList();
+  let d = mpDupOf(v, l, id); if (d && old && mpDupWhy(old, d.o)) d = null;
+  const no = mpFlat(v.acNo), same = !d && no.length > 6 ? l.find(x => x.id !== id && mpFlat(x.acNo) === no) : null, box = f.querySelector(".mpdup");
+  if (box) box.innerHTML = d ? `<div class="note" role="alert" style="background:#fdecea;color:#8c1d13"><b>Duplicate payment.</b> ${esc(mpDupText(d))}. It cannot be added again. <button type="button" class="btn sm" data-a="mpEdit" data-id="${esc(d.o.id)}">Open that one</button></div>` : same ? `<div class="note">Please check: this bank account number is also used for ${esc(mpName(same))}.</div>` : "";
+  return d;
+}
 /* Rows copied from the sheet (tab separated). Columns are found by their headings, so hidden or extra columns do no harm. */
 const MPH = { code: /^account co/i, title: /^(account title|name|employee)/i, mode: /^(online|type)/i, bank: /^bank(?! *a)/i, acTitle: /^title/i, acNo: /^(code|account n|a\/c n|bank a|iban)/i, amount: /^(amount|salary)/i, from: /^(pay )?from/i, both: /account.*\bti?t?le\b.*code/i };
 function mpParse(t) {
@@ -3128,10 +3158,11 @@ function mpPreview(t) {
   const { good, bad, noHead } = mpParse(t); if (noHead) return toast("Copy the table with its headings (Account Title or Name, and Amount or Salary).");
   if (!good.length) return toast("No payments found in the pasted table.");
   const left = mpList(); let ord = left.reduce((a, x) => Math.max(a, num(x.ord)), 0);
-  S.mpNew = good.map(x => { const i = left.findIndex(o => mpSame(o) === mpSame(x)), o = i < 0 ? null : left.splice(i, 1)[0]; if (o && !x.from) x.from = o.from || ""; return { id: o ? o.id : null, d: Object.assign({ ord: o ? num(o.ord) : ++ord, active: o ? o.active !== false : true }, x) }; });
-  const up = S.mpNew.filter(x => x.id).length;
-  openModal(`<h3>${good.length} payments · ${money(mpSum(good))}<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">${good.length - up} new, ${up} already in the list (will be updated). Check that the total is the same as in your sheet.</p>${bad.length ? `<div class="note">These rows are left out because the amount or name could not be read:<br>${bad.map(esc).join("<br>")}</div>` : ""}
-  <div style="overflow:auto;max-height:50dvh"><table class="tbl rrd"><thead><tr><th>#</th><th>Account code</th><th>Account title</th><th>Online / Cash</th><th>Bank name</th><th>Title</th><th>Code</th>${good.some(x => x.from) ? "<th>Pay from</th>" : ""}<th class="r">Amount</th></tr></thead><tbody>${good.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.code)}</td><td>${esc(x.title)}</td><td>${esc(x.mode)}</td><td>${esc(x.bank)}</td><td>${esc(x.acTitle)}</td><td>${esc(x.acNo)}</td>${good.some(y => y.from) ? `<td>${esc(x.from)}</td>` : ""}<td class="r">${x.amount ? money(x.amount) : "—"}</td></tr>`).join("")}</tbody></table></div><button class="btn pri block" style="margin-top:12px" data-a="mpPasteGo">Save ${good.length} payments</button>`, true);
+  const dup = [], seen = left.slice();
+  S.mpNew = good.map(x => { const i = left.findIndex(o => mpSame(o) === mpSame(x)), o = i < 0 ? null : left.splice(i, 1)[0]; if (!o) { const d = mpDupOf(x, seen); if (d) { dup.push([x, d]); return null; } seen.push(x); } if (o && !x.from) x.from = o.from || ""; return { id: o ? o.id : null, d: Object.assign({ ord: o ? num(o.ord) : ++ord, active: o ? o.active !== false : true }, x) }; }).filter(Boolean);
+  const save = S.mpNew.map(x => x.d), up = S.mpNew.filter(x => x.id).length;
+  openModal(`<h3>${save.length} payments · ${money(mpSum(save))}<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">${save.length - up} new, ${up} already in the list (will be updated). Check that the total is the same as in your sheet.</p>${bad.length ? `<div class="note">These rows are left out because the amount or name could not be read:<br>${bad.map(esc).join("<br>")}</div>` : ""}${dup.length ? `<div class="note" role="alert" style="background:#fdecea;color:#8c1d13"><b>${dup.length} duplicate${dup.length === 1 ? "" : "s"} left out (${money(mpSum(dup.map(x => x[0])))}):</b><br>${dup.map(([x, d]) => esc((x.code ? x.code + " " : "") + mpName(x)) + ": " + esc(mpDupText(d))).join("<br>")}</div>` : ""}
+  <div style="overflow:auto;max-height:50dvh"><table class="tbl rrd"><thead><tr><th>#</th><th>Account code</th><th>Account title</th><th>Online / Cash</th><th>Bank name</th><th>Title</th><th>Code</th>${save.some(x => x.from) ? "<th>Pay from</th>" : ""}<th class="r">Amount</th></tr></thead><tbody>${save.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.code)}</td><td>${esc(x.title)}</td><td>${esc(x.mode)}</td><td>${esc(x.bank)}</td><td>${esc(x.acTitle)}</td><td>${esc(x.acNo)}</td>${save.some(y => y.from) ? `<td>${esc(x.from)}</td>` : ""}<td class="r">${x.amount ? money(x.amount) : "—"}</td></tr>`).join("")}</tbody></table></div>${save.length ? `<button class="btn pri block" style="margin-top:12px" data-a="mpPasteGo">Save ${save.length} payments</button>` : ""}`, true);
 }
 async function mpPasteGo() {
   const l = S.mpNew || []; if (!l.length) return;
@@ -3700,6 +3731,7 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("input", e => {
+  const mf = e.target.closest("form[data-f=mpEdit]"); if (mf) mpDupForm(mf);
   if (e.target.id === "q") { S.q = e.target.value; render(true); }
   else if (e.target.classList && e.target.classList.contains("rdF") && e.target.tagName === "INPUT") { S.rdF = Object.assign({}, S.rdF, { [e.target.dataset.c]: e.target.value }); rdRefresh(e.target); }
   else if (e.target.id === "rdQ") { S.rdQ = e.target.value; const b = $("#rdBody"); if (b) b.innerHTML = rdTable(); }
@@ -3817,9 +3849,11 @@ document.addEventListener("submit", async e => {
     const id = f.dataset.id, o = (S.mpList || []).find(y => y.id === id), g = n => String(fd.get(n) || "").trim().replace(/\s+/g, " ");
     const x = { code: g("code"), title: g("title"), mode: g("mode"), bank: g("bank"), acTitle: g("acTitle"), acNo: g("acNo"), from: g("from"), amount: Math.max(0, Math.round(num(fd.get("amount")))), active: !!fd.get("active"), ord: o ? num(o.ord) : (S.mpList || []).reduce((a, y) => Math.max(a, num(y.ord)), 0) + 1 };
     if (!(x.title || x.acTitle || x.bank)) return toast("Write the account title");
+    if (f.dataset.busy) return; const dp = mpDupForm(f); if (dp) return toast(mpDupText(dp));
     const now = String(fd.get("now") || ""); if (!id && !x.active && !now) return toast("Tick at least one: every month or this month");
     const nid = id || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    if (await write(() => D.saveMpList([{ id: nid, d: x }]))) {
+    f.dataset.busy = "1"; const saved = await write(() => D.saveMpList([{ id: nid, d: x }])); delete f.dataset.busy;
+    if (saved) {
       const ok = !now || await write(() => D.saveMpPays({ [now + "_" + nid]: Object.assign(mpCopy(Object.assign({ id: nid }, x)), { month: now, amount: x.amount, paid: false, paidOn: "" }) }));
       closeModal(); render(true); if (ok) toast(now ? "Payment saved and added to " + mLabel(now) : "Payment saved");
     }
