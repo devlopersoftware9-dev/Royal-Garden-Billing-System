@@ -190,12 +190,18 @@ service cloud.firestore {
       allow read, write: if isAdmin() || rt('mpay');
     }
 
-    // Employees with their salaries and bank accounts, and one salary record per employee per month.
+    // Employees with their salaries, their loans, one salary record per employee per month, and the lock of each month.
     // Private: only the admin, or logins with the Employee salary right.
     match /employees/{id} {
       allow read, write: if isAdmin() || rt('salary');
     }
     match /salaries/{id} {
+      allow read, write: if isAdmin() || rt('salary');
+    }
+    match /empLoans/{id} {
+      allow read, write: if isAdmin() || rt('salary');
+    }
+    match /salaryMonths/{id} {
       allow read, write: if isAdmin() || rt('salary');
     }
 
