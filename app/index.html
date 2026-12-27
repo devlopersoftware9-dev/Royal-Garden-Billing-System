@@ -34,31 +34,31 @@ li+li{margin-top:8px}
   <img src="/icons/icon-512.png?v=3" alt="">
   <h1>Royal Garden Billing</h1>
   <p id="msg">Bills, readings, shops rent and payments on your phone.</p>
-  <button class="btn" id="get">Download app</button>
-  <a class="btn" id="chrome" hidden>Open in Chrome to download</a>
+  <a class="btn" id="get" href="https://raw.githubusercontent.com/devlopersoftware9-dev/royal-garden-billing-system/add-billing-app/android/RoyalGarden.apk">Download app</a>
   <a class="btn" id="open" href="/" hidden>Open app</a>
-  <ol id="android" hidden><li>Press the <b>⋮</b> menu at the top right of Chrome.</li><li>Press <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Press <b>Install</b>.</li></ol>
+  <ol id="android" hidden><li>Wait for <b>RoyalGarden.apk</b> to download, then open it from the notification or the browser's <b>Downloads</b>.</li><li>If the phone says it is not allowed, press <b>Settings</b>, turn on <b>Allow from this source</b> and go back.</li><li>Press <b>Install</b>.</li></ol>
   <ol id="ios" hidden><li>Open this link in <b>Safari</b>.</li><li>Press the <b>Share</b> button.</li><li>Press <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
   <ol id="pc" hidden><li>Open this link in <b>Chrome</b> on your phone to get the phone app.</li><li>On this computer, press the install icon at the right end of the address bar.</li></ol>
-  <div id="apk" hidden><a class="web" href="https://raw.githubusercontent.com/devlopersoftware9-dev/royal-garden-billing-system/add-billing-app/android/RoyalGarden.apk">Download the APK file</a><p class="sm">Android asks to allow installs from Chrome the first time.</p></div>
+  <div id="apk" hidden><a class="web" href="https://raw.githubusercontent.com/devlopersoftware9-dev/royal-garden-billing-system/add-billing-app/android/RoyalGarden.apk">Did not work? Download the APK file</a></div>
+  <a class="web" id="chrome" hidden>Open this page in Chrome</a><br>
   <a class="web" href="/" id="web">Use it in the browser</a>
 </main>
 <script>
 const $ = id => document.getElementById(id), show = (id, on) => { $(id).hidden = !on; };
 const ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-/* Browsers inside WhatsApp, Facebook and similar apps cannot install anything. */
-const inApp = android && /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(ua);
-show("apk", android && !inApp);
+const chrome = android && /Chrome\/\d/.test(ua) && !/; wv\)|Version\/|OPR\/|Opera|SamsungBrowser|EdgA|UCBrowser|MiuiBrowser|HuaweiBrowser|HeyTap|VivoBrowser|YaBrowser|Brave|DuckDuckGo|FBAN|FBAV|Instagram|WhatsApp/i.test(ua);
+/* The button is a plain link to the APK, so it downloads in every Android browser. In Chrome it installs in one press instead. */
+if (android && !chrome) { show("chrome", true); $("chrome").href = "intent://" + location.host + "/app/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.android.chrome") + ";end"; }
 let ask = null;
 const done = () => { $("msg").textContent = "The app is on your phone. Open it from the Royal Garden icon on your home screen."; ["get", "chrome", "android", "ios", "pc", "web", "apk"].forEach(k => show(k, false)); show("open", true); };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => { });
-if (inApp) { show("get", false); show("chrome", true); $("chrome").href = "intent://" + location.host + "/app/#Intent;scheme=https;package=com.android.chrome;end"; }
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) done();
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; });
 addEventListener("appinstalled", done);
-$("get").onclick = async () => {
-  if (ask) { const p = ask; ask = null; p.prompt(); const r = await p.userChoice; if (r.outcome === "accepted") $("msg").textContent = "Installing. The Royal Garden icon will appear on your home screen."; return; }
-  show(ios ? "ios" : android ? "android" : "pc", true); show("get", false);
+$("get").onclick = async e => {
+  if (ask) { e.preventDefault(); const p = ask; ask = null; show("apk", true); p.prompt(); const r = await p.userChoice; if (r.outcome === "accepted") $("msg").textContent = "Installing. The Royal Garden icon will appear on your home screen."; return; }
+  if (android) { show("android", true); return; }
+  e.preventDefault(); show(ios ? "ios" : "pc", true); show("get", false);
 };
 </script>
 </body>

@@ -12,6 +12,7 @@ import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
 import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
+import java.util.Collections;
 
 /** Opens the billing site full screen in the phone's own browser engine (Trusted Web Activity), so login, printing, downloads and updates work as on the site. */
 public class LauncherActivity extends Activity {
@@ -37,7 +38,9 @@ public class LauncherActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null && state.getBoolean("launched")) { finish(); return; }
-        String browser = CustomTabsClient.getPackageName(this, null);
+        // Chrome first: other default browsers (Opera Mini and similar) may not show the site full screen.
+        String browser = CustomTabsClient.getPackageName(this, Collections.singletonList("com.android.chrome"), true);
+        if (browser == null) browser = CustomTabsClient.getPackageName(this, null);
         if (browser != null) bound = CustomTabsClient.bindCustomTabsService(this, browser, connection);
         if (!bound) openInBrowser();
     }
