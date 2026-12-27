@@ -11,7 +11,10 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#f3f5f4;--card:#fff;--ink:#16201c;--mute:#66736e;--line:#e2e7e5;--pri:#0f5c4d;--pri-d:#0b4639;--pri2:#e4f1ed;--red:#b3261e;--red2:#fbe9e7;--amb:#9a5800;--amb2:#fff3dc;--grn:#1b7a3d;--grn2:#e3f4e8;--r:14px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -152,6 +155,11 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .x{margin-left:auto;border:0;background:#f0f3f2;border-radius:99px;width:34px;height:34px;cursor:pointer;font-size:19px}
 #toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%);background:#16201c;color:#fff;padding:11px 16px;border-radius:11px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+#sync{position:fixed;left:50%;bottom:calc(76px + var(--sab));transform:translateX(-50%);background:#16201c;color:#fff;font-size:12.5px;padding:5px 12px;border-radius:99px;z-index:49;white-space:nowrap;display:none;pointer-events:none}
+#sync.on{display:block}
+#sync.on+#toast{bottom:calc(116px + var(--sab))}
+#sync button{pointer-events:auto;margin:-2px -6px -2px 8px;padding:5px 12px;border:0;border-radius:99px;background:#fff;color:#16201c;font:inherit;font-weight:600}
+@media print{#sync{display:none!important}}
 .preview{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
 .chat{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;padding:4px 2px 10px;margin-bottom:12px}
 .msg{max-width:86%;align-self:flex-start;background:#f1f4f3;border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:14px;line-height:1.45}
@@ -287,12 +295,13 @@ main:has(.etq) .pdesc{display:none}.etq{margin:0 0 14px}.etq #q{width:100%;min-h
 <body>
 <div id="app"><div class="boot">Loading…</div></div>
 <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
+<div id="sync" role="status"></div>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, doc, collection, query, where, orderBy, limit, onSnapshot, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, FieldPath, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentSingleTabManager, clearIndexedDbPersistence, terminate, waitForPendingWrites, disableNetwork, enableNetwork, getDocFromCache, doc, collection, query, where, orderBy, limit, onSnapshot, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, FieldPath, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ====== PASTE YOUR FIREBASE CONFIG BETWEEN THE MARKERS (see README) ====== */
 const FIREBASE_CONFIG = /*CONFIG-START*/{ apiKey: "AIzaSyCjMfH2g94CnzU17oapldTSOTkcChu9WPc", authDomain: "royal-garden-billing.firebaseapp.com", projectId: "royal-garden-billing", storageBucket: "royal-garden-billing.firebasestorage.app", messagingSenderId: "275085189354", appId: "1:275085189354:web:15ddd3e32f653c0b09b793" }/*CONFIG-END*/;
@@ -464,19 +473,65 @@ const userOfHouse = hid => S.users.find(u => u.role === "resident" && u.hid === 
 /* ============ Firebase ============ */
 let app = null, auth = null, fs = null, auth2 = null;
 let unsubs = [];
-const unsubAll = () => { unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; };
+const unsubAll = () => { SY.wait = new Set(); SY.later = null; clearTimeout(SY.laterT); syncBar(); unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; };
 const emailFor = (u, v) => u + "." + v + "@" + (FIREBASE_CONFIG.authDomain || "royalgarden.app");
 function rebuildBills() {
   const o = {};
   Object.values(S.billDocs).forEach(b => { if (!o[b.month]) o[b.month] = Object.assign({ month: b.month, b: {} }, S.billRuns[b.month] || {}, { b: {} }); o[b.month].b[b.hid] = b; });
   S.bills = o;
 }
+/* ---- Fast start ----
+   Firestore keeps a copy of the data on the device (persistentLocalCache). The pages open from that copy at once and the
+   newest data follows. Until every list has been confirmed by the server (live), nothing may be saved or worked out from the
+   old copy: clicks and forms that change something wait (see "Wait for the newest data"), and write() waits too. */
+const SY = { wait: new Set(), g: "", at: 0, later: null, laterT: null, need: null, t: null, off: false, upd: false };
+/* Each list belongs to a group; "" is what everything needs (plots, bills, readings, logins, settings). An action waits only for "" and its own group. */
+const SYG = { pr: /^pr[A-Z]|^pr$|^prrep|^prdir|^prgrp|^prmaster|^prup/, sh: /^sh[A-Z]|^shops?$|^shoplist/, mp: /^mp/, et: /^et/, jv: /^jv/, rec: /^rec|^rrange|^visit|^noNum|^creport|^cr[A-Z]/, all: /backup|print|pdf|csv|export/i };
+const inGroup = g => { const o = SY.g; return fn => { SY.g = g; try { fn(); } finally { SY.g = o; } }; };
+const needs = (...names) => { const n = new Set([""]); names.forEach(x => Object.keys(SYG).forEach(g => { if (SYG[g].test(x || "")) n.add(g); })); return n; };
+const live = n => !n || n.has("all") ? !SY.wait.size : ![...SY.wait].some(w => w.g === "*" || n.has(w.g));
+const synced = w => { if (!SY.wait.delete(w)) return; SY.at = Date.now(); if (live()) { SY.off = false; syncBar(); } document.dispatchEvent(new Event("rg-live")); };
+const whenLive = n => live(n) ? Promise.resolve(true) : new Promise(ok => { // up to 10 seconds without internet, 60 with
+  const from = Date.now(), end = v => { clearInterval(t); document.removeEventListener("rg-live", see); ok(v); }, see = () => { if (live(n)) end(true); else if (Date.now() - from > (navigator.onLine ? 60000 : 10000)) end(false); }, t = setInterval(see, 1000);
+  document.addEventListener("rg-live", see);
+});
+function syncBar() {
+  clearTimeout(SY.t); const el = $("#sync"), on = SY.upd || !live();
+  if (!on) { el.classList.remove("on"); return; }
+  const show = () => { el.innerHTML = SY.upd ? `A new version is ready <button type="button" onclick="location.reload()">Update</button>` : SY.off ? "No internet: showing the saved data" : "Getting the newest data…"; el.classList.add("on"); };
+  if (SY.upd || el.classList.contains("on")) show(); else SY.t = setTimeout(show, 700);
+}
+function syncStart() { SY.off = false; syncBar(); const w = SY.wait; setTimeout(() => { if (SY.wait === w && !live()) { SY.off = !navigator.onLine; syncBar(); } }, 12000); SY.at = Date.now(); stuck(w, 15000); }
+/* The newest data stopped coming although there is internet: open the connection to the server again. */
+function stuck(w, ms) {
+  setTimeout(async () => {
+    if (SY.wait !== w || live()) return;
+    if (navigator.onLine && Date.now() - SY.at > ms) { ms = Math.min(ms * 2, 120000); SY.at = Date.now(); try { await disableNetwork(fs); await enableNetwork(fs); } catch (e) { console.warn(e); } }
+    stuck(w, ms);
+  }, 3000);
+}
+let soonT = null;
+function soon() { if (!soonT) soonT = setTimeout(() => { soonT = null; render(); }, 30); } // many lists arrive together: draw the page once
 function listen(ref, onData, key) {
-  const f = onSnapshot(ref, snap => { onData(snap); if (key) done(key); else render(); }, err => { console.warn(key, err); if (key) done(key); });
+  const w = { g: SY.g }, set = SY.wait; set.add(w); if (set.size === 1) syncStart(); let first = true, last = "";
+  const f = onSnapshot(ref, { includeMetadataChanges: true }, snap => {
+    const old = snap.metadata.fromCache, none = snap.docs ? snap.empty : !snap.exists();
+    if (!(first && old && none)) { // an empty copy on the device says nothing: wait for the server
+      const now = snap.docs ? "" : JSON.stringify(snap.data() || null), same = !first && (snap.docs ? !snap.docChanges().length : now === last);
+      if (!same) { first = false; last = now; onData(snap); if (key) done(key); else soon(); }
+    }
+    if (!old && set === SY.wait) synced(w);
+  }, err => { console.warn(key, err); if (set === SY.wait) synced(w); if (key) done(key); });
   unsubs.push(f);
 }
+/* The big lists the first page does not need start after plots, settings and bills have come. */
+function afterFirst(keys, fn) {
+  const w = { g: "*" }, set = SY.wait; set.add(w); clearTimeout(SY.laterT); SY.need = keys;
+  SY.later = () => { SY.later = null; clearTimeout(SY.laterT); if (set === SY.wait) { fn(); synced(w); } };
+  SY.laterT = setTimeout(() => SY.later && SY.later(), 6000);
+}
 let slowT = null;
-function done(k) { S.ready[k] = true; if (Object.values(S.ready).every(Boolean)) { clearTimeout(slowT); S.slow = false; } render(); }
+function done(k) { S.ready[k] = true; if (Object.values(S.ready).every(Boolean)) { clearTimeout(slowT); S.slow = false; } if (SY.later && SY.need.every(x => S.ready[x])) SY.later(); soon(); }
 function startSlowTimer() { clearTimeout(slowT); slowT = setTimeout(() => { S.slow = true; render(); }, 10000); }
 const docsToMap = (snap) => { const o = {}; snap.forEach(d => { o[d.id] = d.data(); }); return o; };
 
@@ -485,42 +540,46 @@ function subscribeCommon() {
 }
 function listenJv() { listen(collection(fs, "jvRecords"), q => { S.jv = docsToMap(q); if ($("#sheet form[data-f=jvXl]") || $("#sheet [data-a=jvGet]")) { const f = $("#sheet .card .tbl.rr"); if (f) f.closest(".card").outerHTML = jvRecordHtml(); } }); }
 function subscribeAdmin() {
-  S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
+  S.ready = { s: false, h: false, b: false }; startSlowTimer(); subscribeCommon();
   listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
   listen(query(collection(fs, "readings"), orderBy("month", "desc"), limit(24)), q => { S.readings = docsToMap(q); });
   listen(query(collection(fs, "billRuns"), orderBy("month", "desc"), limit(24)), q => { S.billRuns = docsToMap(q); rebuildBills(); });
-  listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); });
+  listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); }, "b");
+  afterFirst(["s", "h", "b"], () => {
   listen(query(collection(fs, "proofs"), where("status", "==", "pending")), q => { S.proofs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
   listen(collection(fs, "users"), q => { S.users = q.docs.map(d => Object.assign({ uid: d.id }, d.data())); });
   listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
-  listen(query(collection(fs, "messages"), orderBy("at", "desc"), limit(800)), q => { S.msgs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); refreshChat(); });
-  listenIssues(); listenCalls(); listenJv(); listenPr(); listenShops(); listenMp(); listenEt();
+  inGroup("msg")(() => listen(query(collection(fs, "messages"), orderBy("at", "desc"), limit(800)), q => { S.msgs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); refreshChat(); }));
+  listenIssues(); inGroup("rec")(listenCalls); inGroup("jv")(listenJv); inGroup("pr")(listenPr); inGroup("sh")(listenShops); inGroup("mp")(listenMp); inGroup("et")(listenEt);
+  });
 }
 function listenCalls() { listen(query(collection(fs, "recoveryCalls"), orderBy("at", "desc"), limit(3000)), q => { S.calls = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
 /* A staff login with chosen rights: the admin screens, only what the rights allow. */
 function subscribeOffice() {
-  S.ready = { s: false, h: false }; startSlowTimer(); staffKey = null;
+  S.ready = { s: false, h: false, b: false }; startSlowTimer(); staffKey = null;
   listen(doc(fs, "settings", "main"), s => { S.settingsExists = s.exists(); S.settings = s.exists() ? s.data() : null; if (can("inbox") || can("creport")) syncStaffMsgs(); }, "s");
   listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
   listen(query(collection(fs, "readings"), orderBy("month", "desc"), limit(24)), q => { S.readings = docsToMap(q); });
   listen(query(collection(fs, "billRuns"), orderBy("month", "desc"), limit(24)), q => { S.billRuns = docsToMap(q); rebuildBills(); });
-  listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); });
+  listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); }, "b");
+  afterFirst(["s", "h", "b"], () => {
   if (can("proofs")) listen(query(collection(fs, "proofs"), where("status", "==", "pending")), q => { S.proofs = q.docs.map(d => Object.assign({ id: d.id }, d.data())); });
   if (can("bills")) listen(doc(fs, "private", "email"), d => { S.mail = d.exists() ? d.data() : {}; });
   if (can("issues") || can("readings")) listenIssues();
-  if (can("recovery")) listenCalls();
-  if (can("bills")) listenJv();
-  if (prAny()) listenPr();
-  if (can("shops")) listenShops();
-  if (can("mpay")) listenMp();
-  if (can("etag")) listenEt();
+  if (can("recovery")) inGroup("rec")(listenCalls);
+  if (can("bills")) inGroup("jv")(listenJv);
+  if (prAny()) inGroup("pr")(listenPr);
+  if (can("shops")) inGroup("sh")(listenShops);
+  if (can("mpay")) inGroup("mp")(listenMp);
+  if (can("etag")) inGroup("et")(listenEt);
+  });
 }
 function subscribeRecovery() {
   S.ready = { s: false, h: false }; startSlowTimer(); subscribeCommon();
   listen(collection(fs, "houses"), q => { S.housesExists = !q.empty; S.houses = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }, "h");
   listen(query(collection(fs, "billRuns"), orderBy("month", "desc"), limit(24)), q => { S.billRuns = docsToMap(q); rebuildBills(); });
   listen(query(collection(fs, "bills"), where("month", ">=", monthsBack(curMonth(), 14))), q => { S.billDocs = docsToMap(q); rebuildBills(); });
-  listenCalls();
+  inGroup("rec")(listenCalls);
 }
 function listenIssues() { listen(query(collection(fs, "meterIssues"), orderBy("at", "desc"), limit(500)), q => { S.issues = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
 function subscribeReader() {
@@ -554,6 +613,8 @@ let userSeq = 0;
 async function handleUser(u) {
   const seq = ++userSeq; // a later sign-in/out wins; an older, slower one is ignored
   unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.calls = []; S.shops = []; S.shopBills = {}; S.shopSet = null; S.vehicles = []; S.etNew = null; S.etf = "all"; S.eto = ""; S.ett = ""; S.mpList = []; S.mpPays = {}; S.mpNew = null; S.mpf = "all"; S.mpReady = false; S.draft = {}; S.pr = null; S.prPending = null; S.chat = null; S.houses = []; S.settings = null;
+  const was = localStorage.getItem("rgUid");
+  if ((was && was !== (u && u.uid)) || (!u && S.uid)) { S.mode = "loading"; render(true); return forgetDevice(); } // logged out, or another login: no data stays on this device
   if (!u) {
     S.me = null; S.uid = null; S.owner = false;
     try { const d = await getDoc(doc(fs, "meta", "setup")); S.needsBootstrap = !d.exists(); } catch (e) { S.needsBootstrap = false; }
@@ -561,8 +622,13 @@ async function handleUser(u) {
     S.mode = "login"; render(true); return;
   }
   S.uid = u.uid;
-  let me = null; try { const d = await getDoc(doc(fs, "users", u.uid)); me = d.exists() ? d.data() : null; } catch (e) { console.warn(e); }
+  localStorage.setItem("rgUid", u.uid);
+  const uref = doc(fs, "users", u.uid), flat = o => JSON.stringify(o && Object.keys(o).sort().map(k => [k, o[k] && typeof o[k] === "object" ? Object.entries(o[k]).sort() : o[k]]));
+  let me = null, kept = false;
+  try { const d = await getDocFromCache(uref); if (d.exists()) { me = d.data(); kept = true; } } catch (e) { /* first time on this device */ }
+  if (!kept) try { const d = await getDoc(uref); me = d.exists() ? d.data() : null; } catch (e) { console.warn(e); }
   if (seq !== userSeq) return;
+  if (kept) getDoc(uref).then(d => { if (seq === userSeq && flat(d.exists() ? d.data() : null) !== flat(me)) handleUser(u); }).catch(e => console.warn(e)); // role or rights changed since last time
   if (!me) { S.mode = "norole"; render(true); return; }
   S.me = me; S.owner = me.role === "admin"; S.office = false; S.view = "home"; S.q = "";
   if (me.role === "admin") { S.mode = "admin"; subscribeAdmin(); }
@@ -574,11 +640,29 @@ async function handleUser(u) {
   else S.mode = "norole";
   render(true);
 }
+/* Removes the copy of the data from this device and starts again at the login page. */
+async function forgetDevice() {
+  localStorage.removeItem("rgUid");
+  try { await terminate(fs); for (let i = 0; i < 6; i++) try { await clearIndexedDbPersistence(fs); break; } catch (e) { await new Promise(r => setTimeout(r, 300)); } } catch (e) { console.warn(e); } // another open tab holds it for a moment
+  location.reload();
+}
+async function logout() {
+  if (!auth) return;
+  const ok = await Promise.race([waitForPendingWrites(fs).then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 5000))]);
+  if (!ok) return toast("Something is not saved yet. Turn on the internet, then log out.");
+  await signOut(auth);
+}
+/* One open page at a time uses the copy on the device; a second tab works without it, straight from the server. */
+function firstTab() {
+  if (!navigator.locks || !AbortSignal.timeout) return false;
+  return new Promise(ok => navigator.locks.request("rg-data", { signal: AbortSignal.timeout(500) }, () => { ok(true); return new Promise(() => { }); }).catch(() => ok(false))); // held until the page closes
+}
 async function boot() {
   if (!FIREBASE_CONFIG) { S.mode = "noconfig"; render(true); return; }
   try {
-    app = initializeApp(FIREBASE_CONFIG); auth = getAuth(app); fs = initializeFirestore(app, { ignoreUndefinedProperties: true });
-    auth2 = getAuth(initializeApp(FIREBASE_CONFIG, "secondary"));
+    app = initializeApp(FIREBASE_CONFIG); fs = initializeFirestore(app, { ignoreUndefinedProperties: true, ...(await firstTab() ? { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager({ forceOwnership: true }), cacheSizeBytes: 104857600 }) } : {}) });
+    auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] }); // not getAuth(): on phones that first loads Google's sign-in window, which this app never uses
+    auth2 = initializeAuth(initializeApp(FIREBASE_CONFIG, "secondary"), { persistence: inMemoryPersistence });
   } catch (e) { console.error(e); S.mode = "noconfig"; render(true); return; }
   onAuthStateChanged(auth, u => { if (S.bootstrapping) return; handleUser(u); });
 }
@@ -714,6 +798,7 @@ const D = {
   },
 };
 async function write(fn) {
+  if (!live(needs(S.view)) && !(await whenLive(needs(S.view)))) { toast("Not saved: no internet yet. Please try again in a moment."); return false; }
   try { await fn(); return true; }
   catch (e) {
     console.warn(e);
@@ -3995,6 +4080,20 @@ function etPrint() {
 function etCsv() { prCsvDl("vehicles-e-tags-" + todayISO() + ".csv", ["Vehicle number", "Owner", "Type", "E-Tag ID", "Register date", "Due date", "Status"], etRows().map(x => [x.reg, x.owner, x.type, x.tag, fmtDate(x.issued), fmtDate(x.expiry), etState(x).t].map(v => v || ""))); }
 
 /* ============ events ============ */
+/* Wait for the newest data: while the page still shows the copy kept on the device, only looking around is allowed at once.
+   Any other button or form waits until the server has answered and then goes on by itself. */
+const LOOK = new Set("tab close navBack mobMenu toReader toAdmin seePw logout pvPrint pvClose pvPdf pvHelp printHelp hf pf bf rf itag isf crp goBills".split(" "));
+async function holdFor(e, n, again) {
+  e.preventDefault(); e.stopImmediatePropagation(); if (holdFor.on) return; holdFor.on = true; toast("Getting the newest data, one moment…");
+  const ok = await whenLive(n); holdFor.on = false;
+  if (ok) setTimeout(again, 60); else toast("No internet: you can look at the saved data, but not change it.");
+}
+document.addEventListener("click", e => {
+  if (live()) return; const t = e.target.closest("[data-a]"); if (!t || S.mode === "login" || t.tagName === "A" || LOOK.has(t.dataset.a)) return;
+  const n = needs(t.dataset.a, S.view); if (live(n)) return;
+  holdFor(e, n, () => { const same = t.isConnected ? t : [...document.querySelectorAll("[data-a]")].find(x => JSON.stringify(x.dataset) === JSON.stringify(t.dataset)); if (same) same.click(); });
+}, true);
+document.addEventListener("submit", e => { if (live()) return; const f = e.target, b = e.submitter, n = needs(f.dataset.f, S.view); if (live(n)) return; holdFor(e, n, () => { if (f.isConnected) f.requestSubmit(b && b.isConnected ? b : undefined); }); }, true);
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-a]"); if (!t) return;
   const a = t.dataset.a, id = t.dataset.id, m = t.dataset.m;
@@ -4151,7 +4250,7 @@ document.addEventListener("click", async e => {
     case "toAdmin": S.mode = "admin"; S.q = ""; render(true); break;
     case "seePw": { const i = $("#lp"), on = i.type === "password"; i.type = on ? "text" : "password"; t.textContent = on ? "Hide" : "Show"; i.focus(); break; }
     case "mobMenu": if (document.body.classList.contains("menuon")) closeModal(); else mobMenu(); break;
-    case "logout": closeModal(); if (auth) await signOut(auth); break;
+    case "logout": closeModal(); await logout(); break;
     case "lf": S.lfilter = t.dataset.v; render(true); break;
     case "loginItem": loginItemModal(id); break;
     case "bulkLogins": bulkLogins(); break;
@@ -4387,7 +4486,17 @@ document.addEventListener("submit", async e => {
   }
 });
 boot();
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { }));
+if ("serviceWorker" in navigator) {
+  /* sw.js opens the app from the copy on the device and checks for a newer version: right after opening it is taken at once, later on request. */
+  navigator.serviceWorker.addEventListener("message", e => {
+    if (!e.data || e.data.t !== "new") return;
+    const busy = S.dirty || !$("#modal").classList.contains("hidden") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) || document.body.classList.contains("pv");
+    if (!busy && performance.now() < 15000 && Date.now() - num(sessionStorage.getItem("rgUpd")) > 60000) { sessionStorage.setItem("rgUpd", Date.now()); location.reload(); }
+    else { SY.upd = true; syncBar(); }
+  });
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ t: "check" });
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { }));
+}
 </script>
 </body>
 </html>
