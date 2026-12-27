@@ -3873,14 +3873,17 @@ async function etSave(f, fd) {
 }
 function etParse(t) {
   const rows = String(t || "").split(/\r?\n/).map(l => l.split("\t").map(c => c.trim())).filter(r => r.some(Boolean));
-  const RE = { issued: /issue|register(?!.*(no|num))|start/i, expiry: /due|expir|valid/i, tag: /tag/i, type: /type/i, owner: /owner|name/i, reg: /vehicle|reg|car|plate/i }; // the more exact word is tried first: "Register date" is a date, "Vehicle type" the type
+  const RE = { issued: /issue|register(?!.*(no|num))|reg.*date|start/i, expiry: /due|expir|valid/i, tag: /tag/i, type: /type/i, owner: /owner|name/i, reg: /vehicle|reg|car|plate/i }; // the more exact word is tried first: "Register date" is a date, "Vehicle type" the type
   const hi = rows.findIndex(r => r.filter(c => Object.values(RE).some(re => re.test(c))).length >= 2 && r.some(c => /vehicle|reg|car|plate/i.test(c))); if (hi < 0) return { noHead: true };
   const ix = {}; rows[hi].forEach((c, i) => { const k = Object.keys(RE).find(n => RE[n].test(c) && ix[n] === undefined); if (k) ix[k] = i; });
+  const H = rows[hi], nr = H.findIndex((c, i) => /\b(no|num|number|reg|registration|plate)\b|#/i.test(c) && !/tag|date|phone|mobile|^\W*(sr|s|serial)?\W*(no|#)?\W*$/i.test(c)); // a sheet may have "Vehicle" (Car, Bike) beside "Vehicle No": the one that says number is the number
+  if (nr >= 0 && nr !== ix.reg) { if (ix.type === undefined && ix.reg !== undefined) ix.type = ix.reg; Object.keys(ix).forEach(k => { if (k !== "reg" && ix[k] === nr) delete ix[k]; }); ix.reg = nr; }
   if (ix.reg === undefined) return { noHead: true };
   const good = [], bad = [];
   rows.slice(hi + 1).forEach(r => {
     const x = {}; Object.keys(ix).forEach(k => { const v = (r[ix[k]] || "").replace(/\s+/g, " "); x[k] = /^([-–—]+|not added)$/i.test(v) ? "" : v; });
     if (!etFlat(x.reg)) return bad.push(r.filter(Boolean).join(" ") + ": no vehicle number");
+    if (!/\d/.test(x.reg) || etUniq("type").concat(ETTYPES).some(t => etFlat(t) === etFlat(x.reg))) return bad.push(r.filter(Boolean).join(" ") + `: "${x.reg}" is not a vehicle number`);
     const wrong = ["issued", "expiry"].filter(k => x[k] && !(x[k] = prDate(x[k], true))); if (wrong.length) return bad.push(x.reg + ": date not readable");
     good.push(x);
   });
