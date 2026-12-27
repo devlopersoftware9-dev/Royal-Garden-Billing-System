@@ -231,7 +231,24 @@ input[type=file]{max-width:100%}
 .mmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;padding:14px}.mmenu button{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;min-height:112px;padding:14px 4px 10px;border:1px solid #d5dcda;border-bottom:3px solid #c5cecb;border-radius:16px;background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:650;line-height:1.25;cursor:pointer}.mmenu button:active{background:var(--pri2);transform:translateY(1px)}.mmenu button.on{border-color:var(--pri);background:var(--pri2)}
 .mmenu i{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:#fff}.mmenu i svg{width:26px;height:26px}.mmenu .badge{position:absolute;top:7px;right:7px}
 .mfoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}.mfoot .btn:not(.red){color:var(--ink)}.mfoot .btn{min-height:48px;text-align:center;text-decoration:none}
+/* phone: print preview */
+.phelp{font-size:15px;line-height:1.5}.phelp h4{margin:16px 0 4px;font-size:15.5px}.phelp h4:first-child{margin-top:0}.phelp ol{margin:0;padding-left:22px}.phelp li+li{margin-top:5px}.phelp p{margin:0}.phelp a{color:var(--pri);font-weight:650}
+@media screen{
+  body.pv{overflow:hidden}
+  body.pv #printArea{display:block;position:fixed;inset:0;z-index:40;overflow:auto;background:#dfe4e2;padding:calc(70px + env(safe-area-inset-top)) 10px calc(150px + var(--sab))}
+  body:not(.pv) #pvbar{display:none}
+  .pvt{position:fixed;left:0;right:0;top:0;z-index:42;display:flex;align-items:center;gap:10px;background:var(--pri);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}.pvt div{min-width:0}.pvt b,.pvt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvt small{font-size:13px}.pvt button{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:24px}
+  .pvb{position:fixed;left:0;right:0;bottom:0;z-index:42;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + var(--sab))}.pvb .btn{min-height:48px}.pvb .pri{grid-column:1/-1}.pvb .btn:last-child:nth-child(2){grid-column:1/-1}
+  .pvh.hidden{display:none}.pvh{position:fixed;inset:0;z-index:41;overflow:auto;background:#fff;padding:calc(76px + env(safe-area-inset-top)) 16px calc(150px + var(--sab))}
+  #printArea .pp,#printArea .prep{background:#fff;color:#000;box-shadow:0 1px 6px rgba(0,0,0,.25);margin:0 auto 12px}
+  #printArea .pp{max-width:620px}#printArea .pp img{display:block;width:100%}
+  #printArea .pp.rot{position:relative;aspect-ratio:297/210;container-type:size;overflow:hidden}#printArea .pp.rot img{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(-90deg)}
+  #printArea .prep{box-sizing:border-box;width:794px;min-height:600px;padding:38px;zoom:var(--z,1)}#printArea .prep.land{width:1123px}
+}
 @media print{
+  body.pv{overflow:visible}
+  body.pv .pp.one,body.pv .pp.one img{width:100%;height:99vh}
+  .prep{color:#000}
   body>*:not(#printArea){display:none!important}
   html,body{background:#fff!important;margin:0;padding:0}
   #printArea{display:block}
@@ -306,6 +323,7 @@ const IC = {
   plots: '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/>',
   readings: '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>',
   bills: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
+  print: '<path d="M7 8V3h10v5M7 18H4a1 1 0 0 1-1-1v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/>',
   report: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   pending: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
@@ -736,8 +754,8 @@ function viewAdmin() {
   const cg = navGroupOf(S.view), subs = cg ? cg[2].filter(x => canView(x[0])) : [];
   const subnav = subs.length > 1 ? `<div class="chips subnav">${subs.map(([k, t]) => `<button class="chip ${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${t}${k === "pending" && pc ? " (" + pc + ")" : ""}${k === "inbox" && ic ? " (" + ic + ")" : ""}${k === "issues" && openIssues().length ? " (" + openIssues().length + ")" : ""}</button>`).join("")}</div>` : "";
   return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${SIDEG.map(gCard).join("")}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
-  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button><button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button></header>
-  <main>${subnav}<div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1></div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
+  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button>${NOPRINT.includes(S.view) || S.view === "norights" ? "" : pgBtn()}<button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button></header>
+  <main>${subnav}<div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1>${NOPRINT.includes(S.view) || S.view === "norights" ? "" : `<button class="btn sm" data-a="pgPrint">🖨 Print this page</button>`}</div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
   <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"], ["shops", "Shops", "bills"], ["mpay", "Payments", "bills"]] : []).filter(x => canView(x[0])).slice(0, 4).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}<button data-a="mobMenu">${icon("menu")}<span>Menu${pc + ic ? " (" + (pc + ic) + ")" : ""}</span></button></nav>`;
 }
 /* Phone menu: one box per section of the computer's side menu; the section's pages are tabs on the page. */
@@ -746,7 +764,7 @@ const isApp = () => matchMedia("(display-mode: standalone)").matches || navigato
 function mobMenu() {
   const n = { pending: S.proofs.length, inbox: unreadAdmin(), issues: openIssues().length };
   openModal(`<h3>Menu<button class="x" data-a="close" aria-label="Close menu">×</button></h3><div class="mmenu">${NAVG.map(([t, i, list]) => { const vs = list.map(x => x[0]).filter(canView); if (!vs.length) return ""; const here = vs.includes(S.view), c = vs.reduce((a, k) => a + (n[k] || 0), 0); return `<button class="${here ? "on" : ""}" data-a="tab" data-v="${here ? S.view : vs[0]}"><i style="background:${MCOL[t] || "var(--pri)"}">${icon(i)}</i><span>${t.replace("&", "&amp;")}</span>${c ? `<span class="badge b-unpaid">${c}</span>` : ""}</button>`; }).join("")}</div>
-  <div class="mfoot"><button class="btn" data-a="toReader">Open reader view</button>${limited() ? `<button class="btn" data-a="myAccount">Change password</button>` : ""}${isApp() ? "" : `<a class="btn" href="/app/">Download app</a>`}<button class="btn red" data-a="logout">Log out</button></div>`);
+  <div class="mfoot"><button class="btn" data-a="toReader">Open reader view</button><button class="btn" data-a="printHelp">🖨 Printer setup</button>${limited() ? `<button class="btn" data-a="myAccount">Change password</button>` : ""}${isApp() ? "" : `<a class="btn" href="/app/">Download app</a>`}<button class="btn red" data-a="logout">Log out</button></div>`);
   document.body.classList.add("menuon"); $("#sheet").scrollTop = 0;
 }
 function viewSetup() {
@@ -1034,14 +1052,14 @@ function vIssues() {
   <div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end">${i.status === "fixed" ? `<span class="badge b-paid">Repaired</span>${adm ? `<button class="btn sm" data-a="issOpen" data-id="${esc(i.id)}">Reopen</button>` : ""}` : `<span class="badge b-issue">Needs repair</span><button class="btn sm pri" data-a="issFix" data-id="${esc(i.id)}">Mark repaired</button>`}${adm ? `<button class="btn sm red" data-a="issDel" data-id="${esc(i.id)}">Delete</button>` : ""}</div></div>`).join("") || `<div class="empty">${f === "open" ? "No meters need repair ✓" : "Nothing here yet"}</div>`}</div>`;
 }
 function issPrint() {
-  const list = issueList("open"); const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const list = issueList("open"); const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<html><head><title>Meter repair list</title><style>body{font:14px Arial;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}th{background:#eee}</style></head><body><h2>${esc(st().name)} — Meter repair list</h2><p>${list.length} meter(s) need repair · printed ${fmtDate(todayISO())}</p><table><tr><th>Plot</th><th>Street</th><th>Owner</th><th>Meter</th><th>Problem</th><th>Noted on</th><th>Done ✓</th></tr>${list.map(i => `<tr><td><b>${esc(i.no)}</b></td><td>${esc(i.street || "")}</td><td>${esc(i.owner || "")}</td><td>${esc(i.meter || "")}</td><td>${esc(issueText(i))}</td><td>${fmtDate(String(i.at).slice(0, 10))}</td><td></td></tr>`).join("")}</table><script>print()<\/script></body></html>`); w.document.close();
 }
 
 /* ---- READER ---- */
 function viewReader() {
   const m = S.readMonth, { sold, list, doneN } = readingRows(m);
-  return `<header class="appbar mob">${S.owner || S.office ? `<button class="ibtn" data-a="toAdmin" aria-label="Back">${icon("back")}</button>` : ""}<div class="t"><b>Meter Reading</b><small>${esc(st().name)}</small></div>${!S.owner && !S.office ? `<button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
+  return `<header class="appbar mob">${S.owner || S.office ? `<button class="ibtn" data-a="toAdmin" aria-label="Back">${icon("back")}</button>` : ""}<div class="t"><b>Meter Reading</b><small>${esc(st().name)}</small></div>${pgBtn()}${!S.owner && !S.office ? `<button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button>` : ""}</header>
   <main>${S.writeDenied ? `<div class="err">Your readings are not being saved. Please contact the admin.</div>` : ""}
   ${readerTabs()}${S.rview === "issues" ? vIssues() : `
   ${progressCard(m, doneN, sold.length)}
@@ -1076,7 +1094,7 @@ function credModal(items) {
   openModal(`<h3>${items.length === 1 ? "Login ready" : items.length + " logins created"}<button class="x" data-a="close">×</button></h3>
   <div class="note">Passwords are shown only now. Send them, or download the list, before closing.</div>
   <table class="tbl" style="margin-bottom:14px"><tr><th>Plot</th><th>Username</th><th>Password</th><th></th></tr>${rows}</table>
-  <div class="actions"><button class="btn" data-a="credCsv">Download list (CSV)</button><button class="btn" data-a="copyAllCred">Copy all</button></div>`, true);
+  <div class="actions"><button class="btn" data-a="credCsv">Download list (CSV)</button><button class="btn" data-a="copyAllCred">Copy all</button><button class="btn" data-a="mdPrint">🖨 Print</button></div>`, true);
 }
 function loginItemModal(hid) {
   const h = S.houses.find(x => x.id === hid), u = userOfHouse(hid);
@@ -1168,7 +1186,7 @@ function chatModal(hid, kind) {
   const h = admin ? (S.houses.find(x => x.id === hid) || { no: hid }) : S.houses[0];
   S.chat = null;
   openModal(`<h3>${admin ? `Plot ${esc(h.no)}${h.owner ? " · " + esc(h.owner) : ""}` : "Inbox · Chat with the office"}<button class="x" data-a="close">×</button></h3>
-  <div class="chat" id="chatlist"></div>${S.mode === "staff" && !sr("reply") ? `<p class="muted" style="margin:0">You can read these messages but not reply.</p>` : composeForm(admin, kind)}`, true);
+  ${mdBtn("Print chat")}<div class="chat" id="chatlist"></div>${S.mode === "staff" && !sr("reply") ? `<p class="muted" style="margin:0">You can read these messages but not reply.</p>` : composeForm(admin, kind)}`, true);
   S.chat = hid; refreshChat();
 }
 function vInbox() {
@@ -1218,7 +1236,7 @@ async function sendMsgForm(f) {
 
 function viewStaff() {
   const n = unreadAdmin();
-  return `<header class="appbar mob"><div class="t"><b>Inbox${n ? " (" + n + ")" : ""}</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header>
+  return `<header class="appbar mob"><div class="t"><b>Inbox${n ? " (" + n + ")" : ""}</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div>${sr("inbox") ? pgBtn() : ""}<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header>
   <main>${!sr("inbox") ? `<div class="card"><h2>No access</h2><p class="muted" style="margin:0">The admin has turned off Inbox access for staff logins.</p></div>` : `<div class="info">You can see ${["complaints"].concat(sr("payments") ? ["payment screenshots"] : [], sr("messages") ? ["general messages"] : []).join(", ")}.</div>` + vInbox()}</main>`;
 }
 
@@ -1289,7 +1307,7 @@ function vRecovery() {
   return npBox + `<div class="grid rrc">${uiBox("To call today", String(call.length), "tap to see all", { a: "rk", v: "", on: rk === "" })}${uiBox("Broken promises", String(kn("broken")), kn("broken") ? "call these first" : "none", { a: "rk", v: "broken", c: kn("broken") ? "due" : "", on: rk === "broken" })}${uiBox("Promises due today", String(kn("due")), kn("due") ? "remind them" : "nothing today", { a: "rk", v: "due", col: "amb", on: rk === "due" })}${uiBox("Promised, waiting", money(promised), `${snz.length === 1 ? "1 plot comes back on its date" : snz.length + " plots come back on their dates"}`, { a: "rtab", v: "snz", col: "grn", on: tab === "snz" })}</div>
   <div class="rdbar">${uiSeg("rtab", tab, [["call", "Call list " + call.length], ["snz", "Waiting " + snz.length], ["log", "Call log " + S.calls.length], ["cmp", "Calls vs visits"]])}<input id="q" type="search" placeholder="Search plot, owner, mobile…" value="${esc(S.q)}"><select id="rsel" aria-label="Balance"><option value="0-0">Any balance</option>${RG.map(([a, b]) => `<option value="${a}-${b}" ${!cust && (mn || mx) && a === mn && b === mx ? "selected" : ""}>${b ? (a ? money(a) + "–" + money(b).replace("Rs ", "") : "Under " + money(b)) : money(a) + " and above"}</option>`).join("")}<option value="c" ${cust ? "selected" : ""}>Other amount…</option></select><button class="btn sm" data-a="visitSheet">🏠 Visit sheet</button></div>
   ${cust ? `<div class="rdbar"><label>Balance from <input ${mAttr("0")} id="rmin" placeholder="Rs 0" value="${mVal(mn)}"></label><label>to <input ${mAttr("0")} id="rmax" placeholder="no limit" value="${mVal(mx)}"></label></div>` : ""}
-  ${rangeLabel(S.rmin, S.rmax) ? `<p class="muted" style="font-size:13px;margin:0 0 10px">Showing only plots whose balance is ${rangeLabel(S.rmin, S.rmax)}. This also applies to the printed visit sheet.</p>` : `<p class="muted" style="font-size:13px;margin:0 0 10px">Tap a plot and write what the owner said. A promise hides the plot until its date; then it comes back as kept or broken.</p>`}
+  ${rangeLabel(S.rmin, S.rmax) ? `<p class="muted" style="font-size:13px;margin:0 0 10px">Showing only plots whose balance is ${rangeLabel(S.rmin, S.rmax)}. This also applies to the printed visit sheet.</p>` : `<p class="muted hint" style="font-size:13px;margin:0 0 10px">Tap a plot and write what the owner said. A promise hides the plot until its date; then it comes back as kept or broken.</p>`}
   ${tab === "log" ? `<div class="list">${body}</div>` : body}`;
 }
 /* Sheet to collect missing mobile numbers (and the new owner's name after a resale) door to door. */
@@ -1319,7 +1337,7 @@ function noNumSheetPrint(fd) {
   if (streets.size) rows = rows.filter(r => streets.has(String(r.h.street || String(r.h.no).split(".")[0])));
   rows.sort((a, b) => hsort(a.h, b.h));
   if (!rows.length) return toast("No plots for this choice");
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<!DOCTYPE html><html><head><title>Plots with no number ${fmtDate(t)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial;margin:0}h2{margin:0 0 2px;font-size:16px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}table{border-collapse:collapse;width:100%;font-size:11px}td,th{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}td{height:42px}th{background:#eee;font-size:10.5px}tr{page-break-inside:avoid}thead{display:table-header-group}.r{text-align:right;white-space:nowrap}.s{color:#555;font-size:9.5px}</style></head><body>
   <div class="top"><div><h2>${esc(st().name)} — Plots with no mobile number</h2>Date: <b>${fmtDate(t)}</b> &nbsp; Recovery person: <b>${esc(vby) || "________________"}</b> &nbsp; ${rows.length} plots</div><div class="s">Write the WhatsApp number, a second number and, if the plot was resold, the new owner's name. Bring this sheet back to the office.</div></div>
   <table><thead><tr><th>#</th><th>Plot</th><th style="width:15%">Owner on record</th>${sb ? `<th class="r">Due</th>` : ""}${sr ? `<th style="width:13%">Last call remarks</th><th style="width:13%">Last visit remarks</th>` : ""}<th style="width:${sr ? 11 : 14}%">WhatsApp number</th><th style="width:${sr ? 11 : 14}%">Second number</th><th style="width:7%">Resold? Yes / No</th><th style="width:${sr ? 12 : 16}%">New owner's name</th><th style="width:${(sb ? 17 : 22) - (sr ? 10 : 0)}%">Remarks</th></tr></thead><tbody>
@@ -1351,7 +1369,7 @@ function visitSheetPrint(fd) {
   if (streets.size) rows = rows.filter(r => streets.has(String(r.h.street || String(r.h.no).split(".")[0])));
   rows.sort((a, b) => hsort(a.h, b.h));
   if (!rows.length) return toast("No plots to visit for this choice");
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   const rem = c => c ? `${esc(c.note || "")}<br><span class="s">${fmtDate(c.day)}${c.out === "promise" ? " · promised " + money(c.pAmt) + " by " + fmtDate(c.pDate) : ""}</span>` : "";
   const tot = rows.reduce((s, r) => s + r.bal, 0);
   w.document.write(`<!DOCTYPE html><html><head><title>Home visit sheet ${fmtDate(t)}</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial;margin:0}h2{margin:0 0 2px;font-size:16px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}table{border-collapse:collapse;width:100%;font-size:11px}td,th{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}td{height:40px}th{background:#eee;font-size:10.5px}tr{page-break-inside:avoid}thead{display:table-header-group}.r{text-align:right;white-space:nowrap}.s{color:#555;font-size:9.5px}</style></head><body>
@@ -1531,7 +1549,7 @@ function rrSummary() {
   openModal(`<h3>Recovery charts<button class="x" data-a="close">×</button></h3><div class="actions" style="margin:0 0 8px"><button class="btn sm" data-a="rrSumPrint">🖨 Print</button></div><div class="rrsum">${rrSummaryHtml()}</div>`, true);
 }
 function rrSumPrint() {
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<!DOCTYPE html><html><head><title>Recovery summary ${fmtDate(todayISO())}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:12mm}body{font:13px/1.55 Arial;margin:0}h2{margin:0 0 4px}h3{margin:14px 0 4px;font-size:14px}p{margin:0}.rrchart{width:100%;max-width:760px;height:auto}.grid{display:flex;gap:8px;margin:8px 0}.stat{border:1px solid #ccc;border-radius:6px;padding:6px 10px;flex:1}.stat span{display:block;color:#555;font-size:11px}.stat b{font-size:16px}.lg{display:flex;gap:16px;font-size:12px;margin:0 0 4px}.lg i{display:inline-block;width:12px;height:12px;margin-right:6px}table{border-collapse:collapse;width:100%;margin-top:12px;font-size:12px}td,th{border:1px solid #888;padding:4px 6px;text-align:left}th{background:#eee}.r{text-align:right}.muted{color:#666}tbody tr:nth-child(even) td{background:#f0f0f0}</style></head><body><h2>${esc(st().name)} — Recovery charts</h2>${rrSummaryHtml().replace(/color:var\(--(grn|red)\)/g, "")}<script>print()<\/script></body></html>`);
   w.document.close();
 }
@@ -1596,7 +1614,7 @@ function rrDetail(k, f) {
   <div style="overflow:auto;max-height:60dvh"><table class="tbl rrd"><thead><tr><th>#</th><th>Plot</th><th>Owner</th><th class="r">Amount</th><th class="r">Recovered</th><th class="r">Still due</th><th>Paid on</th><th class="r">Paid amount</th><th>Method</th></tr></thead><tbody>${body || `<tr><td colspan="9" class="empty">No plots</td></tr>`}</tbody>${list.length ? `<tfoot><tr><td colspan="3"><b>Total (${list.length})</b></td><td class="r"><b>${money(T("a"))}</b></td><td class="r g"><b>${money(T("g"))}</b></td><td class="r d"><b>${money(T("d"))}</b></td><td colspan="3"></td></tr></tfoot>` : ""}</table></div>`, true);
 }
 function rrDetPrint(k, f) {
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   rrDetail(k, f); const el = $("#sheet").cloneNode(true); el.querySelectorAll(".chips,.x").forEach(x => x.remove());
   w.document.write(`<!DOCTYPE html><html><head><title>Recovery detail</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr:nth-child(even) td{background:#f0f0f0}@page{size:A4;margin:10mm}body{font:12px Arial;margin:0}h3{margin:0 0 4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4px 6px;text-align:left;vertical-align:middle}tfoot td{background:#eee}th{background:#eee}.r{text-align:right}.muted{color:#666}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><div style="font-weight:bold;font-size:15px">${esc(st().name)} — Recovery detail · ${f === "paid" ? "Paid" : f === "due" ? "Still due" : "All"}</div>${el.innerHTML.replace(/color:var\(--(grn|red)\)/g, "").replace(/max-height:60dvh/, "")}<div class="muted">Printed ${fmtDate(todayISO())}</div><script>print()<\/script></body></html>`);
   w.document.close();
@@ -1743,7 +1761,7 @@ async function rdEdSave(f) {
 }
 
 function rdPrint() {
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   const rng = (S.rdFrom ? fmtDate(S.rdFrom) : "start") + " to " + (S.rdTo ? fmtDate(S.rdTo) : fmtDate(todayISO()));
   w.document.write(`<!DOCTYPE html><html><head><title>Date-wise receipts</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}body{font:12px Arial;margin:0}h2{margin:0 0 2px;font-size:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4px 6px;text-align:left}th,tfoot td{background:#eee}tr.day td{background:#dde7f3}.r{text-align:right}.muted{color:#666}tr{page-break-inside:avoid}thead{display:table-header-group}.rdk{display:flex;gap:6px;margin:6px 0}.rdk>div{flex:1;border:1px solid #ccc;border-radius:6px;padding:4px 8px}.rdk span{display:block;font-size:11px;color:#555}.rdk b{font-size:14px}.rdk small{margin-left:4px;color:#777}</style></head><body><h2>${esc(st().name)} — Date-wise receipts</h2><div class="muted" style="margin-bottom:6px">${rng} · grouped by ${S.rdBy === "paid" ? "date paid" : "date entered"}${S.rdQ ? " · search: " + esc(S.rdQ) : ""} · printed ${fmtDate(todayISO())}</div>${rdTable()}</body></html>`);
   w.document.close(); setTimeout(() => w.print(), 300);
@@ -1764,7 +1782,7 @@ async function rdXl() {
 }
 
 function rrPrint() {
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   const el = document.createElement("div"); el.innerHTML = vRReport(); el.querySelectorAll(".toolbar,.rrbar").forEach(x => x.remove());
   el.querySelectorAll("button").forEach(b => { const d = document.createElement(b.classList.contains("stat") ? "div" : "span"); d.className = b.className; d.innerHTML = b.innerHTML.replace(/ [›▲▼]/g, ""); b.replaceWith(d); });
   const only = [S.rrF && S.rrF !== "all" ? RR_F.find(x => x[0] === S.rrF)[1] + " plots only" : "", S.q.trim() ? "search: " + S.q.trim() : ""].filter(Boolean).join(" · ");
@@ -1772,7 +1790,7 @@ function rrPrint() {
   w.document.close();
 }
 function viewRecovery() {
-  return `<header class="appbar mob"><div class="t"><b>Recovery calls</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header><main>${vRecovery()}</main>`;
+  return `<header class="appbar mob"><div class="t"><b>Recovery calls</b><small>${esc(S.me.name || S.me.username)} · ${esc(st().name)}</small></div>${pgBtn()}<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header><main>${vRecovery()}</main>`;
 }
 function recSync() {
   const f = $("#sheet form[data-f=recCall]"); if (!f) return; const o = (f.querySelector("input[name=out]:checked") || {}).value || "promise";
@@ -1791,7 +1809,7 @@ function recCallModal(hid) {
   <p style="margin:0 0 10px">Receivable <b style="color:var(--red)">${money(bal)}</b>${x ? ` <span class="muted">· ${mLabel(x.m)} bill</span>` : ""}</p>
   <div class="info" style="margin-bottom:10px">${esc(msg)}</div>
   <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(ph)}</a>` : `<span class="muted">No mobile number saved for this plot.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}</div>
-  ${recHist(hid, "What the client said before")}
+  ${recHist(hid, "What the client said before")}${callsOf(hid).length ? mdBtn("Print history") : ""}
   <form data-f="recCall" data-id="${esc(hid)}"><div class="outs mode"><label><input type="radio" name="mode" value="call" ${tel ? "checked" : ""}><span>📞 Phone call</span></label><label><input type="radio" name="mode" value="visit" ${tel ? "" : "checked"}><span>🏠 Home visit</span></label></div>
   <div class="f2" id="rcV" style="display:none"><label class="f"><span>Visited by *</span><input type="text" name="vby" placeholder="Name of the person who went"></label><label class="f"><span>Visit date</span><input type="date" name="vday" max="${t}" value="${t}"></label></div>
   <div id="rcQ" style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
@@ -1963,7 +1981,7 @@ function prCallModal(code, view) {
   <div class="chips" style="margin-bottom:12px">${tabs.map(([k, tt]) => `<button class="chip ${v === k ? "on" : ""}" data-a="prCall" data-id="${esc(code)}" data-v="${k}">${tt}</button>`).join("")}</div>
   ${v === "led" ? prLedgerHtml(p) + `<div class="actions"><button class="btn" data-a="prLedPrint" data-id="${esc(code)}">🖨 Print ledger</button></div>` : `
   <div class="row" style="margin-bottom:12px">${tel ? `<a class="btn sm pri" href="tel:${esc(tel)}">Call ${esc(ph)}</a>` : `<span class="muted">No mobile number saved.</span>`}${wp ? `<a class="btn sm grn" href="https://wa.me/${wp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ""}<button class="btn sm" data-a="prPhone" data-id="${esc(code)}">✎ Mobile numbers</button></div>
-  ${prHist(code)}
+  ${prHist(code)}${prCallsOf(code).length ? mdBtn("Print history") : ""}
   ${num(p.bal) > 0.5 ? `<form data-f="prCall" data-id="${esc(code)}"><div id="rcQ" style="font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px">What happened on the call?</div>
   <div class="outs">${Object.entries(PR_OUT).map(([k, o], i) => `<label><input type="radio" name="out" value="${k}" ${i ? "" : "checked"}><span>${o[0]}</span></label>`).join("")}</div>
   <div class="f2" id="prP"><label class="f"><span>Promise date</span><input type="date" name="pDate" min="${addDays(t, 1)}" value="${addDays(t, 3)}"></label><label class="f"><span>Promised amount (Rs)</span><input ${mAttr("1")} name="pAmt" value="${mVal(Math.max(0, Math.round(due || num(p.bal))))}"></label></div>
@@ -1998,8 +2016,8 @@ async function savePrPhone(f) {
   if (await write(() => updateDoc(doc(fs, "prParties", code), { phone: ph, phone2: ph2 }))) { toast("Saved"); prCallModal(code); }
 }
 function prPrintHtml(title, html, land) {
-  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
-  w.document.write(`<!DOCTYPE html><html><head><title>${esc(title)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 ${land ? "landscape" : ""};margin:10mm}body{font:12px Arial;margin:0}h2{margin:0 0 4px}h3{margin:12px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee}tbody tr:nth-child(even) td{background:#f4f4f4}.r{text-align:right;white-space:nowrap}.muted{color:#666}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><h2>${esc(st().name)} — ${esc(title)}</h2><div class="muted">Printed ${fmtAt(new Date().toISOString())}</div>${html}<script>print()<\/script></body></html>`);
+  const w = printWin(); if (!w) return toast("Allow pop-ups to print");
+  w.document.write(`<!DOCTYPE html><html><head><title>${esc(title)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 ${land ? "landscape" : ""};margin:10mm}body{font:12px Arial;margin:0}h2{margin:0 0 4px}h3{margin:12px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee}tbody tr:nth-child(even) td{background:#f4f4f4}.r{text-align:right;white-space:nowrap}.muted{color:#666}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><h2>${esc(st().name)} — ${esc(title)}</h2><div class="muted">Printed ${fmtAt(new Date().toISOString())}</div>${html}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
   w.document.close();
 }
 function prLedPrint(code) {
@@ -2111,7 +2129,7 @@ function prDupCheck() {
   const was = L.reduce((s2, r) => s2 + num(r.p.bal), 0), now = L.reduce((s2, r) => s2 + r.bal, 0);
   openModal(`<h3>Double lines found: ${L.length} parties<button class="x" data-a="close">×</button></h3><p>Every GL line of these parties is saved ${[...new Set(L.map(r => r.g))].join(" / ")} times. Fixing keeps one copy. Total balance of these parties: <b>${money(was)}</b> → <b>${money(now)}</b>.</p>
   <div style="overflow:auto;max-height:55vh"><table class="tbl rrd"><thead><tr><th>Code</th><th>Party</th><th class="r">Lines</th><th class="r">Balance now (wrong)</th><th class="r">Right balance</th></tr></thead><tbody>${L.map(r => `<tr><td>${esc(r.p.code)}</td><td>${esc(prName(r.p))}<div class="muted" style="font-size:12px">${esc(prParse(r.p.title).plot || "")}</div></td><td class="r">${r.p.led.length} → ${r.led.length}</td><td class="r d">${money(r.p.bal)}</td><td class="r g"><b>${money(r.bal)}</b></td></tr>`).join("")}</tbody></table></div>
-  <div class="actions"><button class="btn pri" data-a="prDupFix">Fix all ${L.length}</button><button class="btn" data-a="close">Cancel</button></div>`);
+  <div class="actions"><button class="btn pri" data-a="prDupFix">Fix all ${L.length}</button><button class="btn" data-a="mdPrint">🖨 Print</button><button class="btn" data-a="close">Cancel</button></div>`);
 }
 async function prDupFix() {
   const L = S.prDup || []; if (!L.length) return;
@@ -2138,7 +2156,7 @@ function prFixesCard(fx) {
 }
 const prFixStatus = s => s === "flagged" ? "To check" : s === "info" ? "Note" : "Fixed";
 function prFixRowsHtml(list) { return `<table class="tbl rrd"><thead><tr><th>Mistake</th><th>Party</th><th>Sheet row</th><th>Was</th><th>Now</th><th>Status</th><th>Why</th></tr></thead><tbody>${list.map(f => `<tr><td>${esc(f.kind)}</td><td>${f.code ? esc(prParse(f.name).name) + ` <span class="muted">${esc(f.code)}</span>` : "—"}</td><td>${f.row ? "Response Data " + f.row : ""}</td><td>${esc(f.was || "")}</td><td>${esc(f.now || "")}</td><td>${prFixStatus(f.status)}</td><td>${esc(f.note || "")}</td></tr>`).join("")}</tbody></table>`; }
-function prFixList() { const fx = PR().fixes; if (!fx) return; openModal(`<h3>Google Sheet mistakes (${fx.fixes.length})<button class="x" data-a="close">×</button></h3><div style="overflow:auto;max-height:70vh">${prFixRowsHtml(fx.fixes)}</div>`, true); }
+function prFixList() { const fx = PR().fixes; if (!fx) return; openModal(`<h3>Google Sheet mistakes (${fx.fixes.length})<button class="x" data-a="close">×</button></h3><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm" data-a="prFixPrint">🖨 Print</button></div><div style="overflow:auto;max-height:70vh">${prFixRowsHtml(fx.fixes)}</div>`, true); }
 function prFixPrint() { const fx = PR().fixes; if (fx) prPrintHtml("Google Sheet mistakes fixed", `<p>Source: ${esc(fx.source || "")}. Imported ${fmtAt(fx.at)}${fx.by ? " by " + esc(fx.by) : ""}.</p>` + prFixRowsHtml(fx.fixes), true); }
 function prCsvDl(name, head, rows) { const q = csvQ; saveFile(name, new Blob(["\ufeff" + [head].concat(rows).map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); }
 function prFixCsv() { const fx = PR().fixes; if (fx) prCsvDl("google-sheet-mistakes.csv", ["Mistake", "Code", "Party", "Sheet row", "Was", "Now", "Status", "Why"], fx.fixes.map(f => [f.kind, f.code, f.name, f.row ? "Response Data " + f.row : "", f.was, f.now, prFixStatus(f.status), f.note])); }
@@ -2394,7 +2412,7 @@ function prDirHtml() {
 }
 function vPrDir() { return `<div class="actions"><button class="btn pri" data-a="prDirPrint">🖨 Print / PDF</button></div>${prDirHtml()}`; }
 function prDirPrint() {
-  const b = $("#dirBox"); if (!b) return; const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const b = $("#dirBox"); if (!b) return; const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<!DOCTYPE html><html><head><title>Receivable Summary ${fmtDate(todayISO())}</title><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:10mm}body{font:13px/1.45 Inter,Arial,sans-serif;margin:0;background:#fff}${DIR_CSS}.dd details{display:none}.dd .cg{grid-template-columns:1fr 1fr}.dd .cg .w{grid-column:1/-1}.dd .kp{grid-template-columns:repeat(4,1fr)}.dd .plan{grid-template-columns:repeat(3,1fr)}</style></head><body>${b.outerHTML}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
   w.document.close();
 }
@@ -2539,11 +2557,11 @@ function recvCsv() {
   saveFile("Receivables-" + todayISO() + ".csv", new Blob(["\ufeff" + [head.map(q).join(",")].concat(body).join("\r\n")], { type: "text/csv" }));
 }
 function recvPrint() {
-  const rows = recvRows(S.recvSort || "plot"); const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const rows = recvRows(S.recvSort || "plot"); const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<html><head><title>Receivables report</title><style>body{font:12px Arial;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body><h2 style="margin:0">${esc(st().name)} — Receivables report</h2><p>${[...new Set(rows.map(r => mLabel(r.m)))].join(", ")} · Printed ${fmtDate(todayISO())} · ${rows.length} plots · Total receivable ${money(rows.reduce((s, r) => s + r.bal, 0))}</p>${recvTable(rows).replace(/color:var\(--red\)/g, "color:#b3261e")}<script>print()<\/script></body></html>`); w.document.close();
 }
 function crPrint() {
-  const el = $("#crtable"); if (!el) return; const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const el = $("#crtable"); if (!el) return; const w = printWin(); if (!w) return toast("Allow pop-ups to print");
   w.document.write(`<html><head><title>Complaints report</title><style>body{font:13px Arial;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5px;text-align:left;vertical-align:top}.badge{font-weight:bold}.muted{color:#666}</style></head><body><h2>${esc(st().name)} — Complaints report</h2><p>${esc($(".grid") ? $(".grid").innerText.replace(/\n+/g, " · ") : "")}</p>${el.innerHTML}<script>print()<\/script></body></html>`); w.document.close();
 }
 
@@ -2555,7 +2573,7 @@ function viewResident() {
   const curM = cur ? cur.month : null;
   const pend = S.proofs.filter(p => p.status === "pending");
   const bal = cur ? balance(cur) : 0;
-  return `<header class="appbar mob"><div class="t"><b>Plot ${esc(h.no)}</b><small>${esc(h.owner || s.name)}</small></div><button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header>
+  return `<header class="appbar mob"><div class="t"><b>Plot ${esc(h.no)}</b><small>${esc(h.owner || s.name)}</small></div>${bOn("resident", "print") ? pgBtn() : ""}<button class="ibtn" data-a="myAccount" aria-label="Account">${icon("lock")}</button><button class="ibtn" data-a="logout" aria-label="Log out">${icon("logout")}</button></header>
   <main>
   ${cur ? `<div class="card" style="border-color:${bal > 0 ? "#efc6c2" : "#bfe3cb"}"><div class="row"><span class="muted">${mLabel(curM)} bill</span><span class="sp"></span>${badge(status(cur))}</div>
     <div style="font-size:34px;font-weight:800;margin:6px 0 2px;color:${bal > 0 ? "var(--red)" : "var(--grn)"}">${money(Math.max(0, bal))}</div>
@@ -2975,7 +2993,7 @@ function makePdf(imgs) {
   obj(2, "<< /Type /Pages /Kids [" + imgs.map((_, i) => (3 + 3 * i) + " 0 R").join(" ") + "] /Count " + n + " >>");
   imgs.forEach((im, i) => {
     const pw = 595.28, ph = pw * im.h / im.w, p = 3 + 3 * i;
-    obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw.toFixed(2)} ${ph.toFixed(2)}] /Resources << /XObject << /Im${i} ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+    obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw.toFixed(2)} ${ph.toFixed(2)}]${im.rot ? " /Rotate " + im.rot : ""} /Resources << /XObject << /Im${i} ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
     const cs = `q ${pw.toFixed(2)} 0 0 ${ph.toFixed(2)} 0 0 cm /Im${i} Do Q`;
     obj(p + 1, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
     offs[p + 2] = len; push(`${p + 2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`); push(im.bytes); push("\nendstream\nendobj\n");
@@ -3174,15 +3192,110 @@ async function printBills(m, list, perPage) {
     const pb = $("#pbar"); if (pb) { pb.style.width = ((i + 1) / list.length * 100) + "%"; $("#ptxt").textContent = (i + 1) + " / " + list.length; }
   }
   const pa = $("#printArea"); let html = "";
-  for (let i = 0; i < urls.length; i += perPage) html += `<div class="pp ${perPage === 2 ? "two" : "one"}">${urls.slice(i, i + perPage).map(u => `<img src="${u}" alt="">`).join("")}</div>`;
+  if (isTouch() && perPage === 2) for (let i = 0; i < urls.length; i += 2) html += `<div class="pp one rot"><img src="${await pairUpright(urls.slice(i, i + 2))}" alt=""></div>`;
+  else for (let i = 0; i < urls.length; i += perPage) html += `<div class="pp ${perPage === 2 ? "two" : "one"}">${urls.slice(i, i + perPage).map(u => `<img src="${u}" alt="">`).join("")}</div>`;
   pa.innerHTML = html;
   let ps = $("#pageSize"); if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
-  ps.textContent = perPage === 2 ? "@page{size:A4 landscape;margin:0}" : "@page{size:A4 portrait;margin:0}";
+  ps.textContent = perPage === 2 && !isTouch() ? "@page{size:A4 landscape;margin:0}" : "@page{size:A4 portrait;margin:0}";
   await Promise.all([...pa.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => { }) : null));
   if (multi) closeModal();
-  setTimeout(() => window.print(), 50);
+  printGo(multi ? "Bills " + mLabel(m) : "Bill " + list[0].no + " " + mLabel(m));
 }
-window.addEventListener("afterprint", () => { const pa = $("#printArea"); if (pa) pa.innerHTML = ""; });
+/* A phone may still be reading the page when afterprint fires, so there the pages stay until the preview is closed. */
+window.addEventListener("afterprint", () => { if (document.body.classList.contains("pv")) return; const pa = $("#printArea"); if (pa) pa.innerHTML = ""; });
+
+/* ---- "Print this page" on every page, and Print in the windows that show a record: prints what is on the screen, with its filter and search ---- */
+const NOPRINT = ["settings", "colors", "reports"];
+const OWNPRINT = { rreport: "rrPrint", creport: "crPrint", prdir: "prDirPrint", prgrp: "prGrpPrint", shops: "shPrintList", mpay: "mpPrint", mplist: "mpPrint" }; // pages with a print made for them
+const pgBtn = () => `<button class="ibtn" data-a="pgPrint" aria-label="Print this page">${icon("print")}</button>`;
+const mdBtn = t => `<div class="row mdp" style="justify-content:flex-end;margin-bottom:10px"><button class="btn sm" data-a="mdPrint">🖨 ${t}</button></div>`;
+const PG_CSS = `<style>.d7{display:flex;gap:14px}.d7 b,.d7 span{display:block}.d7 i{display:none}.grid{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.stat{border:1px solid #ccc;border-radius:6px;padding:6px 10px;flex:1 1 130px}.stat span{display:block;color:#555;font-size:11px}.stat b{font-size:15px}.stat em{display:block;font-style:normal;color:#555;font-size:11px}
+h2{font-size:15px}.card{margin:0 0 12px}.sm2{display:block;color:#555;font-size:10.5px}.item{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #ccc;padding:5px 2px;break-inside:avoid}.item>:last-child:not(.m){margin-left:auto;text-align:right}.hno{font-weight:bold;min-width:46px}.m{flex:1;min-width:0}.m b,.m small{display:block}.m .rcw b{display:inline}small{color:#555}.badge{white-space:nowrap;font-size:11px;font-weight:bold}.kv,.todo{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ddd;padding:4px 0;break-inside:avoid}.todo{justify-content:flex-start}.tl{border-left:3px solid #999;padding:2px 0 2px 8px;margin:0 0 8px;break-inside:avoid}.msg{border:1px solid #ccc;border-radius:6px;padding:6px 8px;margin:0 0 6px;break-inside:avoid}.msg p{margin:3px 0 0;white-space:pre-wrap}.msg .meta>*{margin-right:10px}.msg img{display:block;max-width:70mm;max-height:80mm}.note,.info{margin:6px 0}td,th{white-space:normal!important}td.nw{white-space:nowrap!important}</style>`;
+function pgClean(root) {
+  const el = root.cloneNode(true);
+  el.querySelectorAll(".card").forEach(c => { if (c.querySelector("form,button") && !c.querySelector("table,.item,.kv,.todo,.tl,.msg,.d7")) c.remove(); }); // boxes for typing or uploading
+  el.querySelectorAll(".x,.pagehead,.subnav,.pdesc,.rdbar,.toolbar,.phn,.actions,.mdp,.rrbar,.bar,.outs,form,details,svg,select,textarea,[data-a=mdPrint],.chips,.info,.note,.hint,p.dsk,script").forEach(x => x.remove());
+  el.querySelectorAll("table").forEach(t => { // a column that only holds buttons is left out
+    const hs = [...t.querySelectorAll("thead th")]; for (let i = hs.length - 1; i >= 0; i--) if (!hs[i].textContent.trim() && !t.querySelector("[colspan]:not(.empty)")) t.querySelectorAll("tr").forEach(r => { if (r.cells[i] && r.cells[i].colSpan === 1) r.cells[i].remove(); });
+  });
+  el.querySelectorAll(".stat em").forEach(e => { e.textContent = e.textContent.replace(/( · )?tap to (see all|change)/, ""); });
+  el.querySelectorAll("button.stat").forEach(b => { const d = document.createElement("div"); d.className = "stat"; d.innerHTML = b.innerHTML.replace(/ ›/g, ""); b.replaceWith(d); });
+  el.querySelectorAll("button.rrsort,button.cin").forEach(b => b.replaceWith(b.textContent.replace(/ [▲▼]/g, "")));
+  el.querySelectorAll("button,a.btn").forEach(b => b.remove());
+  el.querySelectorAll("input").forEach(i => i.replaceWith(i.type === "month" ? mLabel(i.value) : i.classList.contains("cin") ? i.value : ""));
+  el.querySelectorAll("[style]").forEach(x => { x.style.maxHeight = ""; x.style.overflow = ""; x.style.minWidth = ""; if (/var\(--/.test(x.getAttribute("style"))) x.style.color = ""; });
+  return el;
+}
+function pgFilter(root) {
+  const on = [...root.querySelectorAll(".rdbar .seg .on,.toolbar .chip.on,.chips:not(.subnav) .chip.on")].map(x => x.textContent.trim()), m = root.querySelector("#bm"), q = root.querySelector("#q");
+  return [m && m.selectedOptions[0] ? m.selectedOptions[0].textContent : "", ...on, q && q.value.trim() ? "search: " + q.value.trim() : ""].filter(Boolean).join(" · ");
+}
+function pgPrint() {
+  const main = $("#app main"); if (!main) return;
+  const own = OWNPRINT[S.view] && S.mode === "admin" && main.querySelector(`[data-a=${OWNPRINT[S.view]}]`); if (own) return own.click();
+  const el = pgClean(main), t = S.mode === "admin" ? TITLES[S.view] || "Page" : S.mode === "reader" ? "Meter readings" : S.mode === "recovery" ? "Recovery calls" : S.mode === "resident" ? "Plot " + ((S.houses[0] || {}).no || "") : "Inbox";
+  const f = pgFilter(main), cols = Math.max(0, ...[...el.querySelectorAll("thead tr")].map(r => r.cells.length));
+  prPrintHtml(t, PG_CSS + (f ? `<div class="muted">${esc(f)}</div>` : "") + el.innerHTML, cols > 8);
+}
+function mdPrint() {
+  const el = pgClean($("#sheet")), h = el.querySelector("h3"), t = h ? h.textContent.trim() : "Record"; if (h) h.remove();
+  prPrintHtml(t, PG_CSS + el.innerHTML, Math.max(0, ...[...el.querySelectorAll("thead tr")].map(r => r.cells.length)) > 8);
+}
+
+/* ---- Printing from a phone: every print first opens a full-screen preview inside the app (no pop-up tab), with Print, Share PDF and printer help ---- */
+const PRINT_HELP = `<div class="phelp">
+<h4>Wi-Fi printer (first time only)</h4><ol><li>Connect the phone and the printer to the <b>same Wi-Fi</b>.</li><li>On the phone open <b>Settings</b>, search for <b>Printing</b>, and turn on <b>Default Print Service</b>.</li><li>In this app press <b>Print</b>. At the top choose <b>All printers</b>, then your printer.</li><li>Set the paper size to <b>A4</b> and press the round print button.</li></ol>
+<h4>Printer not in the list?</h4><p>Install <a href="https://play.google.com/store/apps/details?id=org.mopria.printplugin" target="_blank" rel="noopener">Mopria Print Service</a> or your printer company's app (HP, Epson, Canon, Brother), turn it on in Settings › Printing, and try again. Restarting the printer also helps.</p>
+<h4>Printer joined to the office computer by cable?</h4><p>The phone cannot see that printer. Press <b>Share PDF</b>, or in Print choose <b>Save as PDF</b>, send the file to the office computer on WhatsApp and print it there.</p>
+<h4>iPhone</h4><p>Press <b>Print</b> and choose an AirPrint printer on the same Wi-Fi.</p></div>`;
+function printHelpModal() { openModal(`<h3>Printer setup<button class="x" data-a="close">×</button></h3>${PRINT_HELP}`); }
+/* Two upright bills side by side, turned onto one upright A4 page: many phones ignore a landscape page size, and the printed sheet is the same. */
+async function pairUpright(urls) {
+  const W = 1754, H = 2480, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.translate(W, 0); x.rotate(Math.PI / 2);
+  for (let i = 0; i < urls.length; i++) { const im = new Image(); im.src = urls[i]; await im.decode(); x.drawImage(im, i * H / 2, 0, H / 2, W); }
+  x.strokeStyle = "#999"; x.lineWidth = 2; x.setLineDash([10, 10]); x.beginPath(); x.moveTo(H / 2, 0); x.lineTo(H / 2, W); x.stroke();
+  return c.toDataURL("image/jpeg", 0.9);
+}
+/* A new tab on a computer. On a phone, an object with the same few functions that puts the report in the preview. */
+function printWin() {
+  if (!isTouch()) return window.open("", "_blank");
+  let h = ""; return { document: { write: t => { h += t; }, close: () => printReport(h) }, print() { } };
+}
+function printReport(html) {
+  const d = new DOMParser().parseFromString(html, "text/html"); d.querySelectorAll("script").forEach(x => x.remove());
+  let css = [...d.querySelectorAll("style")].map(x => x.textContent).join("\n"), page = "@page{size:A4;margin:10mm}";
+  css = css.replace(/@page\s*\{[^}]*\}/g, x => { page = x; return ""; }).replace(/(^|[}\s])body\s*\{/g, "$1:host{");
+  const pa = $("#printArea"), host = document.createElement("div"); host.className = "prep" + (/landscape/.test(page) ? " land" : "");
+  pa.innerHTML = ""; pa.appendChild(host); host.attachShadow({ mode: "open" }).innerHTML = `<style>${css}</style>${d.body.innerHTML}`; // its own styles, kept apart from the app's
+  let ps = $("#pageSize"); if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
+  ps.textContent = page; printGo(d.title || "Report");
+}
+function printGo(title) {
+  if (!isTouch()) { setTimeout(() => window.print(), 50); return; }
+  const pa = $("#printArea"), rep = pa.querySelector(".prep"), n = pa.querySelectorAll(".pp").length;
+  printClose.old = printClose.old ?? document.title; document.title = title; // the phone names a saved PDF after the title
+  let el = $("#pvbar"); if (!el) { el = document.createElement("div"); el.id = "pvbar"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="pvt"><button data-a="pvClose" aria-label="Close preview">×</button><div><b>${esc(title)}</b><small>${rep ? (rep.classList.contains("land") ? "Choose Landscape in the printer options" : "Print preview") : n + (n === 1 ? " page" : " pages") + ", A4"}</small></div></div>
+  <div class="pvh hidden">${PRINT_HELP}</div>
+  <div class="pvb"><button class="btn pri" data-a="pvPrint">🖨 Print</button>${rep ? "" : `<button class="btn" data-a="pvPdf">Share PDF</button>`}<button class="btn" data-a="pvHelp" aria-expanded="false">Printer setup</button></div>`;
+  if (!document.body.classList.contains("pv")) { document.body.classList.add("pv"); history.pushState({ pv: 1 }, ""); }
+  pvFit(); pa.scrollTop = 0;
+}
+function pvFit() { const r = $("#printArea .prep"); if (r) r.style.setProperty("--z", Math.min(1, (innerWidth - 20) / (r.classList.contains("land") ? 1123 : 794))); }
+window.addEventListener("resize", pvFit);
+function printClose() {
+  if (!document.body.classList.contains("pv")) return;
+  document.body.classList.remove("pv"); $("#printArea").innerHTML = ""; $("#pvbar").innerHTML = ""; document.title = printClose.old; printClose.old = null;
+}
+window.addEventListener("popstate", printClose); // the phone's Back button closes the preview, not the app
+async function printPdf() {
+  const imgs = [];
+  for (const im of document.querySelectorAll("#printArea .pp img")) imgs.push({ bytes: new Uint8Array(await (await fetch(im.src)).arrayBuffer()), w: im.naturalWidth, h: im.naturalHeight, rot: im.parentNode.classList.contains("rot") ? 270 : 0 });
+  const name = document.title.replace(/[^A-Za-z0-9]+/g, "-") + ".pdf", file = new File([makePdf(imgs)], name, { type: "application/pdf" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  saveFile(name, file);
+}
 
 /* ============ Monthly payments: money the office pays out every month (list + one record per month; not in society reports) ============ */
 const MPSAL = "Salary Transfer Bank", MPMODES = ["Online", "Cash", "School Fee", MPSAL];
@@ -3437,7 +3550,7 @@ async function mpPrint(kind) {
   let ps = $("#pageSize"); if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
   ps.textContent = "@page{size:A4 portrait;margin:0}";
   await Promise.all([...pa.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => { }) : null));
-  setTimeout(() => window.print(), 50);
+  printGo(d.file);
 }
 function mpSaveModal(kind) {
   const d = mpDoc(kind); if (!d.rows.length) return toast("Nothing to save");
@@ -3651,7 +3764,7 @@ async function shPrint(list) {
   let ps = $("#pageSize"); if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
   ps.textContent = "@page{size:A4 portrait;margin:0}";
   await Promise.all([...pa.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => { }) : null));
-  setTimeout(() => window.print(), 50);
+  printGo(list.length > 1 ? "Shop rent bills " + mLabel(list[0].month) : "Shop " + list[0].no + " " + mLabel(list[0].month));
 }
 /* The month's table on one landscape page, for the office. */
 function shPrintList() {
@@ -3734,6 +3847,13 @@ document.addEventListener("click", async e => {
   switch (a) {
     case "tab": S.view = t.dataset.v; S.q = ""; closeModal(); render(true); window.scrollTo(0, 0); break;
     case "close": closeModal(); break;
+    case "pgPrint": pgPrint(); break;
+    case "mdPrint": mdPrint(); break;
+    case "pvPrint": window.print(); break;
+    case "pvClose": history.back(); break;
+    case "pvPdf": t.disabled = true; try { await printPdf(); } finally { t.disabled = false; } break;
+    case "pvHelp": t.setAttribute("aria-expanded", String(!$("#pvbar .pvh").classList.toggle("hidden"))); break;
+    case "printHelp": printHelpModal(); break;
     case "hf": S.hfilter = t.dataset.v; render(true); break;
     case "pf": S.pf = t.dataset.v; render(true); break;
     case "rk": S.rtab = "call"; S.rk = t.dataset.v; render(true); break;
