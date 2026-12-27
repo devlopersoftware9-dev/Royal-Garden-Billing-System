@@ -243,6 +243,10 @@ input[type=file]{max-width:100%}
 .etg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.etg .card{margin:0;padding:14px 16px 8px}.etg header{display:flex;align-items:center;gap:11px;margin-bottom:9px}.etg header i{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;color:#fff;font-style:normal;font-weight:750;font-size:18px}.etg small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
 .etg .card>button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}.etg .card>button:hover{background:#f6f9f8}.etg .etno{min-width:104px}.etg em{font-style:normal}.etg .b-none{background:#e9edf3;color:#4a5a70}
 @media(max-width:899px){.etg{grid-template-columns:minmax(0,1fr)}.etg .card>button{gap:10px;min-height:48px}.etg .etno{min-width:92px;padding:2px 6px}}
+/* vehicles: E-Tag of the searched vehicle */
+.etf{order:9;flex:1 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.etf>p{margin:0;color:var(--mute);font-size:14px}.etf>div{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;background:var(--pri2);border:2px solid var(--pri);border-radius:14px;padding:10px 14px}.etf>div.no{background:#fff;border-color:var(--line)}.etf>div p{margin:0;color:var(--mute);font-weight:600}.etf small{display:block;margin-top:4px;color:var(--mute);font-size:13px}.etf .etno{background:#fff}
+.etf button{display:flex;align-items:center;gap:16px;border:0;border-radius:11px;background:var(--pri);color:#fff;font:inherit;padding:8px 10px 8px 18px;cursor:pointer}.etf strong{font-size:32px;line-height:1.15;letter-spacing:1.5px;font-variant-numeric:tabular-nums;user-select:text}.etf em{font-style:normal;font-weight:700;font-size:15px;background:#fff;color:var(--pri);border-radius:8px;padding:9px 13px;min-width:96px;text-align:center;white-space:nowrap}.etf button.ok{background:var(--grn)}.etf button.ok em{color:var(--grn)}
+@media(max-width:899px){.etf{order:0;grid-column:1/-1}.etf button{flex:1 0 100%;justify-content:space-between;padding:9px 9px 9px 14px;gap:8px}}@media(max-width:400px){.etf strong{font-size:28px;letter-spacing:.5px}.etf em{padding:9px 8px;min-width:84px;font-size:14px}}@media(max-width:340px){.etf strong{font-size:24px}}
 /* vehicles: five boxes on one line; on a phone the search comes first and the boxes become small chips */
 @media(min-width:1100px){.grid.et5{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:899px){.ettop{display:flex;flex-direction:column}.ettop .rdbar{order:-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin:0 0 12px}.ettop #q{grid-column:1/-1;width:100%;min-height:54px;font-size:17px;padding:12px 16px;border:2px solid var(--pri);border-radius:14px}main:has(.ettop) .pdesc{display:none}.ettop select{grid-column:span 6;width:100%;min-width:0;min-height:44px}.ettop .rdbar .btn{grid-column:span 5;min-height:44px;padding:6px 2px;font-size:13px;white-space:nowrap}.ettop .rdbar [data-a=etCsv]{grid-column:span 2}
@@ -409,7 +413,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prgrp: "prReport", prmaster: "prCalls", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues", shops: "shops", shoplist: "shops", mplist: "mpay", etags: "etag" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { etEdit: "etag", etDel: "etag", etF: "etag", etPasteOpen: "etag", etPasteGo: "etag", etCsv: "etag", etPrint: "etag", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpPasteGo: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", rk: "recovery", npTog: "recovery", goBills: "bills", billNew: "bills", goNoPh: "plots", pf: "pending", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdFx: "rreport", rdM: "rreport", rdDay: "rreport", rdFold: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrF: "rreport", rrS: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { etEdit: "etag", etDel: "etag", etF: "etag", etPasteOpen: "etag", etPasteGo: "etag", etCsv: "etag", etPrint: "etag", etCopy: "etag", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpPasteGo: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", rk: "recovery", npTog: "recovery", goBills: "bills", billNew: "bills", goNoPh: "plots", pf: "pending", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdFx: "rreport", rdM: "rreport", rdDay: "rreport", rdFold: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrF: "rreport", rrS: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -720,6 +724,30 @@ async function write(fn) {
 /* ============ render ============ */
 let inRender = false; // true while the page is being redrawn: boxes that disappear must not save themselves
 function render(force) { inRender = true; try { draw(force); } finally { inRender = false; } }
+/* Puts the new page in place. While someone types in the search box, that box itself stays (only what is around it changes):
+   a phone closes and reopens its keyboard when the box is replaced, and the number keys jump back to letters. */
+function setApp(app, html) {
+  const q = document.activeElement;
+  if (q && q.id === "q" && app.contains(q)) {
+    const t = document.createElement("div"); t.innerHTML = html;
+    const n = t.querySelector("#q"), path = (el, top) => { const l = []; for (; el !== top; el = el.parentElement) l.unshift(el); return l; };
+    if (n) {
+      const o = path(q, app), w = path(n, t);
+      if (o.length === w.length && o.every((el, i) => el.tagName === w[i].tagName)) {
+        o.forEach((el, i) => {
+          const box = el.parentNode, nb = w[i].parentNode, kids = [...nb.childNodes], at = kids.indexOf(w[i]);
+          [...box.childNodes].forEach(c => { if (c !== el) c.remove(); });
+          el.before(...kids.slice(0, at)); el.after(...kids.slice(at + 1));
+          [...el.attributes].forEach(x => { if (!w[i].hasAttribute(x.name)) el.removeAttribute(x.name); });
+          [...w[i].attributes].forEach(x => { if (el.getAttribute(x.name) !== x.value && !(el === q && x.name === "value")) el.setAttribute(x.name, x.value); });
+        });
+        if (q.value !== n.value) q.value = n.value;
+        return;
+      }
+    }
+  }
+  app.innerHTML = html;
+}
 function draw(force) {
   if (!force && S.dirty && $("#app form[data-f]")) return; // don't wipe a form the admin is typing in
   S.dirty = false;
@@ -732,13 +760,13 @@ function draw(force) {
   else if (S.mode === "login") app.innerHTML = viewLogin();
   else if (S.mode === "norole") app.innerHTML = `<div class="login"><div class="card"><h2>No access</h2><p class="muted">This account has no access. Please contact the society admin.</p><button class="btn block" data-a="logout">Log out</button></div></div>`;
   else if (!S.ready.s || !S.ready.h) app.innerHTML = `<div class="boot">Loading data…${S.slow ? "<br><br>The data is taking too long. Please check your internet connection." : ""}</div>`;
-  else if (S.mode === "reader") app.innerHTML = viewReader();
-  else if (S.mode === "resident") app.innerHTML = viewResident();
-  else if (S.mode === "staff") app.innerHTML = viewStaff();
-  else if (S.mode === "recovery") app.innerHTML = viewRecovery();
-  else app.innerHTML = gateHtml(viewAdmin());
+  else if (S.mode === "reader") setApp(app, viewReader());
+  else if (S.mode === "resident") setApp(app, viewResident());
+  else if (S.mode === "staff") setApp(app, viewStaff());
+  else if (S.mode === "recovery") setApp(app, viewRecovery());
+  else setApp(app, gateHtml(viewAdmin()));
   if (sideY && $(".side nav")) $(".side nav").scrollTop = sideY; // the menu must not jump to the top on every redraw
-  if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) { } } }
+  if (aid) { const el = document.getElementById(aid); if (el && el !== document.activeElement) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) { } } }
 }
 
 /* ---- Login ---- */
@@ -3840,6 +3868,14 @@ function etPasteCard() {
   return `<div class="card"><h2>Paste the vehicle list</h2><p class="muted" style="margin-top:0">Copy the table from Excel or Google Sheet with its headings. "Vehicle number" is needed; Owner, Type, E-Tag ID, Register date and Due date are read if they are there. Dates are read as day-month-year.</p>
   <form data-f="etPaste"><textarea name="t" rows="6" placeholder="Vehicle number	Owner	Type	E-Tag ID	Register date	Due date"></textarea><button class="btn pri" style="margin-top:10px">Check the rows</button></form></div>`;
 }
+/* While searching: the E-Tag ID of each match in large figures right under the search box; a tap copies it */
+const ETBIG = 5;
+function etFound() {
+  if (!S.q.trim()) return "";
+  const l = etRows(); if (!l.length) return `<div class="etf"><p>No vehicle found</p></div>`;
+  if (l.length > ETBIG) return `<div class="etf"><p>${l.length} vehicles match. Type more to see the E-Tag here.</p></div>`;
+  return `<div class="etf">${l.map(x => `<div class="${x.tag ? "" : "no"}"><span><b class="etno">${esc(x.reg)}</b><small>${esc([x.owner, x.type].filter(Boolean).join(" · "))}</small></span>${x.tag ? `<button type="button" data-a="etCopy" data-v="${esc(x.tag)}" aria-label="Copy E-Tag ${esc(x.tag)} of ${esc(x.reg)}"><strong>${esc(x.tag)}</strong><em>Copy</em></button>` : `<p>No E-Tag ID added</p>`}</div>`).join("")}</div>`;
+}
 function vEtags() {
   const l = S.vehicles || [], n = f => l.filter(x => etIn(x, f)).length;
   if (!l.length) return `<div class="toolbar"><button class="btn pri" data-a="etEdit">+ Add vehicle</button></div>${etPasteCard()}`;
@@ -3848,7 +3884,7 @@ function vEtags() {
   const cards = [...g].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([o, v]) => `<section class="card"><header><i style="background:${etCol(o)}">${esc((o || "?")[0].toUpperCase())}</i><div><b>${esc(o || "No owner")}</b><small>${v.length} vehicle${v.length === 1 ? "" : "s"}</small></div></header>${v.map(x => { const e = etState(x); return `<button data-a="etEdit" data-id="${esc(x.id)}" title="Edit ${esc(x.reg)}"><b class="etno">${esc(x.reg)}</b><span>${esc([x.type, x.tag || "no E-Tag"].filter(Boolean).join(" · "))}${x.expiry ? `<small>Due ${fmtDate(x.expiry)}</small>` : ""}</span><em class="badge ${e.c}">${e.t}</em></button>`; }).join("")}</section>`).join("");
   const pick = (k, t, on) => { const o = etUniq(k); if (on && !o.includes(on)) o.push(on); return `<select class="etPick" data-k="${k}" aria-label="${t}"><option value="">${t}</option>${o.map(v => `<option ${v === on ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`; };
   return `<div class="ettop"><div class="grid rrc et5">${box("all", "All vehicles", "tap to see all")}${box("ok", "Active", "tag is valid", { col: "grn" })}${box("due", "Due / overdue", `within ${ETSOON} days or passed`, { c: n("due") ? "due" : "" })}${box("nodate", "Date missing", "due date not added")}${box("none", "No E-Tag ID", "tag not added")}</div>
-  <div class="rdbar"><input id="q" type="search" placeholder="Search number, E-Tag or owner…" value="${esc(S.q)}">${pick("owner", "All owners", S.eto)}${pick("type", "All types", S.ett)}<button class="btn sm" data-a="etCsv">Excel</button><button class="btn sm" data-a="etPasteOpen">Paste from sheet</button><button class="btn sm pri" data-a="etEdit">+ Add vehicle</button></div></div>
+  <div class="rdbar"><input id="q" type="search" placeholder="Search number, E-Tag or owner…" value="${esc(S.q)}">${etFound()}${pick("owner", "All owners", S.eto)}${pick("type", "All types", S.ett)}<button class="btn sm" data-a="etCsv">Excel</button><button class="btn sm" data-a="etPasteOpen">Paste from sheet</button><button class="btn sm pri" data-a="etEdit">+ Add vehicle</button></div></div>
   ${cards ? `<div class="etg">${cards}</div>` : `<div class="empty">No vehicle matches</div>`}<button hidden data-a="etPrint"></button>`;
 }
 document.addEventListener("change", e => { const t = e.target; if (!t.classList.contains("etPick")) return; S[t.dataset.k === "owner" ? "eto" : "ett"] = t.value; render(true); });
@@ -3992,6 +4028,7 @@ document.addEventListener("click", async e => {
     case "etF": S.etf = t.dataset.v; render(true); break;
     case "etPasteOpen": openModal(`<h3>Paste from sheet<button class="x" data-a="close">×</button></h3>` + etPasteCard(), true); break;
     case "etPasteGo": t.disabled = true; await etPasteGo(); t.disabled = false; break;
+    case "etCopy": try { await navigator.clipboard.writeText(t.dataset.v); t.classList.add("ok"); t.querySelector("em").textContent = "Copied ✓"; toast("E-Tag " + t.dataset.v + " copied"); setTimeout(() => { t.classList.remove("ok"); const m = t.querySelector("em"); if (m) m.textContent = "Copy"; }, 2500); } catch (e) { toast("Could not copy. Hold the number and copy it by hand."); } break;
     case "etPrint": etPrint(); break;
     case "etCsv": etCsv(); break;
     case "etDel": if (await ask("Delete this vehicle?", "The vehicle and its e-tag number leave the list. This cannot be undone.", "Delete", true)) { if (await write(() => D.delVehicle(id))) { closeModal(); render(true); toast("Vehicle deleted"); } } break;
