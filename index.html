@@ -3682,18 +3682,18 @@ async function shopCanvas(b, office) {
   // rent + previous balance
   [["Rent of " + mLabel(b.month), rs(b.rent)], [prevT, rs(prev)]].forEach(([k, v], i) => { const y = 284 + i * 58; line(L, y, R, y); tx(k, L, y + 38, 25); tx(v, R, y + 38, 27, { bold: true, align: "right" }); });
   // the two amounts: the one to pay now is filled
-  const y = 416, h = 190, g = 16, w1 = Math.round((w - g) * .58), w2 = w - g - w1, on = !!b.fineOn;
-  const pan = (px, pw, hot, k, v, sub, size) => { box(px, y, pw, h, hot ? C : "#fff", hot ? "" : "#b7c4bd"); tx(k, px + 26, y + 44, 22, { bold: true, color: hot ? "#cfe3dc" : MUT, max: pw - 46 }); tx(v, px + 26, y + 44 + size + 14, size, { bold: true, color: hot ? "#fff" : INK, max: pw - 46 }); tx(sub, px + 26, y + h - 22, 19, { color: hot ? "#cfe3dc" : MUT, max: pw - 46 }); };
+  const y = 428, h = 132, g = 16, w1 = Math.round((w - g) * .58), w2 = w - g - w1, on = !!b.fineOn;
+  const pan = (px, pw, hot, k, v, sub, size) => { box(px, y, pw, h, hot ? C : "#fff", hot ? "" : "#b7c4bd"); tx(k, px + 22, y + 34, 19, { bold: true, color: hot ? "#cfe3dc" : MUT, max: pw - 40 }); tx(v, px + 22, y + 82, size, { bold: true, color: hot ? "#fff" : INK, max: pw - 40 }); tx(sub, px + 22, y + h - 18, 17, { color: hot ? "#cfe3dc" : MUT, max: pw - 40 }); };
   const A = ["Pay by " + due, rs(shBase(b)), "Total payable"], F = [on ? "Pay now" : "After " + due, rs(shAfter(b)), "With " + pct + " fine of " + rs(fine)];
-  if (on) { pan(L, w1, true, ...F, 62); pan(L + w1 + g, w2, false, "Was, till " + due, A[1], "Last date has passed", 42); }
-  else { pan(L, w1, true, ...A, 62); pan(L + w1 + g, w2, false, ...F, 42); }
+  if (on) { pan(L, w1, true, ...F, 44); pan(L + w1 + g, w2, false, "Was, till " + due, A[1], "Last date has passed", 32); }
+  else { pan(L, w1, true, ...A, 44); pan(L + w1 + g, w2, false, ...F, 32); }
   // where to pay, where to send the receipt
-  const half = L + w * .58 + 8, fy = 652;
+  const half = L + w * .58 + 8, fy = 624;
   const m = String(s.pay || "").match(/^(.*?)\s*([\d][\d\s-]{6,})$/); // "BANK TITLE 0000-..." reads better as title + number
   if (s.pay) { tx("Pay to", L, fy, 18, { color: MUT }); if (m && m[1]) { tx(m[1], L, fy + 36, 25, { bold: true, max: half - L - 24 }); tx(m[2], L, fy + 72, 27, { bold: true, max: half - L - 24 }); } else tx(s.pay, L, fy + 36, 25, { bold: true, max: half - L - 24 }); }
   const px = s.pay ? half : L; tx("After paying, send receipt", px, fy, 18, { color: MUT }); tx("on WhatsApp", px, fy + 36, 25, { bold: true }); if (s.wa) tx(s.wa, px, fy + 72, 27, { bold: true });
-  line(L, 768, R, 768);
-  tx("A fine of " + pct + " of the rent applies after " + due + ". Please write the shop number with your payment.", L, 806, 19, { color: MUT, max: w });
+  line(L, 748, R, 748);
+  tx("A fine of " + pct + " of the rent applies after " + due + ". Please write the shop number with your payment.", L, 788, 19, { color: MUT, max: w });
   return c;
 }
 /* A4 pages with 2 bills each, office copies included */
