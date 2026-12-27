@@ -725,7 +725,7 @@ async function write(fn) {
 
 /* ============ render ============ */
 let inRender = false; // true while the page is being redrawn: boxes that disappear must not save themselves
-function render(force) { inRender = true; try { draw(force); } finally { inRender = false; } }
+function render(force) { inRender = true; try { draw(force); } finally { inRender = false; } navSoon(); }
 /* Puts the new page in place. While someone types in the search box, that box itself stays (only what is around it changes):
    a phone closes and reopens its keyboard when the box is replaced, and the number keys jump back to letters. */
 function setApp(app, html) {
@@ -803,7 +803,7 @@ function viewAdmin() {
   const cg = navGroupOf(S.view), subs = cg ? cg[2].filter(x => canView(x[0])) : [];
   const subnav = subs.length > 1 ? `<div class="chips subnav">${subs.map(([k, t]) => `<button class="chip ${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${t}${k === "pending" && pc ? " (" + pc + ")" : ""}${k === "inbox" && ic ? " (" + ic + ")" : ""}${k === "issues" && openIssues().length ? " (" + openIssues().length + ")" : ""}</button>`).join("")}</div>` : "";
   return `<aside class="side"><div class="brand">${esc(s.name)}<small>Water &amp; Maintenance Billing</small></div><nav>${SIDEG.map(gCard).join("")}</nav><nav class="foot">${limited() ? `<button data-a="myAccount">${icon("lock")}<span>${esc(S.me.name || S.me.username)} · password</span></button>` : ""}<button data-a="toReader">${icon("readings")}<span>Open reader view</span></button><button data-a="logout">${icon("logout")}<span>Log out</span></button></nav></aside>
-  <header class="appbar mob"><div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button>${NOPRINT.includes(S.view) || S.view === "norights" ? "" : pgBtn()}<button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button></header>
+  <header class="appbar mob">${navRoot && navKey() !== navRoot ? `<button class="ibtn on" data-a="navBack" aria-label="Back">${icon("back")}</button>` : ""}<div class="t"><b>${esc(TITLES[S.view] || s.name)}</b><small>${esc(s.name)}</small></div><button class="ibtn ${S.view === "reports" ? "on" : ""}" data-a="tab" data-v="reports" aria-label="Reports">${icon("report")}</button>${NOPRINT.includes(S.view) || S.view === "norights" ? "" : pgBtn()}<button class="ibtn ${S.view === "inbox" ? "on" : ""}" data-a="tab" data-v="inbox" aria-label="Inbox">${icon("chat")}${ic ? `<span class="dot">${ic}</span>` : ""}</button></header>
   <main>${subnav}<div class="pagehead"><h1>${esc(TITLES[S.view] || "")}</h1>${NOPRINT.includes(S.view) || S.view === "norights" ? "" : `<button class="btn sm" data-a="pgPrint">🖨 Print this page</button>`}</div>${DESC[S.view] && S.settingsExists && S.housesExists ? `<p class="pdesc">${DESC[S.view]}</p>` : ""}${S.slow ? `<div class="note">Some data has not loaded yet; what you see may be out of date.</div>` : ""}${body}</main>
   <nav class="bnav">${NAV.concat(limited() ? [["recovery", "Society calls", "phone"], ["pr", "Plot calls", "phone"], ["prrep", "Report", "report"], ["prup", "Upload", "bills"], ["shops", "Shops", "bills"], ["mplist", "Payments", "bills"], ["etags", "Vehicles", "car"]] : []).filter(x => canView(x[0])).slice(0, 4).map(([k, t, ic]) => `<button class="${S.view === k ? "on" : ""}" data-a="tab" data-v="${k}">${icon(ic)}<span>${t === "Dashboard" ? "Home" : t}${k === "pending" && pc ? " (" + pc + ")" : ""}</span></button>`).join("")}<button data-a="mobMenu">${icon("menu")}<span>Menu${pc + ic ? " (" + (pc + ic) + ")" : ""}</span></button></nav>`;
 }
@@ -2689,8 +2689,8 @@ function accountModal() {
 }
 
 /* ============ modal ============ */
-function openModal(html, wide) { document.body.classList.remove("menuon"); const sh = $("#sheet"); sh.className = "sheet" + (wide ? " wide" : ""); sh.innerHTML = gateHtml(html); $("#modal").classList.remove("hidden"); }
-function closeModal() { document.body.classList.remove("menuon"); S.chat = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; }
+function openModal(html, wide) { document.body.classList.remove("menuon"); const sh = $("#sheet"); sh.className = "sheet" + (wide ? " wide" : ""); sh.innerHTML = gateHtml(html); $("#modal").classList.remove("hidden"); navSoon(); }
+function closeModal() { document.body.classList.remove("menuon"); S.chat = null; $("#modal").classList.add("hidden"); $("#sheet").innerHTML = ""; navSoon(); }
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 function ask(title, msg, okText = "Yes", danger) {
   return new Promise(res => {
@@ -3329,16 +3329,56 @@ function printGo(title) {
   el.innerHTML = `<div class="pvt"><button data-a="pvClose" aria-label="Close preview">×</button><div><b>${esc(title)}</b><small>${rep ? (rep.classList.contains("land") ? "Choose Landscape in the printer options" : "Print preview") : n + (n === 1 ? " page" : " pages") + ", A4"}</small></div></div>
   <div class="pvh hidden">${PRINT_HELP}</div>
   <div class="pvb"><button class="btn pri" data-a="pvPrint">🖨 Print</button>${rep ? "" : `<button class="btn" data-a="pvPdf">Share PDF</button>`}<button class="btn" data-a="pvHelp" aria-expanded="false">Printer setup</button></div>`;
-  if (!document.body.classList.contains("pv")) { document.body.classList.add("pv"); history.pushState({ pv: 1 }, ""); }
+  if (!document.body.classList.contains("pv")) { document.body.classList.add("pv"); if (!navSkip) history.pushState({ pv: 1 }, ""); }
   pvFit(); pa.scrollTop = 0;
 }
 function pvFit() { const r = $("#printArea .prep"); if (r) r.style.setProperty("--z", Math.min(1, (innerWidth - 20) / (r.classList.contains("land") ? 1123 : 794))); }
 window.addEventListener("resize", pvFit);
 function printClose() {
-  if (!document.body.classList.contains("pv")) return;
+  if (navSkip || !document.body.classList.contains("pv")) return;
   document.body.classList.remove("pv"); $("#printArea").innerHTML = ""; $("#pvbar").innerHTML = ""; document.title = printClose.old; printClose.old = null;
 }
 window.addEventListener("popstate", printClose); // the phone's Back button closes the preview, not the app
+/* Back: every page and every open window is one step in the browser history, so the phone's Back button (and the ← in the header)
+   closes the window or returns to the page before, with its search and place. A step is { n: depth, v: page, o: 1 if a window is open }. */
+const NAVMODES = ["admin", "reader", "resident", "staff", "recovery"], navMem = {};
+let navOn = false, navWait = false, navSkip = false, navRoot = null;
+const navKey = () => S.mode + ":" + (S.mode === "admin" ? S.view : S.mode === "reader" ? (S.rview || "readings") : "");
+const navOpen = () => !$("#modal").classList.contains("hidden");
+function navSoon() { if (!navWait) { navWait = true; queueMicrotask(() => { navWait = false; navSync(); }); } }
+function navSync() {
+  if (navSkip) return;
+  if (!NAVMODES.includes(S.mode)) { navOn = false; return; }
+  const k = navKey(); let c = history.state;
+  if (!navOn) { navOn = true; navRoot = k; c = { n: (c && c.n) || 0, v: k }; history.replaceState(c, ""); }
+  if (!c || c.pv) return;
+  if (navOpen()) {
+    if (c.o) return;
+    if (c.v !== k) { c = { n: c.n + 1, v: k }; history.pushState(c, ""); }
+    history.pushState({ n: c.n + 1, v: k, o: 1 }, "");
+  } else if (c.o) {
+    if (c.v === k) { navSkip = true; history.back(); } else history.replaceState({ n: c.n, v: k }, "");
+  } else if (c.v !== k) history.pushState({ n: c.n + 1, v: k }, "");
+  else (navMem[c.n] = navMem[c.n] || {}).q = S.q;
+}
+function navGo(k) {
+  const [m, v] = k.split(":");
+  if (m !== S.mode) { if (!((m === "admin" || m === "reader") && (S.owner || S.office))) return false; S.mode = m; }
+  if (m === "admin") S.view = v; else if (m === "reader") S.rview = v;
+  return true;
+}
+history.scrollRestoration = "manual";
+window.addEventListener("scroll", () => { const c = history.state; if (navOn && c && !c.o && !c.pv && !navOpen()) (navMem[c.n] = navMem[c.n] || {}).y = scrollY; }, { passive: true });
+window.addEventListener("popstate", e => {
+  const c = e.state;
+  if (navSkip) { navSkip = false; navSync(); if (document.body.classList.contains("pv")) history.pushState({ pv: 1 }, ""); return; }
+  if (!navOn || !c || c.pv) return;
+  if (c.o) { if (!navOpen()) history.replaceState({ n: c.n, v: c.v }, ""); }
+  else if (navOpen()) closeModal();
+  if (c.v !== navKey() && navGo(c.v)) { const m = navMem[c.n] || {}; S.q = m.q || ""; render(true); window.scrollTo(0, m.y || 0); }
+  navSoon();
+});
+function navBack() { const c = history.state; if (c && c.n > 0) history.back(); else if (navRoot && navGo(navRoot)) { S.q = ""; render(true); window.scrollTo(0, 0); } }
 async function printPdf() {
   const imgs = [];
   for (const im of document.querySelectorAll("#printArea .pp img")) imgs.push({ bytes: new Uint8Array(await (await fetch(im.src)).arrayBuffer()), w: im.naturalWidth, h: im.naturalHeight, rot: im.parentNode.classList.contains("rot") ? 270 : 0 });
@@ -3967,6 +4007,7 @@ document.addEventListener("click", async e => {
     case "mdPrint": mdPrint(); break;
     case "pvPrint": window.print(); break;
     case "pvClose": history.back(); break;
+    case "navBack": navBack(); break;
     case "pvPdf": t.disabled = true; try { await printPdf(); } finally { t.disabled = false; } break;
     case "pvHelp": t.setAttribute("aria-expanded", String(!$("#pvbar .pvh").classList.toggle("hidden"))); break;
     case "printHelp": printHelpModal(); break;
