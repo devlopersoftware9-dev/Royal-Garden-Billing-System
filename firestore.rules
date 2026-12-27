@@ -190,6 +190,11 @@ service cloud.firestore {
       allow read, write: if isAdmin() || rt('mpay');
     }
 
+    // Vehicles and their e-tags: only the admin, or logins with the Vehicles right.
+    match /vehicles/{id} {
+      allow read, write: if isAdmin() || rt('etag');
+    }
+
     // Inbox: complaints, messages and payment screenshots between a plot and the office.
     // topic = complaint / payment / message. Residents only see and write their own plot's messages.
     // Complaints staff only see the topics the admin allows (complaints always, payments / general messages if ticked).
