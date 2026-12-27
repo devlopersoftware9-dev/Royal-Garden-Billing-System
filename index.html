@@ -238,6 +238,7 @@ input[type=file]{max-width:100%}
 .mmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;padding:14px}.mmenu button{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;min-height:112px;padding:14px 4px 10px;border:1px solid #d5dcda;border-bottom:3px solid #c5cecb;border-radius:16px;background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:650;line-height:1.25;cursor:pointer}.mmenu button:active{background:var(--pri2);transform:translateY(1px)}.mmenu button.on{border-color:var(--pri);background:var(--pri2)}
 .mmenu i{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:#fff}.mmenu i svg{width:26px;height:26px}.mmenu .badge{position:absolute;top:7px;right:7px}
 .mfoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}.mfoot .btn:not(.red){color:var(--ink)}.mfoot .btn{min-height:48px;text-align:center;text-decoration:none}
+.etno{display:inline-block;min-width:86px;text-align:center;border:1.5px solid var(--ink);border-radius:5px;padding:2px 9px;letter-spacing:.4px;white-space:nowrap}
 /* vehicles: five boxes on one line; on a phone the last one fills its line */
 @media(min-width:1100px){.grid.et5{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(max-width:699px){.grid.et5>:last-child{grid-column:1/-1}}
 /* phone: print preview */
@@ -392,7 +393,7 @@ const RIGHTS = [
   ["Plot receivable", [["prCalls", "Receivable calls", "Plot sales dues: call list, each party's call history and ledger, mobile numbers."], ["prUpload", "Upload receivable", "Upload the GL ledger every day; see upload history and the Google Sheet mistakes list."], ["prReport", "Receivable report", "Totals, aging of dues, company-wise, promises; print / Excel."]]],
   ["Shops rent", [["shops", "Shop rent bills", "Shops list, monthly rent bills, previous balance, fine, print and WhatsApp."]]],
   ["Monthly payments", [["mpay", "Monthly payments", "Money the office pays out every month: amounts and bank accounts. Private; give it only to the person who pays."]]],
-  ["Vehicles", [["etag", "Vehicles & e-tags", "Vehicle list with owner, plot and mobile, e-tag numbers, expiry and blocked tags; print / Excel."]]],
+  ["Vehicles", [["etag", "Vehicles & e-tags", "Vehicle list with owner, e-tag ID, register date and due date; print / Excel."]]],
   ["Data", [["backup", "Download backup", "Download all plots, readings and bills."]]]];
 const RLABEL = Object.fromEntries(RIGHTS.flatMap(g => g[1]).map(x => [x[0], x[1]]));
 const ROLE_RIGHTS = { reader: ["readings", "issues"], staff: ["inbox"], recovery: ["recovery"] };
@@ -540,7 +541,7 @@ function subscribeStaff() {
 let userSeq = 0;
 async function handleUser(u) {
   const seq = ++userSeq; // a later sign-in/out wins; an older, slower one is ignored
-  unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.calls = []; S.shops = []; S.shopBills = {}; S.shopSet = null; S.vehicles = []; S.etNew = null; S.etf = "all"; S.mpList = []; S.mpPays = {}; S.mpNew = null; S.mpf = "all"; S.mpReady = false; S.draft = {}; S.pr = null; S.prPending = null; S.chat = null; S.houses = []; S.settings = null;
+  unsubAll(); staffMsgUnsubs = []; staffKey = null; S.ifilter = "all"; S.waQ = null; closeModal(); S.bills = {}; S.billDocs = {}; S.billRuns = {}; S.readings = {}; S.proofs = []; S.users = []; S.msgs = []; S.calls = []; S.shops = []; S.shopBills = {}; S.shopSet = null; S.vehicles = []; S.etNew = null; S.etf = "all"; S.eto = ""; S.ett = ""; S.mpList = []; S.mpPays = {}; S.mpNew = null; S.mpf = "all"; S.mpReady = false; S.draft = {}; S.pr = null; S.prPending = null; S.chat = null; S.houses = []; S.settings = null;
   if (!u) {
     S.me = null; S.uid = null; S.owner = false;
     try { const d = await getDoc(doc(fs, "meta", "setup")); S.needsBootstrap = !d.exists(); } catch (e) { S.needsBootstrap = false; }
@@ -751,7 +752,7 @@ const SIDEG = [["", ["Dashboard"]], ["Water billing", ["Plots", "Readings", "Bil
 const navGroupOf = v => NAVG.find(g => g[2].some(x => x[0] === v));
 const NAV = [["home", "Dashboard", "home"], ["houses", "Plots", "plots"], ["readings", "Readings", "readings"], ["bills", "Bills", "bills"], ["pending", "Pending", "pending"]];
 const TITLES = { etags: "Vehicles & E-Tags", mplist: "Payment List", shops: "Shop Rent Bills", shoplist: "Shops List", issues: "Meter Issues", home: "Dashboard", houses: "Plots", readings: "Meter Readings", bills: "Bills", pending: "Pending Payments", settings: "Settings", logins: "Logins", inbox: "Inbox", colors: "Color Scheme", creport: "Complaints Report", recovery: "Recovery Calls", rreport: "Recovery Report", pr: "Receivable Calls", prrep: "Receivable Report", prdir: "Receivable Summary", prgrp: "Kept Out of Receivable", prmaster: "Plot Master", prup: "Upload Receivable", reports: "Reports & Prints", norights: "No access" };
-const DESC = { etags: "Every vehicle with its owner, plot and e-tag number, and which tags are missing, expiring or blocked.", mplist: "Everyone who is paid each month, with their account and usual amount.", shops: "Monthly rent bills of the shops: generate, type the previous balance, then print or send on WhatsApp.", shoplist: "Every shop with its tenant, mobile and monthly rent.", home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", pr: "Plot sales dues (from the accounts GL): who to call today, what each client said before, and their ledger.", prrep: "Plot sales receivable: total, how old the dues are, company-wise, promises and calls.", prmaster: "Every code from the GL uploads in one table (also cleared ones), with mobile numbers you can type in directly.", prgrp: "Codes the admin has approved to keep out of the receivable (e.g. group company plots). Their balance shows only here.", prdir: "One page: total receivable, what clients promised this month, what will realistically come in, and the risks. Print it as PDF.", prup: "Upload the GL ledger every day. Also the list of mistakes found in the old Google Sheet.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
+const DESC = { etags: "E-tag register: who owns each vehicle and when its tag is due.", mplist: "Everyone who is paid each month, with their account and usual amount.", shops: "Monthly rent bills of the shops: generate, type the previous balance, then print or send on WhatsApp.", shoplist: "Every shop with its tenant, mobile and monthly rent.", home: "Today's summary: readings done, money collected and what is still due.", houses: "The list of plots/houses: owner, mobile, marla, meter. Add or edit a plot here.", readings: "Enter this month's water meter readings, plot by plot.", bills: "Make the monthly bills, then print, PDF, WhatsApp or email them. Fines and previous balances are here too.", pending: "Every plot that still owes money, and payment screenshots waiting for your approval. Receive cash here.", recovery: "Phone calls and home visits for plots with dues: what the owner said and when they promised to pay.", issues: "Meter problems noted by the meter reader (leaks, broken meters).", inbox: "Complaints and messages from residents.", creport: "How many complaints came in and how fast they were solved.", logins: "Usernames and passwords for residents, the meter reader, recovery and office staff.", colors: "Change the app's colours.", settings: "Society details, rates, payment details and who can see what.", reports: "Every report and print in one place. Tap the one you need.", pr: "Plot sales dues (from the accounts GL): who to call today, what each client said before, and their ledger.", prrep: "Plot sales receivable: total, how old the dues are, company-wise, promises and calls.", prmaster: "Every code from the GL uploads in one table (also cleared ones), with mobile numbers you can type in directly.", prgrp: "Codes the admin has approved to keep out of the receivable (e.g. group company plots). Their balance shows only here.", prdir: "One page: total receivable, what clients promised this month, what will realistically come in, and the risks. Print it as PDF.", prup: "Upload the GL ledger every day. Also the list of mistakes found in the old Google Sheet.", rreport: "How much has come in against the opening balance, and against each bill made after it." };
 function viewAdmin() {
   const s = st();
   let body;
@@ -1568,7 +1569,7 @@ function rrSumPrint() {
 const uiSeg = (a, on, list) => `<div class="seg">${list.map(([v, l]) => `<button class="${on === v ? "on" : ""}" data-a="${a}" data-v="${v}">${l}</button>`).join("")}</div>`;
 const uiBox = (t, v, sub, o = {}) => `<${o.a ? `button data-a="${o.a}" data-v="${o.v ?? ""}"` : "div"} class="stat ${o.c || ""} ${o.on ? "on" : ""}"><span>${t}${o.a ? " ›" : ""}</span><b style="${o.col ? "color:var(--" + o.col + ")" : ""}">${v}</b>${o.bar != null ? `<div class="rrbar"><i style="width:${Math.max(0, Math.min(100, o.bar))}%"></i></div>` : ""}<em>${sub}</em></${o.a ? "button" : "div"}>`;
 const uiMenu = (t, items) => `<details class="dmenu"><summary class="btn sm">${t} ▾</summary><div>${items.filter(Boolean).join("")}</div></details>`;
-const uiSortOf = (view, def) => (S.sorts || {})[view] || { k: def, up: def === "no" };
+const uiSortOf = (view, def) => (S.sorts || {})[view] || { k: def, up: def === "no" || def === "owner" };
 const uiTh = (view, def, k, t, c = "") => { const so = uiSortOf(view, def), on = so.k === k; return `<th class="${c}"><button class="rrsort ${on ? "on" : ""}" data-a="srt" data-v="${view}|${def}|${k}" title="Sort by ${esc(t)}">${t}${on ? (so.up ? " ▲" : " ▼") : ""}</button></th>`; };
 /* get(row, key) gives the value to sort by; text is compared as text, plot numbers as plot numbers */
 function uiSort(view, def, rows, get) { const so = uiSortOf(view, def), d = so.up ? 1 : -1; return rows.slice().sort((a, b) => { const no = hsort({ no: get(a, "no") }, { no: get(b, "no") }); if (so.k === "no") return d * no; const x = get(a, so.k), y = get(b, so.k); return d * (typeof x === "string" || typeof y === "string" ? String(x).localeCompare(String(y)) : x - y) || no; }); }
@@ -2474,7 +2475,7 @@ function vReports() {
   ${rep("Payment list", "Everyone who is paid each month, with account and usual amount.", go("mplist", "Open", 1))}
   </div>` : ""}
   ${can("etag") ? `<div class="card"><h2>🚗 Vehicles</h2>
-  ${rep("Vehicles & e-tags", "Every vehicle with owner, plot, mobile and e-tag number. Print or Excel.", go("etags", "Open", 1))}
+  ${rep("Vehicles & e-tags", "Every vehicle with owner, e-tag ID and due date. Print or Excel.", go("etags", "Open", 1))}
   </div>` : ""}
   <div class="card"><h2>🛠 Residents &amp; meters</h2>
   ${rep("Complaints report", "Complaints received, solved and late, for any period. Print or Excel.", go("creport", "Open"))}
@@ -3802,109 +3803,100 @@ async function applyImport(mode) {
 }
 
 /* ============ Vehicles & e-tags ============ */
-const ETTYPES = ["Car", "Motorcycle", "Van / Jeep", "Pickup / Loader", "Rickshaw", "Other"], ETWHO = ["Resident", "Tenant", "Office", "Staff", "Shop", "Other"], ETSOON = 30;
+const ETTYPES = ["Car", "Bike", "Dala", "4 By 4"], ETSOON = 30;
 function listenEt() { listen(collection(fs, "vehicles"), q => { S.vehicles = q.docs.map(d => Object.assign({ id: d.id }, d.data())); }); }
 const etFlat = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function etState(x) {
-  if (x.blocked) return { k: "blocked", t: "Blocked", c: "b-unpaid" };
-  if (!x.tag) return { k: "none", t: "No e-tag yet", c: "b-none" };
-  if (x.expiry && x.expiry < todayISO()) return { k: "expired", t: "Expired", c: "b-unpaid" };
-  if (x.expiry && x.expiry <= addDays(todayISO(), ETSOON)) return { k: "soon", t: "Expires soon", c: "b-part" };
+  if (!x.tag) return { k: "none", t: "No E-Tag ID", c: "b-none" };
+  if (!x.expiry) return { k: "nodate", t: "Date missing", c: "b-none" };
+  if (x.expiry < todayISO()) return { k: "over", t: "Overdue", c: "b-unpaid" };
+  if (x.expiry <= addDays(todayISO(), ETSOON)) return { k: "soon", t: "Due soon", c: "b-part" };
   return { k: "ok", t: "Active", c: "b-paid" };
 }
-const etCar = x => [x.type, x.model, x.color].filter(Boolean).join(" · ");
-const etIn = (x, f) => { const k = etState(x).k; return f === "all" || k === f || (f === "exp" && (k === "soon" || k === "expired")); };
-/* The rows on the page: box filter + search (spaces and dashes in numbers do not matter) */
+const etIn = (x, f) => { const k = etState(x).k; return f === "all" || k === f || (f === "due" && (k === "soon" || k === "over")); };
+const etUniq = k => [...new Set((S.vehicles || []).map(x => x[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+/* The rows on the page: box, owner and type filters + search (spaces and dashes in numbers do not matter) */
 function etShown() {
   const q = S.q.trim().toLowerCase(), qf = etFlat(q);
-  return (S.vehicles || []).filter(x => etIn(x, S.etf || "all") && (!q || [x.reg, x.tag, x.owner, x.no, x.phone, x.model, x.color, x.who, x.note].join(" ").toLowerCase().includes(q) || (qf.length > 1 && [x.reg, x.tag, x.phone].some(v => etFlat(v).includes(qf)))));
+  return (S.vehicles || []).filter(x => etIn(x, S.etf || "all") && (!S.eto || x.owner === S.eto) && (!S.ett || x.type === S.ett) && (!q || [x.reg, x.tag, x.owner, x.type].join(" ").toLowerCase().includes(q) || (qf.length > 1 && [x.reg, x.tag].some(v => etFlat(v).includes(qf)))));
 }
-const etGet = (x, k) => k === "no" ? x.no || "" : k === "expiry" ? x.expiry || "9999" : String(x[k] || "");
-const etRows = () => uiSort("etags", "no", etShown(), etGet);
-/* The same registration number or the same e-tag number may be in the list only once */
+const etGet = (x, k) => k === "no" ? x.reg : k === "expiry" || k === "issued" ? x[k] || "9999" : String(x[k] || "");
+const etRows = () => uiSort("etags", "owner", etShown(), etGet);
+/* The same vehicle number or the same E-Tag ID may be in the list only once */
 function etDup(x, list, id) {
-  for (const o of list) { if (id && o.id === id) continue; if (x.reg && etFlat(o.reg) === etFlat(x.reg)) return { o, why: "vehicle number" }; if (x.tag && etFlat(o.tag) === etFlat(x.tag)) return { o, why: "e-tag number" }; }
+  for (const o of list) { if (id && o.id === id) continue; if (x.reg && etFlat(o.reg) === etFlat(x.reg)) return { o, why: "vehicle number" }; if (x.tag && etFlat(o.tag) === etFlat(x.tag)) return { o, why: "E-Tag ID" }; }
   return null;
 }
-const etDupText = d => `This ${d.why} is already added: ${[d.o.reg, d.o.owner, d.o.no ? "Plot " + d.o.no : ""].filter(Boolean).join(", ")}`;
+const etDupText = d => `This ${d.why} is already added: ${[d.o.reg, d.o.owner].filter(Boolean).join(", ")}`;
 function etPasteCard() {
-  return `<div class="card"><h2>Paste the vehicle list</h2><p class="muted" style="margin-top:0">Copy the table from Excel or Google Sheet with its headings. "Vehicle No" is needed; Type, Model, Colour, Owner, Plot, Mobile, E-Tag No, Issue Date, Expiry and Remarks are read if they are there. Dates are read as day-month-year.</p>
-  <form data-f="etPaste"><textarea name="t" rows="6" placeholder="Vehicle No	Type	Model	Colour	Owner	Plot	Mobile	E-Tag No	Issue Date	Expiry"></textarea><button class="btn pri" style="margin-top:10px">Check the rows</button></form></div>`;
+  return `<div class="card"><h2>Paste the vehicle list</h2><p class="muted" style="margin-top:0">Copy the table from Excel or Google Sheet with its headings. "Vehicle number" is needed; Owner, Type, E-Tag ID, Register date and Due date are read if they are there. Dates are read as day-month-year.</p>
+  <form data-f="etPaste"><textarea name="t" rows="6" placeholder="Vehicle number	Owner	Type	E-Tag ID	Register date	Due date"></textarea><button class="btn pri" style="margin-top:10px">Check the rows</button></form></div>`;
 }
 function vEtags() {
   const l = S.vehicles || [], n = f => l.filter(x => etIn(x, f)).length;
   if (!l.length) return `<div class="toolbar"><button class="btn pri" data-a="etEdit">+ Add vehicle</button></div>${etPasteCard()}`;
-  const f = S.etf || "all", T = etRows(), th = (k, t) => uiTh("etags", "no", k, t), none = "No vehicle matches", box = (k, t, sub, o) => uiBox(t, String(n(k)), sub, { a: "etF", v: k, on: f === k, ...o });
-  const st1 = x => { const e = etState(x); return `<span class="badge ${e.c}">${e.t}</span>`; };
-  return `<div class="grid rrc et5">${box("all", "All vehicles", "tap to see all")}${box("ok", "Active e-tags", "working now", { col: "grn" })}${box("none", "No e-tag yet", "tag to be issued")}${box("exp", "Expiring / expired", `within ${ETSOON} days or passed`, { c: n("exp") ? "due" : "" })}${box("blocked", "Blocked", "not allowed at the gate")}</div>
-  <div class="rdbar"><input id="q" type="search" placeholder="Search vehicle, e-tag, owner, plot or mobile…" value="${esc(S.q)}"><button class="btn sm" data-a="etCsv">Excel</button><button class="btn sm" data-a="etPasteOpen">Paste from sheet</button><button class="btn sm pri" data-a="etEdit">+ Add vehicle</button></div>
-  ${uiTable(th("reg", "Vehicle no.") + th("type", "Vehicle") + th("no", "Plot") + th("owner", "Owner") + "<th>Mobile</th>" + th("tag", "E-tag no.") + th("expiry", "Expiry") + "<th>Status</th>",
-    T.map(x => `<tr data-a="etEdit" data-id="${esc(x.id)}" style="cursor:pointer"><td><b>${esc(x.reg)}</b></td><td>${esc(etCar(x) || "—")}</td><td>${esc(x.no || "—")}</td><td class="ow" title="${esc(x.owner || "")}">${esc(x.owner || "—")}${x.who && x.who !== "Resident" ? `<span class="sm2">${esc(x.who)}</span>` : ""}</td><td>${esc(x.phone || "—")}</td><td>${esc(x.tag || "—")}</td><td>${x.expiry ? fmtDate(x.expiry) : "—"}</td><td>${st1(x)}</td></tr>`).join(""), none)}
-  ${uiList(T.map(x => `<div class="item" data-a="etEdit" data-id="${esc(x.id)}"><div class="m"><b>${esc(x.reg)}</b><small>${esc([x.no ? "Plot " + x.no : "", x.owner].filter(Boolean).join(" · ") || "—")}</small><small>${esc(etCar(x))}</small><small>${x.tag ? "E-tag " + esc(x.tag) : ""}${x.expiry ? " · till " + fmtDate(x.expiry) : ""}</small></div><div>${st1(x)}</div></div>`).join(""), none)}`;
+  const f = S.etf || "all", T = etRows(), th = (k, t) => uiTh("etags", "owner", k, t), none = "No vehicle matches", box = (k, t, sub, o) => uiBox(t, String(n(k)), sub, { a: "etF", v: k, on: f === k, ...o });
+  const bdg = x => { const e = etState(x); return `<span class="badge ${e.c}">${e.t}</span>`; }, na = '<span class="muted">Not added</span>', dt = v => v ? fmtDate(v) : na;
+  const pick = (k, t, on) => { const o = etUniq(k); if (on && !o.includes(on)) o.push(on); return `<select class="etPick" data-k="${k}" aria-label="${t}"><option value="">${t}</option>${o.map(v => `<option ${v === on ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`; };
+  return `<div class="grid rrc et5">${box("all", "All vehicles", "tap to see all")}${box("ok", "Active", "tag is valid", { col: "grn" })}${box("due", "Due / overdue", `within ${ETSOON} days or passed`, { c: n("due") ? "due" : "" })}${box("nodate", "Date missing", "due date not added")}${box("none", "No E-Tag ID", "tag not added")}</div>
+  <div class="rdbar"><input id="q" type="search" placeholder="Search vehicle number, E-Tag ID or owner…" value="${esc(S.q)}">${pick("owner", "All owners", S.eto)}${pick("type", "All types", S.ett)}<button class="btn sm" data-a="etCsv">Excel</button><button class="btn sm" data-a="etPasteOpen">Paste from sheet</button><button class="btn sm pri" data-a="etEdit">+ Add vehicle</button></div>
+  ${uiTable(th("no", "Vehicle number") + th("owner", "Owner") + th("type", "Type") + th("tag", "E-Tag ID") + th("issued", "Register date") + th("expiry", "Due date") + "<th>Status</th><th></th>",
+    T.map(x => `<tr><td><b class="etno">${esc(x.reg)}</b></td><td>${esc(x.owner || "—")}</td><td>${esc(x.type || "—")}</td><td>${x.tag ? esc(x.tag) : na}</td><td>${dt(x.issued)}</td><td>${dt(x.expiry)}</td><td>${bdg(x)}</td><td class="r"><button class="btn sm" data-a="etEdit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.reg)}">Edit</button></td></tr>`).join(""), none)}
+  ${uiList(T.map(x => `<div class="item" data-a="etEdit" data-id="${esc(x.id)}"><div class="m"><b>${esc(x.reg)}</b><small>${esc([x.owner, x.type].filter(Boolean).join(" · "))}</small><small>${x.tag ? "E-Tag " + esc(x.tag) : ""}${x.expiry ? (x.tag ? " · " : "") + "due " + fmtDate(x.expiry) : ""}</small></div><div>${bdg(x)}</div></div>`).join(""), none)}`;
 }
+document.addEventListener("change", e => { const t = e.target; if (!t.classList.contains("etPick")) return; S[t.dataset.k === "owner" ? "eto" : "ett"] = t.value; render(true); });
 function etEditModal(id) {
-  const x = (S.vehicles || []).find(v => v.id === id) || { type: "Car", who: "Resident" };
+  const x = (S.vehicles || []).find(v => v.id === id) || { type: "Car" };
   const inp = (n, t, a = "") => `<label class="f"><span>${t}</span><input type="text" name="${n}" value="${esc(x[n] || "")}" autocomplete="off" ${a}></label>`;
   const date = (n, t) => `<label class="f"><span>${t}</span><input type="date" name="${n}" value="${esc(x[n] || "")}"></label>`;
-  const sel = (n, t, l) => `<label class="f"><span>${t}</span><select name="${n}">${[...new Set(l.concat(x[n] || []))].map(v => `<option ${v === x[n] ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
   openModal(`<h3>${id ? esc(x.reg) : "Add vehicle"}<button class="x" data-a="close">×</button></h3><form data-f="etEdit" data-id="${esc(id || "")}"><div class="f2">
-  ${inp("reg", "Vehicle no.", 'required placeholder="ABC-123"')}${sel("type", "Type", ETTYPES)}${inp("model", "Make and model", 'placeholder="Toyota Corolla 2020"')}${inp("color", "Colour")}
-  ${inp("no", "Plot no.", 'list="etPlots"')}${sel("who", "Belongs to", ETWHO)}${inp("owner", "Owner name")}${inp("phone", "Mobile", 'inputmode="tel" placeholder="03xx-xxxxxxx"')}
-  ${inp("tag", "E-tag no.", 'placeholder="Leave empty if not issued"')}${date("issued", "Issue date")}${date("expiry", "Expiry date (if any)")}${inp("note", "Remarks")}</div>
-  <datalist id="etPlots">${S.houses.slice().sort(hsort).map(h => `<option value="${esc(h.no)}">${esc(h.owner || "")}</option>`).join("")}</datalist>
-  <label class="toggle" style="margin-bottom:12px"><input type="checkbox" name="blocked" ${x.blocked ? "checked" : ""}><span><b>Blocked</b><small>Tick when the tag is lost, or the vehicle is sold or not allowed.</small></span></label>
+  ${inp("reg", "Vehicle number", 'required placeholder="ABC-123"')}${inp("owner", "Owner", 'list="etOwners"')}
+  <label class="f"><span>Type</span><select name="type">${[...new Set(ETTYPES.concat(etUniq("type"), "Other"))].map(v => `<option ${v === x.type ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>${inp("tag", "E-Tag ID", 'placeholder="Leave empty if there is none"')}
+  ${date("issued", "Register date")}${date("expiry", "Due date")}</div>
+  <datalist id="etOwners">${etUniq("owner").map(v => `<option value="${esc(v)}">`).join("")}</datalist>
   <button class="btn pri block">Save</button>${id ? `<button type="button" class="btn red block" style="margin-top:8px" data-a="etDel" data-id="${esc(id)}">Delete vehicle</button>` : ""}</form>`);
 }
-/* Plot typed in the form: fill the owner and mobile from the plots list, only where they are still empty */
-document.addEventListener("change", e => {
-  const f = e.target.name === "no" && e.target.closest("form[data-f=etEdit]"); if (!f) return;
-  const h = S.houses.find(y => etFlat(y.no) === etFlat(e.target.value)); if (!h || !e.target.value.trim()) return;
-  if (!f.owner.value.trim()) f.owner.value = h.owner || ""; if (!f.phone.value.trim()) f.phone.value = h.phone || "";
-});
 const etId = () => "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 async function etSave(f, fd) {
   const id = f.dataset.id, g = n => String(fd.get(n) || "").trim().replace(/\s+/g, " ");
-  const d = { reg: g("reg").toUpperCase(), type: g("type"), model: g("model"), color: g("color"), no: g("no"), who: g("who"), owner: g("owner"), phone: g("phone"), tag: g("tag"), issued: g("issued"), expiry: g("expiry"), note: g("note"), blocked: !!fd.get("blocked"), by: meName(), at: new Date().toISOString() };
+  const d = { reg: g("reg").toUpperCase(), owner: g("owner"), type: g("type"), tag: g("tag"), issued: g("issued"), expiry: g("expiry"), by: meName(), at: new Date().toISOString() };
   if (!etFlat(d.reg)) return toast("Write the vehicle number");
-  if (d.issued && d.expiry && d.expiry < d.issued) return toast("The expiry date is before the issue date");
+  if (d.issued && d.expiry && d.expiry < d.issued) return toast("The due date is before the register date");
   const dp = etDup(d, S.vehicles || [], id); if (dp) return toast(etDupText(dp));
   if (f.dataset.busy) return; f.dataset.busy = "1"; const ok = await write(() => D.saveVehicles([{ id: id || etId(), d }])); delete f.dataset.busy;
   if (ok) { closeModal(); render(true); toast(d.reg + " saved"); }
 }
 function etParse(t) {
   const rows = String(t || "").split(/\r?\n/).map(l => l.split("\t").map(c => c.trim())).filter(r => r.some(Boolean));
-  const RE = { tag: /tag/i, issued: /issue/i, expiry: /expir|valid/i, phone: /mobile|phone|cell|contact/i, no: /plot|house/i, owner: /owner|name/i, type: /type/i, model: /model|make/i, color: /colou?r/i, note: /remark|note/i, reg: /vehicle|reg|car|plate/i };
-  const hi = rows.findIndex(r => r.filter(c => Object.values(RE).some(re => re.test(c))).length >= 2 && r.some(c => RE.reg.test(c))); if (hi < 0) return { noHead: true };
-  const ix = {}; rows[hi].forEach((c, i) => { // "Tag Issue Date" is a date, "Vehicle Type" is the type: the more exact word wins
-    const k = ["issued", "expiry", "tag", "phone", "no", "type", "model", "color", "owner", "note", "reg"].find(n => RE[n].test(c) && ix[n] === undefined); if (k) ix[k] = i; });
+  const RE = { issued: /issue|register(?!.*(no|num))|start/i, expiry: /due|expir|valid/i, tag: /tag/i, type: /type/i, owner: /owner|name/i, reg: /vehicle|reg|car|plate/i }; // the more exact word is tried first: "Register date" is a date, "Vehicle type" the type
+  const hi = rows.findIndex(r => r.filter(c => Object.values(RE).some(re => re.test(c))).length >= 2 && r.some(c => /vehicle|reg|car|plate/i.test(c))); if (hi < 0) return { noHead: true };
+  const ix = {}; rows[hi].forEach((c, i) => { const k = Object.keys(RE).find(n => RE[n].test(c) && ix[n] === undefined); if (k) ix[k] = i; });
   if (ix.reg === undefined) return { noHead: true };
   const good = [], bad = [];
   rows.slice(hi + 1).forEach(r => {
-    const g = k => ix[k] === undefined ? "" : (r[ix[k]] || "").replace(/\s+/g, " "), x = {};
-    Object.keys(RE).forEach(k => { if (ix[k] !== undefined) x[k] = g(k); });
+    const x = {}; Object.keys(ix).forEach(k => { const v = (r[ix[k]] || "").replace(/\s+/g, " "); x[k] = /^([-–—]+|not added)$/i.test(v) ? "" : v; });
     if (!etFlat(x.reg)) return bad.push(r.filter(Boolean).join(" ") + ": no vehicle number");
-    x.reg = x.reg.toUpperCase(); if (/^[-–—]+$/.test(x.tag || "")) x.tag = "";
     const wrong = ["issued", "expiry"].filter(k => x[k] && !(x[k] = prDate(x[k], true))); if (wrong.length) return bad.push(x.reg + ": date not readable");
     good.push(x);
   });
   return { good, bad };
 }
 function etPreview(t) {
-  const { good, bad, noHead } = etParse(t); if (noHead) return toast("Copy the table with its headings (Vehicle No and at least one more).");
+  const { good, bad, noHead } = etParse(t); if (noHead) return toast("Copy the table with its headings (Vehicle number and at least one more).");
   const list = (S.vehicles || []).slice(), out = []; S.etNew = [];
   good.forEach(x => {
-    const o = (S.vehicles || []).find(y => etFlat(y.reg) === etFlat(x.reg)), dp = etDup(x, list, o && o.id); if (dp) return out.push(x.reg + ": " + etDupText(dp));
     if (S.etNew.some(y => etFlat(y.d.reg) === etFlat(x.reg))) return out.push(x.reg + ": twice in the pasted table");
+    const o = (S.vehicles || []).find(y => etFlat(y.reg) === etFlat(x.reg)), dp = etDup(x, list, o && o.id); if (dp) return out.push(x.reg + ": " + etDupText(dp));
     const keep = {}; Object.entries(x).forEach(([k, v]) => { if (v) keep[k] = v; }); // an empty cell never wipes what is already saved
-    const { id: oid, ...od } = o || {}, d = Object.assign({ type: "", model: "", color: "", no: "", who: "Resident", owner: "", phone: "", tag: "", issued: "", expiry: "", note: "", blocked: false }, od, keep, { by: meName(), at: new Date().toISOString() });
+    const { id: oid, ...od } = o || {}, d = Object.assign({ owner: "", type: "", tag: "", issued: "", expiry: "" }, od, keep, { by: meName(), at: new Date().toISOString() });
     const rec = { id: oid || etId(), d }; S.etNew.push(rec); const i = list.findIndex(y => y.id === rec.id); if (i >= 0) list.splice(i, 1); list.push(Object.assign({ id: rec.id }, d));
   });
   const L = S.etNew, up = L.filter(x => (S.vehicles || []).some(y => y.id === x.id)).length, no = bad.concat(out);
   openModal(`<h3>${L.length} vehicles<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">${L.length - up} new, ${up} already in the list (will be updated).</p>${no.length ? `<div class="note" role="alert"><b>${no.length} left out:</b><br>${no.map(esc).join("<br>")}</div>` : ""}
-  <div style="overflow:auto;max-height:50dvh"><table class="tbl rrd"><thead><tr><th>Vehicle no.</th><th>Vehicle</th><th>Plot</th><th>Owner</th><th>Mobile</th><th>E-tag no.</th><th>Issued</th><th>Expiry</th></tr></thead><tbody>${L.map(({ d }) => `<tr><td><b>${esc(d.reg)}</b></td><td>${esc(etCar(d))}</td><td>${esc(d.no)}</td><td>${esc(d.owner)}</td><td>${esc(d.phone)}</td><td>${esc(d.tag)}</td><td>${fmtDate(d.issued)}</td><td>${fmtDate(d.expiry)}</td></tr>`).join("")}</tbody></table></div>${L.length ? `<button class="btn pri block" style="margin-top:12px" data-a="etPasteGo">Save ${L.length} vehicles</button>` : ""}`, true);
+  <div style="overflow:auto;max-height:50dvh"><table class="tbl rrd"><thead><tr><th>Vehicle number</th><th>Owner</th><th>Type</th><th>E-Tag ID</th><th>Register date</th><th>Due date</th></tr></thead><tbody>${L.map(({ d }) => `<tr><td><b>${esc(d.reg)}</b></td><td>${esc(d.owner)}</td><td>${esc(d.type)}</td><td>${esc(d.tag)}</td><td>${fmtDate(d.issued)}</td><td>${fmtDate(d.expiry)}</td></tr>`).join("")}</tbody></table></div>${L.length ? `<button class="btn pri block" style="margin-top:12px" data-a="etPasteGo">Save ${L.length} vehicles</button>` : ""}`, true);
 }
 async function etPasteGo() { const l = S.etNew || []; if (l.length && await write(() => D.saveVehicles(l))) { S.etNew = null; closeModal(); render(true); toast(l.length + " vehicles saved"); } }
-function etCsv() { prCsvDl("vehicles-e-tags-" + todayISO() + ".csv", ["Vehicle No", "Type", "Model", "Colour", "Plot", "Owner", "Belongs to", "Mobile", "E-Tag No", "Issue Date", "Expiry", "Status", "Remarks"], etRows().map(x => [x.reg, x.type, x.model, x.color, x.no, x.owner, x.who, x.phone, x.tag, fmtDate(x.issued), fmtDate(x.expiry), etState(x).t, x.note].map(v => v || ""))); }
+function etCsv() { prCsvDl("vehicles-e-tags-" + todayISO() + ".csv", ["Vehicle number", "Owner", "Type", "E-Tag ID", "Register date", "Due date", "Status"], etRows().map(x => [x.reg, x.owner, x.type, x.tag, fmtDate(x.issued), fmtDate(x.expiry), etState(x).t].map(v => v || ""))); }
 
 /* ============ events ============ */
 document.addEventListener("click", async e => {
@@ -3986,7 +3978,7 @@ document.addEventListener("click", async e => {
     case "etPasteOpen": openModal(`<h3>Paste from sheet<button class="x" data-a="close">×</button></h3>` + etPasteCard(), true); break;
     case "etPasteGo": t.disabled = true; await etPasteGo(); t.disabled = false; break;
     case "etCsv": etCsv(); break;
-    case "etDel": if (await ask("Delete this vehicle?", "The vehicle and its e-tag number leave the list. If the tag is only stopped, use \"Blocked\" instead.", "Delete", true)) { if (await write(() => D.delVehicle(id))) { closeModal(); render(true); toast("Vehicle deleted"); } } break;
+    case "etDel": if (await ask("Delete this vehicle?", "The vehicle and its e-tag number leave the list. This cannot be undone.", "Delete", true)) { if (await write(() => D.delVehicle(id))) { closeModal(); render(true); toast("Vehicle deleted"); } } break;
     case "mpEdit": mpEditModal(id, t.dataset.v); break;
     case "mpPasteOpen": openModal(`<h3>Paste from sheet<button class="x" data-a="close">×</button></h3>` + mpPasteCard(), true); break;
     case "mpCopyNo": try { await navigator.clipboard.writeText(t.dataset.v); toast("Copied " + t.dataset.v); } catch (e) { toast("Could not copy. Select the number and copy it by hand."); } break;
