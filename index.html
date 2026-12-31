@@ -3109,7 +3109,8 @@ function waLink(m, b) {
   const s = st(), doc = S.bills[m], bal = balance(b);
   let t = `Dear ${b.owner || "Resident"},\n${s.name} — ${mLabel(m)} bill for Plot ${b.no}:\n`;
   t += `Maintenance charges: ${money(b.marlaCharge)}\nWater (${b.units} units): ${money(b.water)}\n`;
-  if (num(b.arrears)) t += `Previous balance: ${money(b.arrears)}\n`;
+  if (num(b.arrears) < 0) t += `Advance paid: ${money(b.arrears)}\n`;
+  else if (num(b.arrears)) { const d = duesOf(m, b); d.bills.forEach(q => { t += `${mLabel(q.m)} bill (not paid): ${money(q.due)}\n`; }); if (d.open > 0) t += `Opening balance: ${money(d.open)}\n`; }
   if (num(b.fine)) t += `Late fine: ${money(b.fine)}\n`;
   t += `Total payable: ${money(b.total)}\n`; if (num(b.paid)) t += `Paid: ${money(b.paid)}\nBalance due: ${money(bal)}\n`;
   t += `Due date: ${fmtDate(doc.dueDate)}\n`;
@@ -3207,6 +3208,20 @@ let fontP = null;
 function fontsReady() { if (!fontP) fontP = Promise.race([Promise.all([document.fonts.load('400 30px Inter'), document.fonts.load('700 30px Inter')]).catch(() => { }), new Promise(r => setTimeout(r, 4000))]); return fontP; }
 const imgCache = {};
 function loadImg(src) { if (!src) return Promise.resolve(null); if (!imgCache[src]) imgCache[src] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); return imgCache[src]; }
+/* What the plot was billed for one month alone, without anything carried in */
+const ownBill = b => r2(num(b.marlaCharge) + num(b.water) + num(b.fine));
+/* Previous balance of a bill, told apart: every earlier bill that is still unpaid (newest first) and the opening balance.
+   Payments clear the opening balance first, then the oldest bill, as in the Recovery report; so what is left belongs to the newest bills. */
+function duesOf(m, b) {
+  let left = num(b.arrears); const bills = [];
+  if (left > 0) for (const pm of billMonths().filter(x => x < m).reverse()) {
+    const p = S.bills[pm].b && S.bills[pm].b[b.hid]; if (!p) continue; if (left <= 0) break;
+    const own = ownBill(p), due = r2(Math.min(left, own)); if (due > 0) bills.push({ m: pm, own, due, got: num(p.paid) }); left = r2(left - due);
+  }
+  return { bills, open: left };
+}
+/* The last 12 bills before this one, newest first */
+const billHist = (m, hid) => billMonths().filter(x => x < m && S.bills[x].b && S.bills[x].b[hid]).reverse().slice(0, 12).map(x => ({ m: x, b: S.bills[x].b[hid] }));
 async function billCanvas(m, b) {
   await fontsReady();
   const s = st(), doc = S.bills[m];
@@ -3224,43 +3239,73 @@ async function billCanvas(m, b) {
   tx(mLabel(m).toUpperCase(), R, 66, 38, { bold: true, color: "#fff", align: "right" });
   tx("Billing month", R, 112, 21, { color: TV.soft2, align: "right" });
   // info box
-  let y = 200; x.strokeStyle = "#d5dedb"; x.lineWidth = 2; x.strokeRect(L, y, W - 2 * L, 260);
-  const kv = (label, val, left, yy) => { tx(label, left, yy, 22, { color: "#66736e" }); tx(String(val), left, yy + 32, 28, { bold: true, max: (W - 2 * L) / 3 - 40 }); };
+  let y = 200; x.strokeStyle = "#d5dedb"; x.lineWidth = 2; x.strokeRect(L, y, W - 2 * L, 214);
+  const kv = (label, val, left, yy) => { tx(label, left, yy, 20, { color: "#66736e" }); tx(String(val), left, yy + 28, 26, { bold: true, max: (W - 2 * L) / 3 - 40 }); };
   const c1 = L + 30, c2 = L + 30 + (W - 2 * L) / 3, c3 = L + 30 + 2 * (W - 2 * L) / 3;
-  kv("Plot No.", b.no, c1, y + 36); kv("Street No.", b.street || "-", c2, y + 36); kv("Area", b.marla + " marla", c3, y + 36);
-  kv("Owner", b.owner || "-", c1, y + 116); kv("Subscriber Code", b.code || "-", c2, y + 116); kv("Meter No.", b.meter || "-", c3, y + 116);
-  kv("Issue Date", fmtDate((doc.generatedAt || "").slice(0, 10)), c1, y + 196); kv("Due Date", fmtDate(doc.dueDate), c2, y + 196); kv("Bill Status", status(b).t, c3, y + 196);
-  // table
-  y = 490;
-  x.fillStyle = P; x.fillRect(L, y, W - 2 * L, 60);
-  tx("Description", L + 25, y + 30, 26, { bold: true, color: "#fff" }); tx("Amount", R - 25, y + 30, 26, { bold: true, color: "#fff", align: "right" });
-  y += 60;
-  const line = () => { x.strokeStyle = "#e2e8e6"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L, y); x.lineTo(W - L, y); x.stroke(); };
-  const row = (label, amt, o = {}) => {
-    const h = o.h || 58; if (o.bg) { x.fillStyle = o.bg; x.fillRect(L, y, W - 2 * L, h); }
-    const w = tx(label, L + 25, y + h / 2, o.size || 26, { bold: o.bold, color: o.color });
-    if (o.detail) tx(o.detail, L + 25 + w + 14, y + h / 2, 22, { color: "#66736e" });
-    if (amt !== null && amt !== undefined) tx(rs(amt), R - 25, y + h / 2, o.size || 26, { bold: true, color: o.color, align: "right" });
-    y += h; line();
+  kv("Plot No.", b.no, c1, y + 26); kv("Street No.", b.street || "-", c2, y + 26); kv("Area", b.marla + " marla", c3, y + 26);
+  kv("Owner", b.owner || "-", c1, y + 92); kv("Subscriber Code", b.code || "-", c2, y + 92); kv("Meter No.", b.meter || "-", c3, y + 92);
+  kv("Issue Date", fmtDate((doc.generatedAt || "").slice(0, 10)), c1, y + 158); kv("Due Date", fmtDate(doc.dueDate), c2, y + 158); kv("Bill Status", status(b).t, c3, y + 158);
+  // left: what is payable; right: the last 12 months, like an electricity or gas bill
+  // the payment lines below decide how much room there is; the rows get lower when a bill has many of them
+  const payN = Math.min(6, (s.jazzNumber ? (s.jazzTitle ? 2 : 1) : 0) + (s.bankName || s.bankAcc ? 1 + (s.bankTitle ? 1 : 0) + (s.bankAcc ? 1 : 0) + (s.iban ? 1 : 0) : 0)) || 1;
+  const top = 438, maxEnd = 1290 - Math.max(payN * 40, s.qr ? 226 : 0) - 150, LW = 640, HX = L + LW + 24, HW = R - HX, LR = L + LW, MUT = "#66736e";
+  const head = (px, w, a, z) => { x.fillStyle = P; x.fillRect(px, top, w, 50); tx(a, px + 18, top + 25, 23, { bold: true, color: "#fff" }); if (z) tx(z, px + w - 18, top + 25, 21, { bold: true, color: "#fff", align: "right" }); };
+  head(L, LW, mLabel(m) + " charges", "Amount"); y = top + 50;
+  const line = () => { x.strokeStyle = "#e2e8e6"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L, y); x.lineTo(LR, y); x.stroke(); };
+  const rows = [], row = (label, amt, o = {}) => rows.push([label, amt, o]), rowH = o => o.h || (o.sub ? 66 : 48);
+  const drawRow = (label, amt, o, k) => {
+    const h = rowH(o) * k, my = o.sub ? y + h / 2 - 11 : y + h / 2;
+    if (o.band) { x.fillStyle = "#fdeeec"; x.fillRect(L, y, LW, h); tx(label, L + 18, y + h / 2, 20, { bold: true, color: "#b3261e" }); y += h; line(); return; } if (o.bg) { x.fillStyle = o.bg; x.fillRect(L, y, LW, h); }
+    tx(label, L + 18, my, o.size || 23, { bold: o.bold, color: o.color, max: LW - 200 });
+    if (o.sub) tx(o.sub, L + 18, y + h / 2 + 15, 18, { color: o.subc || MUT, max: LW - 200 });
+    tx(rs(amt), LR - 18, y + h / 2, o.size || 23, { bold: true, color: o.color, align: "right" }); y += h; line();
   };
-  row("Maintenance charges", b.marlaCharge, { detail: "(" + b.marla + " marla × " + rateTxt(b.marlaRate) + ")" });
-  row("Water charges", b.water, { detail: b.noReading ? "" : "(" + b.units + " units × " + rateTxt(b.unitRate) + ")" });
-  x.fillStyle = "#f6f9f8"; x.fillRect(L, y, W - 2 * L, 52);
-  if (b.noReading) tx("No meter reading this month — the units will be billed next month.", L + 25, y + 26, 21, { color: "#8a5a00" });
-  else { let px = L + 25; [["Previous reading", b.prev], ["Current reading", b.curr], ["Units used", b.units]].forEach(([l, v]) => { const w = tx(l + ":", px, y + 26, 21, { color: "#66736e" }); const w2 = tx(v, px + w + 10, y + 26, 22, { bold: true }); px += w + w2 + 60; }); }
-  y += 52; line();
-  const arr = num(b.arrears);
-  row(arr < 0 ? "Advance payment (deducted)" : "Previous balance (arrears)", arr);
-  row("Late fine", num(b.fine));
-  const totalY = y;
-  row("Total amount payable", b.total, { bg: TV.pri2, bold: true, size: 31, h: 72, color: P });
-  if (num(b.paid) > 0) { row("Amount paid", b.paid, { color: "#1b7a3d" }); row("Balance due", balance(b), { bold: true, color: balance(b) > 0 ? "#b3261e" : "#1b7a3d" }); }
+  row("Maintenance charges", b.marlaCharge, { sub: b.marla + " marla × " + rateTxt(b.marlaRate) });
+  row("Water charges", b.water, b.noReading ? { sub: "No meter reading, the units will be billed next month", subc: "#8a5a00" } : { sub: `Reading ${b.prev} → ${b.curr}  =  ${b.units} units × ${rateTxt(b.unitRate)}` });
+  if (num(b.fine)) row("Late fine", num(b.fine));
+  row(mLabel(m) + " bill", ownBill(b), { bold: true, bg: "#f1f5f4" });
+  const arr = num(b.arrears), dues = duesOf(m, b), RED = "#b3261e";
+  if (arr < 0) row("Advance paid (deducted)", arr, { color: "#1b7a3d" });
+  else if (arr > 0) {
+    row("Previous dues, not paid", null, { band: 1, h: 40 });
+    const room = maxEnd - top - 50 - rows.reduce((t, q) => t + rowH(q[2]), 0) - 64 - (num(b.paid) > 0 ? 96 : 0) - (dues.open > 0 ? 66 : 0), fit = Math.max(1, Math.min(3, Math.floor(room / (66 * .8))));
+    const list = dues.bills.length > fit ? dues.bills.slice(0, Math.max(1, fit - 1)) : dues.bills, old = dues.bills.slice(list.length);
+    list.forEach(d => row(mLabel(d.m) + " bill", d.due, { sub: d.due < d.own ? `Bill was ${rs(d.own)}, ${rs(r2(d.own - d.due))} is paid` : d.got > 0 ? `${rs(d.got)} received, used for older dues` : `Bill was ${rs(d.own)}, payment not received` }));
+    if (old.length) row(old.length > 1 ? `${old.length} older bills` : "Older bill", r2(old.reduce((t, d) => t + d.due, 0)), { sub: old.length > 1 ? mLabel(old[old.length - 1].m) + " to " + mLabel(old[0].m) : mLabel(old[0].m) });
+    if (dues.open > 0) { const first = billMonths().find(z => S.bills[z].b && S.bills[z].b[b.hid]); row("Opening balance", dues.open, { sub: "Old balance before " + mLabel(first && first < m ? first : m) }); }
+  }
+  row("Total payable", b.total, { bg: TV.pri2, bold: true, size: 29, h: 64, color: P });
+  if (num(b.paid) > 0) { row("Amount paid", b.paid, { color: "#1b7a3d" }); row("Balance due", balance(b), { bold: true, color: balance(b) > 0 ? RED : "#1b7a3d" }); }
+  const rk = Math.max(.66, Math.min(1, (maxEnd - y) / rows.reduce((t, q) => t + rowH(q[2]), 0))); let totalY = y;
+  rows.forEach(q => { if (q[0] === "Total payable") totalY = y; drawRow(q[0], q[1], q[2], rk); });
+  const leftEnd = y;
+  // history
+  head(HX, HW, "Last 12 months");
+  const hist = billHist(m, b.hid), HR = Math.max(26, Math.min(34, (maxEnd - top - 82) / Math.max(1, hist.length + (hist.length < 12 ? 1 : 0)))), cx = [HX + 12, HX + 152, HX + 242, HX + 332, HX + HW - 10]; let hy = top + 50;
+  x.fillStyle = "#f1f5f4"; x.fillRect(HX, hy, HW, 32); ["Month", "Units", "Bill", "Paid", "Balance"].forEach((t, k) => tx(t, cx[k], hy + 16, 17, { bold: true, color: MUT, align: k ? "right" : "left" })); hy += 32;
+  const nn = v => acc(v);
+  hist.forEach(({ m: hm, b: h }, k) => {
+    if (k % 2) { x.fillStyle = "#f8faf9"; x.fillRect(HX, hy, HW, HR); }
+    const due = balance(h) > 0;
+    tx(mLabel(hm), cx[0], hy + HR / 2, 18, { bold: true }); tx(h.noReading ? "—" : h.units, cx[1], hy + HR / 2, 18, { align: "right" }); tx(nn(ownBill(h)), cx[2], hy + HR / 2, 18, { align: "right" });
+    tx(num(h.paid) ? nn(h.paid) : "Not paid", cx[3], hy + HR / 2, num(h.paid) ? 18 : 16, { align: "right", color: num(h.paid) ? "#1b7a3d" : RED }); tx(nn(balance(h)), cx[4], hy + HR / 2, 18, { bold: true, align: "right", color: due ? "#16201c" : "#1b7a3d" }); hy += HR;
+  });
+  if (hist.length && hist.length < 12) { const f0 = hist[hist.length - 1].b; tx("Opening balance", cx[0], hy + HR / 2, 18, { color: MUT }); tx(nn(f0.arrears), cx[4], hy + HR / 2, 18, { bold: true, align: "right" }); hy += HR; }
+  if (!hist.length) { tx("This is the first bill of this plot.", cx[0], hy + 24, 18, { color: MUT }); hy += 48; }
+  // units used, as bars
+  const bars = [...hist].reverse().concat([{ m, b }]).filter(h => !h.b.noReading), bh = 96, by = Math.max(hy + 58, 0);
+  if (bars.length > 1 && by + bh + 26 < Math.max(maxEnd, leftEnd)) {
+    tx("Water units used", cx[0], hy + 26, 18, { bold: true, color: MUT }); const mx = Math.max(1, ...bars.map(h => num(h.b.units))), bw = Math.min(54, (HW - 24) / bars.length), sh = v => mLabel(v).slice(0, 3);
+    bars.forEach((h, k) => { const px = HX + 12 + k * bw, v = num(h.b.units), z = Math.max(2, v / mx * (bh - 22)); x.fillStyle = h.m === m ? P : TV.soft2; x.fillRect(px + 4, by + bh - z, bw - 8, z); tx(v, px + bw / 2, by + bh - z - 11, 14, { align: "center", bold: true }); tx(sh(h.m), px + bw / 2, by + bh + 14, 14, { align: "center", color: MUT }); });
+    hy = by + bh + 30;
+  }
+  x.strokeStyle = "#d5dedb"; x.lineWidth = 2; x.strokeRect(L, top, LW, leftEnd - top); x.strokeRect(HX, top, HW, hy - top);
   // due
-  y += 20;
-  x.fillStyle = "#fff3dc"; x.fillRect(L, y, W - 2 * L, 64);
-  const w = tx("Due date:", L + 25, y + 32, 28, { bold: true, color: "#7a4500" }); tx(fmtDate(doc.dueDate), L + 25 + w + 14, y + 32, 28, { bold: true, color: "#7a4500" });
-  tx("A late fine may apply after the due date.", R - 25, y + 32, 21, { color: "#7a4500", align: "right" });
-  y += 92;
+  y = Math.max(leftEnd, hy) + 16;
+  x.fillStyle = "#fff3dc"; x.fillRect(L, y, W - 2 * L, 52);
+  const w = tx("Due date:", L + 25, y + 26, 26, { bold: true, color: "#7a4500" }); tx(fmtDate(doc.dueDate), L + 25 + w + 14, y + 26, 26, { bold: true, color: "#7a4500" });
+  tx("A late fine may apply after the due date.", R - 25, y + 26, 20, { color: "#7a4500", align: "right" });
+  y += 72;
   // payment section
   tx("How to pay", L, y + 12, 30, { bold: true, color: P }); y += 52;
   const qr = await loadImg(s.qr); const qs = 210;
@@ -3271,7 +3316,7 @@ async function billCanvas(m, b) {
   let ly = y + 6; lines.slice(0, 6).forEach(([l, v]) => { tx(l + ":", L, ly, 22, { color: "#66736e" }); tx(String(v), L + 210, ly, 25, { bold: true, max: R - qs - 40 - (L + 210) }); ly += 40; });
   if (qr) { const sc = Math.min(qs / qr.width, qs / qr.height); const dw = qr.width * sc, dh = qr.height * sc, qx = R - qs; x.drawImage(qr, qx + (qs - dw) / 2, y - 14 + (qs - dh) / 2, dw, dh); x.strokeStyle = "#d5dedb"; x.strokeRect(qx - 6, y - 20, qs + 12, qs + 12); tx("Scan to pay", qx + qs / 2, y + qs + 16, 20, { color: "#66736e", align: "center" }); }
   // paid stamp
-  if (balance(b) <= 0) { x.save(); x.translate(700, totalY - 60); x.rotate(-0.18); x.strokeStyle = "rgba(27,122,61,.7)"; x.lineWidth = 5; x.strokeRect(-105, -40, 210, 80); tx("PAID", 0, 2, 44, { bold: true, color: "rgba(27,122,61,.8)", align: "center" }); x.restore(); }
+  if (balance(b) <= 0) { x.save(); x.translate(L + 330, totalY - 60); x.rotate(-0.18); x.strokeStyle = "rgba(27,122,61,.7)"; x.lineWidth = 5; x.strokeRect(-105, -40, 210, 80); tx("PAID", 0, 2, 44, { bold: true, color: "rgba(27,122,61,.8)", align: "center" }); x.restore(); }
   // customer note
   const OT = 1350;
   tx("After paying, please send the receipt or a screenshot on WhatsApp" + (s.phone ? ": " + s.phone : "."), W / 2, OT - 46, 22, { color: "#3b4a45", align: "center" });
