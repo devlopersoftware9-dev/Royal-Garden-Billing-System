@@ -3109,7 +3109,8 @@ function waLink(m, b) {
   const s = st(), doc = S.bills[m], bal = balance(b);
   let t = `Dear ${b.owner || "Resident"},\n${s.name} — ${mLabel(m)} bill for Plot ${b.no}:\n`;
   t += `Maintenance charges: ${money(b.marlaCharge)}\nWater (${b.units} units): ${money(b.water)}\n`;
-  if (num(b.arrears)) t += `Previous balance: ${money(b.arrears)}\n`;
+  if (num(b.arrears) < 0) t += `Advance paid: ${money(b.arrears)}\n`;
+  else if (num(b.arrears)) { const d = duesOf(m, b); d.bills.forEach(q => { t += `${mLabel(q.m)} bill (not paid): ${money(q.due)}\n`; }); if (d.open > 0) t += `Opening balance: ${money(d.open)}\n`; }
   if (num(b.fine)) t += `Late fine: ${money(b.fine)}\n`;
   t += `Total payable: ${money(b.total)}\n`; if (num(b.paid)) t += `Paid: ${money(b.paid)}\nBalance due: ${money(bal)}\n`;
   t += `Due date: ${fmtDate(doc.dueDate)}\n`;
