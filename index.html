@@ -104,7 +104,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .amt{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;white-space:nowrap}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;white-space:nowrap}
 .b-paid{background:var(--grn2);color:var(--grn)}
-.b-unpaid{background:var(--red2);color:var(--red)}
+.b-unpaid{background:var(--red2);color:var(--red)}.rderr{color:var(--amb);white-space:normal;line-height:1.35}.rderr b{display:inline!important}td .rderr{min-width:190px}
 .b-part{background:var(--amb2);color:var(--amb)}
 .b-carried{background:#eceff1;color:#546e7a}
 .b-sold{background:var(--pri2);color:var(--pri)}
@@ -805,7 +805,7 @@ const D = {
     const ops = [];
     if (data.settings) { const s = Object.assign({}, data.settings); if (!String(s.qr || "").startsWith("data:")) delete s.qr; delete s.readerPin; delete s.adminPin; delete s.nameUr; ops.push(b => b.set(doc(fs, "settings", "main"), Object.assign({}, st(), s))); }
     (data.houses || []).forEach(h => { const { id, ...d } = h; ops.push(b => b.set(doc(fs, "houses", id), d)); });
-    Object.entries(data.readings || {}).forEach(([m, d]) => ops.push(b => b.set(doc(fs, "readings", m), { month: m, r: d.r || {} })));
+    Object.entries(data.readings || {}).forEach(([m, d]) => ops.push(b => b.set(doc(fs, "readings", m), Object.assign({ month: m, r: d.r || {} }, d.err ? { err: d.err } : {}))));
     Object.entries(data.bills || {}).forEach(([m, run]) => {
       ops.push(b => b.set(doc(fs, "billRuns", m), { month: m, dueDate: run.dueDate || "", generatedAt: run.generatedAt || "" }));
       Object.values(run.b || {}).forEach(x => ops.push(b => b.set(doc(fs, "bills", m + "_" + x.hid), Object.assign({ month: m }, x))));
@@ -1004,7 +1004,7 @@ function readingRows(m) {
   const sold = soldHouses(), q = S.q.trim().toLowerCase();
   let list = sold.map(h => ({ h, prev: prevReading(h, m), cur: readingOf(h.id, m), e: S.readings[m] && S.readings[m].r && S.readings[m].r[h.id] }));
   const doneN = list.filter(x => x.cur != null).length;
-  if (S.rfilter === "pending") list = list.filter(x => x.cur == null); else if (S.rfilter === "done") list = list.filter(x => x.cur != null); else if (S.rfilter === "check") list = list.filter(x => readCheck(x, m));
+  if (S.rfilter === "pending") list = list.filter(x => x.cur == null); else if (S.rfilter === "done") list = list.filter(x => x.cur != null); else if (S.rfilter === "check") list = list.filter(x => readCheck(x, m)); else if (S.rfilter === "err") list = list.filter(x => readErr(x.h.id, m));
   if (q) list = list.filter(x => (x.h.no + " " + (showOwner() ? x.h.owner || "" : "") + " " + (x.h.meter || "") + " " + (x.h.street ? "street " + x.h.street : "")).toLowerCase().includes(q));
   return { sold, list, doneN };
 }
@@ -1026,21 +1026,26 @@ function vReadings() {
   const changed = bill ? sold.filter(h => bill.b && bill.b[h.id] && (bill.b[h.id].curr ?? null) !== readingOf(h.id, m)).length : 0;
   let units = 0, low = 0, high = 0;
   sold.forEach(h => { const cur = readingOf(h.id, m); if (cur == null) return; const u = r2(cur - prevReading(h, m)), c = unitCheck(u, lastUnits(h, m)); units += Math.max(0, u); if (u < 0) low++; else if (c) high++; });
-  const chk = low + high, left = sold.length - doneN;
+  const chk = low + high, left = sold.length - doneN, errN = readErrs(m).length;
   const row = x => { const id = "ri_" + x.h.id, d = (S.draft || {})[id], last = lastUnits(x.h, m), v = x.cur != null ? x.cur : d, u = v == null || v === "" || !isFinite(+v) ? null : r2(num(v) - x.prev), c = u == null ? "" : unitCheck(u, last);
     return `<tr><td><b>${esc(x.h.no)}</b></td><td class="ow" title="${esc(x.h.owner || "")}">${esc(x.h.owner || "—")}</td><td class="r">${x.prev}</td><td>${x.cur != null ? `<button class="cin ${c ? "bad" : ""}" data-a="reading" data-id="${esc(x.h.id)}" title="Open to correct it">${x.cur}</button>` : `<input class="cin rdIn ${c ? "bad" : ""}" id="${esc(id)}" data-id="${esc(x.h.id)}" data-m="${m}" type="text" inputmode="decimal" autocomplete="off" placeholder="Type reading" value="${esc(d ?? "")}" aria-label="Reading of plot ${esc(x.h.no)}">`}</td><td class="r u"><b>${u == null ? "—" : u}</b></td><td class="r w">${u > 0 && rate ? money(u * rate) : "—"}</td><td class="r muted">${last == null ? "—" : last + " units"}</td><td class="c">${readNote(c, x.cur != null, x)}</td></tr>`; };
   return `<div class="grid rrc">${uiBox("Done", `${doneN} <small>of ${sold.length}</small>`, `${left} remaining`, { bar: sold.length ? doneN / sold.length * 100 : 0 })}${uiBox("Units so far", units.toLocaleString("en-PK"), rate ? money(units * rate) + " of water" : "water rate not set")}${uiBox("Please check", String(chk), chk ? [low ? low + " lower than before" : "", high ? high + " much higher" : ""].filter(Boolean).join(", ") : "all readings look fine", chk ? { a: "rf", v: "check", c: "warn", col: "amb", on: S.rfilter === "check" } : {})}<div class="stat"><span>Month</span><input type="month" id="rm" value="${m}" aria-label="Month" style="margin-top:6px;min-height:38px;padding:5px 9px;font-size:15px"></div></div>` +
   (openIssues().length ? `<div class="note row"><span class="sp">⚠ ${openIssues().length} meter(s) need repair.</span><button class="btn sm" data-a="tab" data-v="issues">Meter issues</button></div>` : "") +
   (changed ? `<div class="note">Bills for ${mLabel(m)} were already generated, but ${changed} reading(s) were added or changed afterwards. Use "Regenerate" on the Bills tab.</div>` : "") +
-  `<div class="rdbar">${uiSeg("rf", S.rfilter, [["pending", "Remaining " + left], ["done", "Done " + doneN], ...(chk || S.rfilter === "check" ? [["check", "Check " + chk]] : []), ["all", "All " + sold.length]])}<input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}"></div>
+  `<div class="rdbar">${uiSeg("rf", S.rfilter, [["pending", "Remaining " + left], ["done", "Done " + doneN], ...(errN || S.rfilter === "err" ? [["err", "Errors " + errN]] : []), ...(chk || S.rfilter === "check" ? [["check", "Check " + chk]] : []), ["all", "All " + sold.length]])}<input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}"></div>
   <p class="muted dsk" style="margin:0 0 10px;font-size:13px">Type the reading and press Enter: it saves and moves to the next plot. To note a meter problem or correct a saved reading, open it with the button in its line.</p>
-  ${uiTable('<th>Plot</th><th>Owner</th><th class="r">Previous</th><th>Current reading</th><th class="r">Units</th><th class="r">Water bill</th><th class="r">Last month</th><th>Check</th>', list.map(row).join(""), sold.length ? (S.rfilter === "pending" && !left ? "All readings are done ✓" : "No plots match this filter") : "Mark plots as sold on the Plots tab first")}
-  ${uiList(list.map(x => `<div class="item" data-a="reading" data-id="${esc(x.h.id)}"><div class="hno">${esc(x.h.no)}</div><div class="m"><b>${esc(x.h.owner || "—")}</b><small>Previous: ${x.prev}${x.cur != null ? ` → Current: ${x.cur} · <b>${r2(x.cur - x.prev)} units</b>` : ""}${x.e && x.e.at ? " · " + fmtDate(x.e.at.slice(0, 10)) + (x.e.by === "reader" ? " (reader)" : "") : ""}${x.e && x.e.fixed ? ` · <b style="color:var(--amb)">corrected (was ${esc(x.e.old)})</b>` : ""}${issueFlag(x.h.id)}</small></div>${x.cur != null ? (readCheck(x, m) ? '<span class="badge b-part">Check</span>' : '<span class="badge b-paid">Done</span>') : '<span class="badge b-no">Remaining</span>'}</div>`).join(""), sold.length ? "No plots match this filter" : "Mark plots as sold on the Plots tab first")}`;
+  ${uiTable('<th>Plot</th><th>Owner</th><th class="r">Previous</th><th>Current reading</th><th class="r">Units</th><th class="r">Water bill</th><th class="r">Last month</th><th>Check</th>', list.map(row).join(""), sold.length ? (S.rfilter === "pending" && !left ? "All readings are done ✓" : S.rfilter === "err" && !errN ? "No errors left ✓" : "No plots match this filter") : "Mark plots as sold on the Plots tab first")}
+  ${uiList(list.map(x => `<div class="item" data-a="reading" data-id="${esc(x.h.id)}"><div class="hno">${esc(x.h.no)}</div><div class="m"><b>${esc(x.h.owner || "—")}</b><small>Previous: ${x.prev}${x.cur != null ? ` → Current: ${x.cur} · <b>${r2(x.cur - x.prev)} units</b>` : ""}${x.e && x.e.at ? " · " + fmtDate(x.e.at.slice(0, 10)) + (x.e.by === "reader" ? " (reader)" : "") : ""}${x.e && x.e.fixed ? ` · <b style="color:var(--amb)">corrected (was ${esc(x.e.old)})</b>` : ""}${issueFlag(x.h.id)}${readErr(x.h.id, m) ? `<span class="rderr" style="display:block">${readErrTxt(readErr(x.h.id, m))}</span>` : ""}</small></div>${x.cur != null ? (readCheck(x, m) ? '<span class="badge b-part">Check</span>' : '<span class="badge b-paid">Done</span>') : '<span class="badge b-no">Remaining</span>'}</div>`).join(""), sold.length ? "No plots match this filter" : "Mark plots as sold on the Plots tab first")}`;
 }
+/* Readings that could not be accepted from the meter sheet: readings/{month}.err = { plotId: { v: "what the sheet says", note } }.
+   A plot leaves this list by itself as soon as its reading is saved. */
+const readErr = (hid, m) => readingOf(hid, m) == null && ((S.readings[m] || {}).err || {})[hid] || null;
+const readErrTxt = e => `${e.v ? `<b>Sheet: ${esc(e.v)}</b> · ` : ""}${esc(e.note || "Please check")}`;
+const readErrs = m => soldHouses().filter(h => readErr(h.id, m));
 /* Last cell of a readings line */
 function readNote(c, saved, x) {
-  const e = x.e || {}, fl = issueFlag(x.h.id);
-  return (c ? `<span class="badge ${c.startsWith("Lower") ? "b-unpaid" : "b-part"}">${c}</span>` : saved ? `<span style="color:var(--grn)">✓ saved</span>` : "") + (saved && e.fixed ? ` <span class="muted" title="Corrected, was ${esc(e.old)}">✎</span>` : "") + fl + (saved ? "" : ` <button class="lnk muted" data-a="reading" data-id="${esc(x.h.id)}" title="Open: meter problem or details">Open</button>`);
+  const e = x.e || {}, fl = issueFlag(x.h.id), er = saved ? null : readErr(x.h.id, S.readMonth);
+  return (er ? `<div class="rderr">${readErrTxt(er)}</div>` : "") + (c ? `<span class="badge ${c.startsWith("Lower") ? "b-unpaid" : "b-part"}">${c}</span>` : saved ? `<span style="color:var(--grn)">✓ saved</span>` : "") + (saved && e.fixed ? ` <span class="muted" title="Corrected, was ${esc(e.old)}">✎</span>` : "") + fl + (saved ? "" : ` <button class="lnk muted" data-a="reading" data-id="${esc(x.h.id)}" title="Open: meter problem or details">Open</button>`);
 }
 /* Units and warning while a reading is being typed */
 function rdInUpd(el) {
@@ -1079,7 +1084,7 @@ function vBills() {
     <div class="kv"><span>Rate per marla</span><b>${money(s.marlaRate)}</b></div>
     <div class="kv"><span>Water rate per unit</span><b>${s.unitRate ? rateTxt(s.unitRate) : '<span style="color:var(--red)">Not set (Settings)</span>'}</b></div>
     <div class="kv"><span>Previous balance</span><b>${lm ? "Carried from " + mLabel(lm) : "From each plot's opening balance"}</b></div>
-    ${miss ? `<div class="note" style="margin-top:12px">${miss} plot(s) have no reading yet. Their water charge will be 0 this month and the units will be billed next month. You may want to finish the readings first.</div>` : ""}
+    ${miss ? `<div class="note" style="margin-top:12px">${miss} plot(s) have no reading yet. Their water charge will be 0 this month and the units will be billed next month. You may want to finish the readings first.${canView("readings") ? `<div style="margin-top:8px"><button class="btn sm" data-a="rdErr" data-m="${m}">${readErrs(m).length ? `See the ${readErrs(m).length} errors` : "See these plots"}</button></div>` : ""}</div>` : ""}
     <label class="f" style="margin-top:12px"><span>Due date</span><input type="date" id="due" value="${addDays(todayISO(), num(s.dueDays) || 10)}"></label>
     <button class="btn pri block" data-a="gen" ${sold.length ? "" : "disabled"}>Generate ${sold.length} bills</button></div>`;
   }
@@ -2860,7 +2865,7 @@ function readingModal(hid) {
   <div class="rd-plot">Plot ${esc(h.no)}</div>
   <div class="rd-sub">${showOwner() && h.owner ? esc(h.owner) : ""}${h.street ? (showOwner() && h.owner ? " · " : "") + "Street " + esc(h.street) : ""}${h.meter ? " · Meter " + esc(h.meter) : ""}</div>
   ${sp ? `<div class="prevbox"><div><span>Previous reading</span><b>${prev}</b></div><div><span>Units</span><b id="runits">${cur != null ? r2(cur - prev) : "—"}</b></div></div>` : ""}
-  ${openIssueNote(hid)}
+  ${openIssueNote(hid)}${!isReaderUI() && readErr(hid, m) ? `<div class="note">${readErrTxt(readErr(hid, m))}</div>` : ""}
   ${locked ? `<div class="info">Reading entered: <b>${cur}</b>${e && e.at ? " on " + fmtDate(e.at.slice(0, 10)) : ""}${was}.<br>If it is wrong, ask the admin to correct it.</div>
   <div class="row"><button class="btn pri" data-a="readNext" data-id="${esc(hid)}" style="flex:2">Next plot</button><button class="btn" data-a="close" style="flex:1">Close</button></div>
   <div class="row" style="margin-top:8px"><button class="btn block" data-a="issueAdd" data-id="${esc(hid)}" style="color:var(--amb)">⚠ Note a meter problem</button></div>`
@@ -4498,6 +4503,7 @@ document.addEventListener("click", async e => {
     case "billNew": S.view = "bills"; S.billMonth = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "goNoPh": S.view = "houses"; S.hfilter = "nophone"; S.q = ""; S.sorts = Object.assign({}, S.sorts, { houses: { k: "bal", up: false } }); render(true); window.scrollTo(0, 0); break;
     case "srt": { const [vw, def, k] = t.dataset.v.split("|"), o = uiSortOf(vw, def); S.sorts = Object.assign({}, S.sorts, { [vw]: { k, up: o.k === k ? !o.up : k === "no" || k === "owner" || k === "street" } }); render(true); break; }
+    case "rdErr": S.readMonth = t.dataset.m; S.rfilter = readErrs(S.readMonth).length ? "err" : "pending"; S.view = "readings"; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "rf": S.rfilter = t.dataset.v; render(true); break;
     case "itag": t.classList.toggle("on"); break;
     case "rview": S.rview = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
