@@ -743,6 +743,8 @@ const D = {
   updateShopBill: (id, f) => updateDoc(doc(fs, "shopBills", id), f),
   delShopBill: id => deleteDoc(doc(fs, "shopBills", id)),
   async saveMpList(l) { await D.batched(l.map(x => b => b.set(x.id ? doc(fs, "monthPayees", x.id) : doc(collection(fs, "monthPayees")), x.d))); },
+  /* A sent email: the date on the salary records, and one record of it (kind "mail") beside the old month records, so no new rule is needed */
+  saveMpMailLog: (l, id, x) => D.batched([...l.map(u => b => b.update(doc(fs, "monthPayees", u.id), u.f)), b => b.set(doc(fs, "monthPays", id), x)]),
   updateMpMail: l => D.batched(l.map(u => b => b.update(doc(fs, "monthPayees", u.id), u.f))),
   updateMpPayee: (id, f) => updateDoc(doc(fs, "monthPayees", id), f),
   delMpPayee: id => deleteDoc(doc(fs, "monthPayees", id)),
@@ -3713,7 +3715,7 @@ const mpAll = () => (S.mpList || []).slice().sort(mpSort);
 const mpList = () => mpAll().filter(x => (x.mode === MPSAL) === mpSalV());
 const mpActive = () => mpList().filter(x => x.active !== false);
 const mpMonth = () => S.mpMonth || curMonth();
-const mpRows = m => Object.entries(S.mpPays || {}).filter(([, r]) => r.month === m).map(([k, r]) => Object.assign({ k }, r)).sort(mpSort);
+const mpRows = m => Object.entries(S.mpPays || {}).filter(([, r]) => r.month === m && r.kind !== "mail").map(([k, r]) => Object.assign({ k }, r)).sort(mpSort);
 const mpName = x => x.title || x.acTitle || x.bank || x.code || "—";
 const mpCls = v => v === "Online" ? "b-paid" : v === "Cash" ? "b-call" : "b-visit";
 const mpSum = (l, f) => l.reduce((t, x) => t + (!f || f(x) ? num(x.amount) : 0), 0);
@@ -3775,7 +3777,7 @@ function vMPList() {
   const tile = (k, t, a) => `<button class="mptile pick ${isOn(k) ? "on" : ""}" data-a="mpLf" data-v="${esc(k)}" aria-pressed="${isOn(k)}"><span>${esc(t)}</span><b data-mpl="${esc(k)}">${money(mpSum(a))}</b><em>${a.length} payment${a.length === 1 ? "" : "s"}</em></button>`;
   const row = x => { const k = esc(x.id), n = esc(mpName(x)), [c1, c2] = mpCells(x); return `<tr class="${x.active === false ? "off" : mpIn(x, lf) ? "" : "out"}"><td><div class="mpwho">${mpTick("list", x)}<div>${c1}</div></div></td><td>${c2}</td><td class="r"><label class="mpam"><input ${mAttr("0")} class="mpUse" id="mpu-${k}" data-k="${k}" value="${mpFmt(x.amount)}" placeholder="Not set" aria-label="Usual amount, ${n}"></label></td><td class="r"><button type="button" class="btn sm" data-a="mpEdit" data-id="${k}" aria-label="Edit ${n}">Edit</button></td></tr>`; };
   return `<div class="mptiles">${tile("all", mpFiltName("all"), act)}${modes.map(v => tile(v, v, of(act, v))).join("")}</div>
-  <div class="toolbar mpbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn" data-a="mpPrint" data-v="list">Print</button><button class="btn grn" data-a="mpWa" data-v="list">WhatsApp</button>${mpSalV() ? `<button class="btn" data-a="mpMail">Email</button>` : ""}<button class="btn" data-a="mpSave" data-v="list">Save</button><button class="btn" data-a="mpPasteOpen">Paste from sheet</button><button class="btn pri" data-a="mpEdit"${mpSalV() ? ` data-v="${esc(MPSAL)}"${sel.length === 1 ? ` data-from="${esc(lf)}"` : ""}` : sel.length === 1 ? ` data-v="${esc(lf)}"` : ""}>+ Add new</button></div>
+  <div class="toolbar mpbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn" data-a="mpPrint" data-v="list">Print</button><button class="btn grn" data-a="mpWa" data-v="list">WhatsApp</button>${mpSalV() ? `<button class="btn" data-a="mpMail">Email</button><button class="btn" data-a="mpLg">Sent emails</button>` : ""}<button class="btn" data-a="mpSave" data-v="list">Save</button><button class="btn" data-a="mpPasteOpen">Paste from sheet</button><button class="btn pri" data-a="mpEdit"${mpSalV() ? ` data-v="${esc(MPSAL)}"${sel.length === 1 ? ` data-from="${esc(lf)}"` : ""}` : sel.length === 1 ? ` data-v="${esc(lf)}"` : ""}>+ Add new</button></div>
   <div class="mpcap" id="mpCap">${mpCap()}</div>
   ${mpDupNote()}
   <form data-f="mpListT">${modes.filter(v => of(hit, v).length).map(v => { const g = of(hit, v), ga = g.filter(x => x.active !== false); return `<section class="card mpg" data-cat="${esc(v)}"><header>${typed ? "" : `<input type="checkbox" class="mpInT" value="${esc(v)}" aria-label="Print all ${esc(v)} payments" title="Untick to leave all ${esc(v)} payments out of Print, WhatsApp and Save" ${mpOut().t.has(v) ? "" : "checked"}>`}<h2>${esc(v)}</h2><span class="muted">${ga.length}</span><b data-mps="${esc(v)}">${money(mpSum(ga))}</b></header><table class="mpl"><thead><tr><th>${v === "School Fee" ? "Student" : v === "Cash" ? "Name" : "Bank account (pay to)"}</th><th>${v === "Cash" ? "How" : mpSalV() ? "Employee" : "Office account"}</th><th class="r">Usual amount (Rs)</th><th></th></tr></thead><tbody>${g.map(row).join("")}</tbody></table></section>`; }).join("")}</form>
@@ -4004,8 +4006,8 @@ const mpBankMail = b => { const l = mpAll().filter(x => x.mode === MPSAL && (x.f
 const mpMails = t => { const l = String(t || "").split(/[\s,;]+/).filter(Boolean); return l.every(m => /^[^@<>"'&?]+@[^@<>"'&?]+\.[^@<>"'&?.]+$/.test(m)) ? l.join(", ") : null; };
 const mpMailSets = (b, m, not) => mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b && x.id !== not && ((x.mailTo || "") !== m.to || (x.mailCc || "") !== m.cc)).map(x => ({ id: x.id, f: { mailTo: m.to, mailCc: m.cc } }));
 /* The table format: chosen by the owner out of 8, 31 Dec 2026 */
-function mpMailDoc(b, month) {
-  const rows = mpAll().filter(x => x.mode === MPSAL && x.active !== false && (x.from || MPNOB) === b && !mpOut().i.has(mpKey(x))), n = rows.length, sum = money(mpSum(rows)), m = mLabel(month), pl = n + (n === 1 ? " salary" : " salaries");
+function mpMailDoc(b, month, was) {
+  const rows = was || mpAll().filter(x => x.mode === MPSAL && x.active !== false && (x.from || MPNOB) === b && !mpOut().i.has(mpKey(x))), n = rows.length, sum = money(mpSum(rows)), m = mLabel(month), pl = n + (n === 1 ? " salary" : " salaries");
   const hi = "Assalam o Alaikum,", ask = `Please transfer ${n === 1 ? "this salary" : "these " + n + " salaries"} for ${m} from the ${b} account.`;
   const end = "When it is done, please reply to this email with the bank receipts.", bye = "Thank you", org = st().name || "Royal Garden";
   const name = x => x.acTitle || mpName(x), amt = x => num(x.amount) ? money(x.amount) : "Amount not set", acc1 = x => x.acNo || "No account number", F = "font-family:Arial,Helvetica,sans-serif;", G = "#0f5c4d";
@@ -4037,10 +4039,25 @@ function mpMailShow() {
   ["#mpmt", "#mpmc"].forEach(k => { $(k).onchange = () => mpMailKeep(true); });
 }
 /* The email the way the other person gets it */
+const mpMailCard = (d, m, at) => { const line = (k, v) => `<div style="display:flex;gap:8px;padding:3px 0"><span style="width:58px;flex:none;color:#5b6472">${k}</span><span style="min-width:0;overflow-wrap:anywhere;color:#1b1f2a">${v}</span></div>`; return `<div style="border:1px solid var(--line);border-radius:10px;background:#fff;overflow:auto"><div style="background:#f6f7f9;border-bottom:1px solid var(--line);padding:12px 16px;font-size:14px"><b style="display:block;font-size:17px;color:#1b1f2a;margin-bottom:6px">${esc(d.subject)}</b>${line("From", esc(mcfg().name || st().name) + " (your Gmail)")}${line("To", m.to ? esc(m.to) : `<i style="color:#b3261e">not written yet</i>`)}${m.cc ? line("CC", esc(m.cc)) : ""}${at ? line("Sent", esc(mpAt(at))) : ""}</div><div style="padding:12px 16px">${d.html}</div></div>`; };
 function mpMailPreview() {
-  const q = S.mpMl, m = mpMailKeep(false); if (!m) return; const d = q.d, line = (k, v) => `<div style="display:flex;gap:8px;padding:3px 0"><span style="width:58px;flex:none;color:#5b6472">${k}</span><span style="min-width:0;overflow-wrap:anywhere;color:#1b1f2a">${v}</span></div>`;
-  openModal(`<h3>Preview email<button class="x" data-a="close">×</button></h3><div style="border:1px solid var(--line);border-radius:10px;background:#fff;overflow:auto"><div style="background:#f6f7f9;border-bottom:1px solid var(--line);padding:12px 16px;font-size:14px"><b style="display:block;font-size:17px;color:#1b1f2a;margin-bottom:6px">${esc(d.subject)}</b>${line("From", esc(mcfg().name || st().name) + " (your Gmail)")}${line("To", m.to ? esc(m.to) : `<i style="color:#b3261e">not written yet</i>`)}${m.cc ? line("CC", esc(m.cc)) : ""}</div><div style="padding:12px 16px">${d.html}</div></div>
+  const q = S.mpMl, m = mpMailKeep(false); if (!m) return;
+  openModal(`<h3>Preview email<button class="x" data-a="close">×</button></h3>${mpMailCard(q.d, m)}
   <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-a="mpMlBk">Back</button><button class="btn grn" style="flex:1" data-a="mpMlGo">${mpMailSentAt(q.b, q.month) ? "Send email again" : "Send email"}</button></div>`, true);
+}
+/* Record of the emails sent (owner, 31 Dec 2026): Gmail does not keep a script's emails in Sent. Emails from before the record are shown with the salaries as they are now. */
+function mpMailLog() {
+  const l = Object.entries(S.mpPays || {}).filter(([, x]) => x.kind === "mail").map(([id, x]) => Object.assign({ id }, x));
+  mpBanks().forEach(b => { const x = mpAll().find(y => y.mode === MPSAL && (y.from || MPNOB) === b && y.mailSent); Object.entries(x ? x.mailSent : {}).forEach(([month, at]) => { if (l.some(y => y.bank === b && y.month === month)) return; const rows = mpAll().filter(y => y.mode === MPSAL && y.active !== false && (y.from || MPNOB) === b), m = mpBankMail(b); l.push({ id: "old|" + b + "|" + month, old: true, month, bank: b, at, to: m.to, cc: m.cc, rows, sum: mpSum(rows) }); }); });
+  return l.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+function mpMailLogOpen() {
+  const l = mpMailLog();
+  openModal(`<h3>Sent emails<button class="x" data-a="close">×</button></h3>${l.length ? l.map(x => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px"><div style="flex:1 1 260px;min-width:0"><b>${esc(x.bank)}</b> <span class="muted">${esc(mLabel(x.month))}, ${money(x.sum)}</span><div style="font-size:13.5px;overflow-wrap:anywhere">To ${esc(x.to || "not known")}${x.cc ? `<br>CC ${esc(x.cc)}` : ""}</div><div class="muted" style="font-size:13px">Sent ${esc(mpAt(x.at))}</div></div><button class="btn sm" data-a="mpLgV" data-v="${esc(x.id)}">Open email</button></div>`).join("") : `<div class="empty">No email sent yet.</div>`}`, true);
+}
+function mpMailLogView(id) {
+  const x = mpMailLog().find(y => y.id === id); if (!x) return;
+  openModal(`<h3>Sent email<button class="x" data-a="close">×</button></h3>${x.old ? `<div class="note">This email was sent before the record was started. To, CC and salaries are shown as they are now.</div>` : ""}${mpMailCard(mpMailDoc(x.bank, x.month, x.rows), x, x.at)}<button class="btn block" style="margin-top:12px" data-a="mpLg">Back to sent emails</button>`, true);
 }
 /* Saves the To and CC of the bank that is open. False when an address is wrong. */
 function mpMailKeep(quiet) {
@@ -4054,6 +4071,7 @@ async function mpMailGo(btn) {
   const q = S.mpMl, m = mpMailKeep(false); if (!m || q.busy) return; const b = q.b, month = q.month, d = q.d = mpMailDoc(b, month);
   if (!m.to) { if (!$("#mpmt")) mpMailOpen(); $("#mpmt").focus(); return toast("Write the email address in To"); }
   if (!mcfg().url || !mcfg().key) return mpMailNoScript();
+  const logRows = d.rows.map(x => ({ title: x.title || "", acTitle: x.acTitle || "", bank: x.bank || "", acNo: x.acNo || "", amount: num(x.amount) }));
   const at = mpMailSentAt(b, month), bad = mpMailBad(d), why = [at ? `This email was already sent on ${mpAt(at)}. The salaries could be paid twice.` : "", bad.length ? "No amount or no account number: " + bad.map(x => x.acTitle || mpName(x)).join(", ") + "." : ""].filter(Boolean).join(" ");
   q.busy = true;
   try {
@@ -4062,8 +4080,9 @@ async function mpMailGo(btn) {
     await mailPost({ to: m.to, cc: m.cc, subject: d.subject, body: d.text, html: d.html, name: mcfg().name || st().name });
     const t = new Date().toISOString(), l = mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b).map(x => ({ id: x.id, f: { mailSent: Object.assign({}, x.mailSent, { [month]: t }) } }));
     l.forEach(u => { const o = (S.mpList || []).find(x => x.id === u.id); if (o) Object.assign(o, u.f); });
-    toast("Email sent to " + m.to); write(() => D.updateMpMail(l));
-  } catch (e) { toast(/fetch|network/i.test(e.message) ? "No answer from Gmail. Look in the Sent folder of your Gmail before you send again." : "Not sent: " + e.message); }
+    toast("Email sent to " + m.to); const id = "mail_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), log = { kind: "mail", month, bank: b, at: t, to: m.to, cc: m.cc, sum: mpSum(logRows), rows: logRows };
+    (S.mpPays = S.mpPays || {})[id] = log; write(() => D.saveMpMailLog(l, id, log));
+  } catch (e) { toast(/fetch|network/i.test(e.message) ? "No answer from Gmail. Ask " + m.to + " if the email came before you send again." : "Not sent: " + e.message); }
   finally { q.busy = false; if (S.mpMl === q && S.view === "mpsal") mpMailOpen(); }
 }
 /* Until the one-time setup is done, the email can still be copied into Gmail by hand. */
@@ -4921,6 +4940,8 @@ document.addEventListener("click", async e => {
     case "mpMlGo": await mpMailGo(t); break;
     case "mpMlPv": mpMailPreview(); break;
     case "mpMlBk": mpMailOpen(); break;
+    case "mpLg": mpMailLogOpen(); break;
+    case "mpLgV": mpMailLogView(t.dataset.v); break;
     case "mpMlCp": mpMailCopy(); break;
     case "mpPasteOpen": openModal(`<h3>Paste from sheet<button class="x" data-a="close">×</button></h3>` + mpPasteCard(), true); break;
     case "mpCopyNo": try { await navigator.clipboard.writeText(t.dataset.v); toast("Copied " + t.dataset.v); } catch (e) { toast("Could not copy. Select the number and copy it by hand."); } break;
