@@ -743,6 +743,7 @@ const D = {
   updateShopBill: (id, f) => updateDoc(doc(fs, "shopBills", id), f),
   delShopBill: id => deleteDoc(doc(fs, "shopBills", id)),
   async saveMpList(l) { await D.batched(l.map(x => b => b.set(x.id ? doc(fs, "monthPayees", x.id) : doc(collection(fs, "monthPayees")), x.d))); },
+  updateMpMail: l => D.batched(l.map(u => b => b.update(doc(fs, "monthPayees", u.id), u.f))),
   updateMpPayee: (id, f) => updateDoc(doc(fs, "monthPayees", id), f),
   delMpPayee: id => deleteDoc(doc(fs, "monthPayees", id)),
   async saveVehicles(l) { await D.batched(l.map(x => b => b.set(doc(fs, "vehicles", x.id), x.d))); },
@@ -3698,7 +3699,11 @@ async function printPdf() {
 const MPSAL = "Salary Transfer Bank", MPMODES = ["Online", "Cash", "School Fee", MPSAL];
 /* Bank salaries have their own page (owner, 31 Dec 2026). Same records (type MPSAL); mpList and mpModes give only what belongs to the open page, mpAll and mpAllModes everything. */
 const mpSalV = () => S.view === "mpsal";
-const mpModes = () => mpAllModes().filter(v => (v === MPSAL) === mpSalV());
+/* The types of the open page. On Bank salary these are our own banks the salaries are paid from (owner, 31 Dec 2026); mpCat gives the one of a payment. */
+const MPNOB = "Bank not set";
+const mpCat = x => mpSalV() ? x.from || MPNOB : x.mode;
+const mpBanks = () => [...new Set(mpAll().filter(x => x.mode === MPSAL).map(x => x.from || MPNOB))].sort((a, b) => (a === MPNOB) - (b === MPNOB) || a.localeCompare(b));
+const mpModes = () => mpSalV() ? mpBanks() : mpAllModes().filter(v => v !== MPSAL);
 const mpAllModes = () => [...new Set(MPMODES.concat((S.mpList || []).map(x => x.mode), Object.values(S.mpPays || {}).map(x => x.mode)).filter(Boolean))];
 const mpSort = (a, b) => num(a.ord) - num(b.ord) || String(a.id || a.pid).localeCompare(String(b.id || b.pid));
 const mpAll = () => (S.mpList || []).slice().sort(mpSort);
@@ -3720,7 +3725,7 @@ function mpPasteCard() {
 /* Who / where cells of one payment. School fee rows keep the student in "title" and the fee number in "bank". */
 function mpWho(x) {
   const main = mpName(x);
-  return `<b>${esc(main)}</b>${x.active === false ? ` <span class="badge b-no">Stopped</span>` : ""}<small>${[x.code ? "A/c code " + esc(x.code) : x.from || x.mode === MPSAL ? "" : `<i>No account code</i>`, x.from ? "Pay from " + esc(x.from) : ""].filter(Boolean).map(t => `<span>${t}</span>`).join("")}</small>`;
+  return `<b>${esc(main)}</b>${x.active === false ? ` <span class="badge b-no">Stopped</span>` : ""}<small>${[x.code ? "A/c code " + esc(x.code) : x.from || x.mode === MPSAL ? "" : `<i>No account code</i>`, x.from && !mpSalV() ? "Pay from " + esc(x.from) : ""].filter(Boolean).map(t => `<span>${t}</span>`).join("")}</small>`;
 }
 function mpWhere(x) {
   if (x.mode === "Cash" && !x.bank && !x.acNo) return `${x.acTitle && x.acTitle !== mpName(x) ? `<b>${esc(x.acTitle)}</b>` : `<span class="muted">Paid by hand</span>`}`;
@@ -3736,24 +3741,24 @@ function mpCells(x) {
   if (!mpBankFirst(x)) return [mpWho(x), mpWhere(x)];
   const stop = x.active === false ? ` <span class="badge b-no">Stopped</span>` : "", school = x.mode === "School Fee";
   const no = x.acNo ? `<span class="mpno"><strong>${esc(x.acNo)}</strong><button type="button" class="mpcp" data-a="mpCopyNo" data-v="${esc(x.acNo)}" aria-label="Copy account number of ${esc(mpName(x))}">Copy</button></span>` : school ? "" : `<i>No account number</i>`;
-  const sub = [x.code ? "A/c code " + esc(x.code) : x.from || x.mode === MPSAL ? "" : `<i>No account code</i>`, x.from ? "Pay from " + esc(x.from) : ""].filter(Boolean).map(t => `<span>${t}</span>`).join("");
+  const sub = [x.code ? "A/c code " + esc(x.code) : x.from || x.mode === MPSAL ? "" : `<i>No account code</i>`, x.from && !mpSalV() ? "Pay from " + esc(x.from) : ""].filter(Boolean).map(t => `<span>${t}</span>`).join("");
   return [`<b>${esc(x.acTitle || mpName(x))}</b>${stop}<small>${x.bank ? `<em>${school ? "Student no. " : ""}${esc(x.bank)}</em>` : ""}${no}</small>`, `<span class="mpof">${esc(x.title || "—")}</span>${sub ? `<small>${sub}</small>` : ""}`];
 }
 /* The filter of the page. Print, WhatsApp and Save use the same rows as the page shows. */
 const mpFilt = kind => (kind === "month" ? S.mpf : mpSalV() ? S.mpLfS : S.mpLf) || "all";
 /* A filter can hold more than one type, e.g. "Online|Cash" (owner, 31 Dec 2026). mpSel gives its types, mpTog adds or removes one. */
 const mpSel = f => mpModes().filter(v => String(f || "").split("|").includes(v));
-const mpTog = (f, v) => { if (!mpModes().includes(v)) return v; const had = mpSel(f), now = mpModes().filter(m => m === v ? !had.includes(m) : had.includes(m)), used = mpModes().filter(m => mpActive().some(x => x.mode === m)); return !now.length || used.every(m => now.includes(m)) ? "all" : now.join("|"); };
+const mpTog = (f, v) => { if (!mpModes().includes(v)) return v; const had = mpSel(f), now = mpModes().filter(m => m === v ? !had.includes(m) : had.includes(m)), used = mpModes().filter(m => mpActive().some(x => mpCat(x) === m)); return !now.length || used.every(m => now.includes(m)) ? "all" : now.join("|"); };
 const mpFiltName = f => ({ all: mpSalV() ? "All salaries" : "All payments", noamt: "No amount", due: "Not paid", paid: "Paid" })[f] || (mpSel(f).length > 1 ? mpSel(f).join(" + ") : f);
 function mpShown(kind, f = mpFilt(kind)) {
   const q = kind === "month" ? "" : String(S.q || "").trim().toLowerCase();
-  return (kind === "month" ? mpRows(mpMonth()) : mpList()).filter(x => (f === "all" || (f === "noamt" ? !num(x.amount) && x.active !== false : f === "due" ? !x.paid : f === "paid" ? x.paid : mpSel(f).includes(x.mode))) && (!q || [x.code, x.title, x.bank, x.acTitle, x.acNo, x.from, x.amount, mpFmt(x.amount)].join(" ").toLowerCase().includes(q)));
+  return (kind === "month" ? mpRows(mpMonth()) : mpList()).filter(x => (f === "all" || (f === "noamt" ? !num(x.amount) && x.active !== false : f === "due" ? !x.paid : f === "paid" ? x.paid : mpSel(f).includes(mpCat(x)))) && (!q || [x.code, x.title, x.bank, x.acTitle, x.acNo, x.from, x.amount, mpFmt(x.amount)].join(" ").toLowerCase().includes(q)));
 }
 /* Payments left out of Print, WhatsApp and Save: whole types or single ones. Only for this visit; the list and the month are not changed. */
 const mpOut = () => S.mpOut || (S.mpOut = { t: new Set(), i: new Set() });
 const mpKey = x => x.pid || x.id || x.k;
-const mpIn = (x, f = "all") => !mpOut().i.has(mpKey(x)) && (mpSel(f).length > 0 || !mpOut().t.has(x.mode));
-const mpTick = (kind, x) => { const f = mpFilt(kind), off = !mpSel(f).length && mpOut().t.has(x.mode); return `<input type="checkbox" class="mpInI" data-id="${esc(mpKey(x))}" aria-label="Print ${esc(mpName(x))}" title="Untick to leave out of Print, WhatsApp and Save" ${mpIn(x, f) ? "checked" : ""} ${off || x.active === false ? "disabled" : ""}>`; };
+const mpIn = (x, f = "all") => !mpOut().i.has(mpKey(x)) && (mpSel(f).length > 0 || !mpOut().t.has(mpCat(x)));
+const mpTick = (kind, x) => { const f = mpFilt(kind), off = !mpSel(f).length && mpOut().t.has(mpCat(x)); return `<input type="checkbox" class="mpInI" data-id="${esc(mpKey(x))}" aria-label="Print ${esc(mpName(x))}" title="Untick to leave out of Print, WhatsApp and Save" ${mpIn(x, f) ? "checked" : ""} ${off || x.active === false ? "disabled" : ""}>`; };
 /* The line under the buttons: what Print, WhatsApp and Save will use */
 function mpCap() {
   const f = mpFilt("list"), rows = mpShown("list").filter(x => x.active !== false), on = rows.filter(x => mpIn(x, f)), out = rows.length - on.length, no = mpActive().filter(x => !num(x.amount)).length;
@@ -3762,15 +3767,15 @@ function mpCap() {
 function vMPList() {
   const l = mpList(), act = mpActive();
   if (!l.length) return `<div class="toolbar"><button class="btn pri" data-a="mpEdit"${mpSalV() ? ` data-v="${esc(MPSAL)}"` : ""}>+ Add new</button></div>${mpPasteCard()}`;
-  const hit = mpShown("list"), lf = mpFilt("list"), modes = mpModes().filter(v => l.some(x => x.mode === v)), of = (a, v) => a.filter(x => x.mode === v), sel = mpSel(lf), typed = sel.length > 0;
+  const hit = mpShown("list"), lf = mpFilt("list"), modes = mpModes().filter(v => l.some(x => mpCat(x) === v)), of = (a, v) => a.filter(x => mpCat(x) === v), sel = mpSel(lf), typed = sel.length > 0;
   const isOn = k => k === "all" ? lf === "all" : sel.includes(k);
   const tile = (k, t, a) => `<button class="mptile pick ${isOn(k) ? "on" : ""}" data-a="mpLf" data-v="${esc(k)}" aria-pressed="${isOn(k)}"><span>${esc(t)}</span><b data-mpl="${esc(k)}">${money(mpSum(a))}</b><em>${a.length} payment${a.length === 1 ? "" : "s"}</em></button>`;
   const row = x => { const k = esc(x.id), n = esc(mpName(x)), [c1, c2] = mpCells(x); return `<tr class="${x.active === false ? "off" : mpIn(x, lf) ? "" : "out"}"><td><div class="mpwho">${mpTick("list", x)}<div>${c1}</div></div></td><td>${c2}</td><td class="r"><label class="mpam"><input ${mAttr("0")} class="mpUse" id="mpu-${k}" data-k="${k}" value="${mpFmt(x.amount)}" placeholder="Not set" aria-label="Usual amount, ${n}"></label></td><td class="r"><button type="button" class="btn sm" data-a="mpEdit" data-id="${k}" aria-label="Edit ${n}">Edit</button></td></tr>`; };
-  return `${mpSalV() ? "" : `<div class="mptiles">${tile("all", "All payments", act)}${modes.map(v => tile(v, v, of(act, v))).join("")}</div>`}
-  <div class="toolbar mpbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn" data-a="mpPrint" data-v="list">Print</button><button class="btn grn" data-a="mpWa" data-v="list">WhatsApp</button><button class="btn" data-a="mpSave" data-v="list">Save</button><button class="btn" data-a="mpPasteOpen">Paste from sheet</button><button class="btn pri" data-a="mpEdit"${mpSalV() ? ` data-v="${esc(MPSAL)}"` : sel.length === 1 ? ` data-v="${esc(lf)}"` : ""}>+ Add new</button></div>
+  return `<div class="mptiles">${tile("all", mpFiltName("all"), act)}${modes.map(v => tile(v, v, of(act, v))).join("")}</div>
+  <div class="toolbar mpbar"><input type="search" id="q" value="${esc(S.q || "")}" placeholder="Search name, bank or number…"><button class="btn" data-a="mpPrint" data-v="list">Print</button><button class="btn grn" data-a="mpWa" data-v="list">WhatsApp</button>${mpSalV() ? `<button class="btn" data-a="mpMail">Email</button>` : ""}<button class="btn" data-a="mpSave" data-v="list">Save</button><button class="btn" data-a="mpPasteOpen">Paste from sheet</button><button class="btn pri" data-a="mpEdit"${mpSalV() ? ` data-v="${esc(MPSAL)}"${sel.length === 1 ? ` data-from="${esc(lf)}"` : ""}` : sel.length === 1 ? ` data-v="${esc(lf)}"` : ""}>+ Add new</button></div>
   <div class="mpcap" id="mpCap">${mpCap()}</div>
   ${mpDupNote()}
-  <form data-f="mpListT">${modes.filter(v => of(hit, v).length).map(v => { const g = of(hit, v), ga = g.filter(x => x.active !== false); return `<section class="card mpg"><header>${typed ? "" : `<input type="checkbox" class="mpInT" value="${esc(v)}" aria-label="Print all ${esc(v)} payments" title="Untick to leave all ${esc(v)} payments out of Print, WhatsApp and Save" ${mpOut().t.has(v) ? "" : "checked"}>`}<h2>${v === MPSAL ? "Bank salary" : esc(v)}</h2><span class="muted">${ga.length}</span><b data-mps="${esc(v)}">${money(mpSum(ga))}</b></header><table class="mpl"><thead><tr><th>${v === "School Fee" ? "Student" : v === "Cash" ? "Name" : "Bank account (pay to)"}</th><th>${v === "Cash" ? "How" : "Office account"}</th><th class="r">Usual amount (Rs)</th><th></th></tr></thead><tbody>${g.map(row).join("")}</tbody></table></section>`; }).join("")}</form>
+  <form data-f="mpListT">${modes.filter(v => of(hit, v).length).map(v => { const g = of(hit, v), ga = g.filter(x => x.active !== false); return `<section class="card mpg" data-cat="${esc(v)}"><header>${typed ? "" : `<input type="checkbox" class="mpInT" value="${esc(v)}" aria-label="Print all ${esc(v)} payments" title="Untick to leave all ${esc(v)} payments out of Print, WhatsApp and Save" ${mpOut().t.has(v) ? "" : "checked"}>`}<h2>${esc(v)}</h2><span class="muted">${ga.length}</span><b data-mps="${esc(v)}">${money(mpSum(ga))}</b></header><table class="mpl"><thead><tr><th>${v === "School Fee" ? "Student" : v === "Cash" ? "Name" : "Bank account (pay to)"}</th><th>${v === "Cash" ? "How" : mpSalV() ? "Employee" : "Office account"}</th><th class="r">Usual amount (Rs)</th><th></th></tr></thead><tbody>${g.map(row).join("")}</tbody></table></section>`; }).join("")}</form>
   ${hit.length ? "" : `<div class="empty">${S.q ? `No payment matches "${esc(S.q)}".` : lf === "noamt" ? "Every payment has an amount." : `Nothing in "${esc(mpFiltName(lf))}" yet.`}</div>`}
   <p class="muted" style="margin:0;font-size:13px">Click an amount to change it; it saves by itself.${mpSalV() ? "" : ` School fees that change every month can stay "Not set".`}</p>`;
 }
@@ -3784,18 +3789,20 @@ async function mpUseSave(el) {
   const set = a => { const o = (S.mpList || []).find(y => y.id === x.id); if (o) o.amount = a; }; set(v);
   if (await write(() => D.updateMpPayee(x.id, { amount: v }))) toast(mpName(x) + ": " + (v ? money(v) + " saved" : "amount removed")); else { set(was); if (el.isConnected) el.value = mpFmt(was); }
   const act = mpActive(), hit = mpShown("list", mpFilt("list") === "noamt" ? "all" : mpFilt("list")).filter(y => y.active !== false);
-  document.querySelectorAll("[data-mpl]").forEach(e => { const k = e.dataset.mpl; e.textContent = money(mpSum(act, y => k === "all" || y.mode === k)); });
-  document.querySelectorAll("[data-mps]").forEach(e => { e.textContent = money(mpSum(hit, y => y.mode === e.dataset.mps && !!document.getElementById("mpu-" + y.id))); });
+  document.querySelectorAll("[data-mpl]").forEach(e => { const k = e.dataset.mpl; e.textContent = money(mpSum(act, y => k === "all" || mpCat(y) === k)); });
+  document.querySelectorAll("[data-mps]").forEach(e => { e.textContent = money(mpSum(hit, y => mpCat(y) === e.dataset.mps && !!document.getElementById("mpu-" + y.id))); });
   const c = $("#mpCap"); if (c) c.innerHTML = mpCap();
 }
-function mpEditModal(id, mode) {
-  const x = (S.mpList || []).find(v => v.id === id) || { code: "", title: "", mode: mode || "Online", bank: "", acTitle: "", acNo: "", amount: "", active: true };
+function mpEditModal(id, mode, from) {
+  const x = (S.mpList || []).find(v => v.id === id) || { code: "", title: "", mode: mode || "Online", bank: "", acTitle: "", acNo: "", from: from || "", amount: "", active: true };
+  const sal = x.mode === MPSAL, em = sal ? mpBankMail(x.from || MPNOB) : null;
   const inp = (n, t, v, a = "") => `<label class="f"><span>${t}</span><input type="text" name="${n}" value="${esc(v || "")}" ${a}></label>`;
-  openModal(`<h3>${id ? "Edit payment" : "Add new payment"}<button class="x" data-a="close">×</button></h3><form data-f="mpEdit" data-id="${esc(id || "")}"><div class="f2">
-  ${inp("code", "Account code", x.code)}${inp("title", "Account title", x.title)}
+  openModal(`<h3>${sal ? id ? "Edit salary" : "Add new salary" : id ? "Edit payment" : "Add new payment"}<button class="x" data-a="close">×</button></h3><form data-f="mpEdit" data-id="${esc(id || "")}"><div class="f2">
+  ${sal ? `<input type="hidden" name="code" value="${esc(x.code || "")}">` + inp("title", "Employee name", x.title) + inp("from", "Pay from (your own bank account)", x.from, `list="mpfl" autocomplete="off"`) + `<datalist id="mpfl">${mpBanks().filter(b => b !== MPNOB).map(b => `<option value="${esc(b)}">`).join("")}</datalist>` : inp("code", "Account code", x.code) + inp("title", "Account title", x.title)}
   <label class="f"><span>Online / Cash</span><select name="mode">${mpAllModes().map(v => `<option ${v === x.mode ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>${inp("bank", "Bank name", x.bank)}
-  ${inp("acTitle", "Title (name on the bank account or student)", x.acTitle)}${inp("acNo", "Code (bank account or mobile number)", x.acNo)}${inp("from", "Pay from (your own bank account)", x.from)}
+  ${inp("acTitle", sal ? "Name on the bank account" : "Title (name on the bank account or student)", x.acTitle)}${inp("acNo", sal ? "Bank account number" : "Code (bank account or mobile number)", x.acNo)}${sal ? "" : inp("from", "Pay from (your own bank account)", x.from)}
   <label class="f"><span>Usual amount (Rs)</span><input ${mAttr("0")} name="amount" value="${mVal(x.amount)}" placeholder="Leave empty if it changes"></label></div>
+  ${sal ? `<div class="note" style="margin-bottom:12px"><b>Email to transfer this salary</b><div class="f2" style="margin-top:8px">${inp("mailTo", "To (who holds this bank's phone)", em.to, `inputmode="email" placeholder="name@gmail.com"`)}${inp("mailCc", "CC (optional)", em.cc, `inputmode="email" placeholder="more than one: put a comma between"`)}</div><small>Same for every salary paid from this bank: write it once.</small></div>` : ""}
   <label class="toggle" style="margin-bottom:12px"><input type="checkbox" name="active" ${x.active === false ? "" : "checked"}><span><b>Pay every month</b><small>Untick to stop it: it stays in the list but is not counted, printed or sent.</small></span></label>
   <div class="mpdup"></div><button class="btn pri block">Save</button>${id ? `<button type="button" class="btn red block" style="margin-top:8px" data-a="mpDel" data-id="${esc(id)}">Delete from list</button>` : ""}</form>`);
 }
@@ -3856,7 +3863,7 @@ function mpPreview(t) {
   if (!good.length) return toast("No payments found in the pasted table.");
   const left = mpAll(); let ord = left.reduce((a, x) => Math.max(a, num(x.ord)), 0);
   const dup = [], seen = left.slice();
-  S.mpNew = good.map(x => { const i = left.findIndex(o => mpSame(o) === mpSame(x)), o = i < 0 ? null : left.splice(i, 1)[0]; if (!o) { const d = mpDupOf(x, seen); if (d) { dup.push([x, d]); return null; } seen.push(x); } if (o && !x.from) x.from = o.from || ""; return { id: o ? o.id : null, d: Object.assign({ ord: o ? num(o.ord) : ++ord, active: o ? o.active !== false : true }, x) }; }).filter(Boolean);
+  S.mpNew = good.map(x => { const i = left.findIndex(o => mpSame(o) === mpSame(x)), o = i < 0 ? null : left.splice(i, 1)[0]; if (!o) { const d = mpDupOf(x, seen); if (d) { dup.push([x, d]); return null; } seen.push(x); } if (o && !x.from) x.from = o.from || ""; return { id: o ? o.id : null, d: Object.assign({ ord: o ? num(o.ord) : ++ord, active: o ? o.active !== false : true }, x.mode === MPSAL ? (m => ({ mailTo: m.to, mailCc: m.cc }))(mpBankMail(x.from || MPNOB)) : {}, x) }; }).filter(Boolean);
   const save = S.mpNew.map(x => x.d), up = S.mpNew.filter(x => x.id).length;
   openModal(`<h3>${save.length} payments · ${money(mpSum(save))}<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">${save.length - up} new, ${up} already in the list (will be updated). Check that the total is the same as in your sheet.</p>${bad.length ? `<div class="note">These rows are left out because the amount or name could not be read:<br>${bad.map(esc).join("<br>")}</div>` : ""}${dup.length ? `<div class="note" role="alert" style="background:#fdecea;color:#8c1d13"><b>${dup.length} duplicate${dup.length === 1 ? "" : "s"} left out (${money(mpSum(dup.map(x => x[0])))}):</b><br>${dup.map(([x, d]) => esc((x.code ? x.code + " " : "") + mpName(x)) + ": " + esc(mpDupText(d))).join("<br>")}</div>` : ""}
   <div style="overflow:auto;max-height:50dvh"><table class="tbl rrd"><thead><tr><th>#</th><th>Account code</th><th>Account title</th><th>Online / Cash</th><th>Bank name</th><th>Title</th><th>Code</th>${save.some(x => x.from) ? "<th>Pay from</th>" : ""}<th class="r">Amount</th></tr></thead><tbody>${save.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.code)}</td><td>${esc(x.title)}</td><td>${esc(x.mode)}</td><td>${esc(x.bank)}</td><td>${esc(x.acTitle)}</td><td>${esc(x.acNo)}</td>${save.some(y => y.from) ? `<td>${esc(x.from)}</td>` : ""}<td class="r">${x.amount ? money(x.amount) : "—"}</td></tr>`).join("")}</tbody></table></div>${save.length ? `<button class="btn pri block" style="margin-top:12px" data-a="mpPasteGo">Save ${save.length} payments</button>` : ""}`, true);
@@ -3868,12 +3875,12 @@ async function mpPasteGo() {
 /* ---- Print, WhatsApp and Save, for the payment list ("list") and for one month ("month") ---- */
 function mpDoc(kind, o = {}) {
   const month = kind === "month", m = mpMonth(), f = o.f || mpFilt(kind), rows = mpShown(kind, f).filter(x => (month || x.active !== false) && mpIn(x, f)), part = f === "all" ? "" : mpFiltName(f);
-  if (mpSalV()) return { month, m, rows, bank: o.bank !== false, title: "Bank salary", file: "Bank-salary-" + todayISO() };
+  if (mpSalV()) return { month, m, rows, bank: o.bank !== false, title: "Bank salary", file: "Bank-salary-" + todayISO() + (part ? "-" + part.replace(/[^A-Za-z0-9]+/g, "-") : "") };
   return { month, m, rows, bank: o.bank !== false, title: (part ? (f === "due" ? "Unpaid" : part) + " payments" : "Monthly payments") + (month ? ", " + mLabel(m) : part ? "" : " list"), file: (month ? "Monthly-payments-" + m : "Payment-list-" + todayISO()) + (part ? "-" + part.replace(/[^A-Za-z0-9]+/g, "-") : "") };
 }
 /* The two lines of the "pay to" and "office account" columns, for the A4 sheet and the picture */
 function mpLines(d, pre = "", cash = "Cash") {
-  const off = x => [x.code ? pre + x.code : "", x.from ? "Pay from " + x.from : ""].filter(Boolean).join("  ");
+  const off = x => [x.code ? pre + x.code : "", x.from && !mpSalV() ? "Pay from " + x.from : ""].filter(Boolean).join("  ");
   const first = x => mpBankFirst(x) ? [x.acTitle || mpName(x), [x.bank ? (x.mode === "School Fee" ? "Student no. " : "") + x.bank : "", d.bank ? x.acNo : ""].filter(Boolean).join("  ")] : [mpName(x), off(x)];
   const pay = x => { if (mpBankFirst(x)) return [x.title || "", off(x)]; const main = mpName(x), who = x.acTitle && x.acTitle !== main ? x.acTitle : "", bank = x.bank && x.bank !== main ? x.bank : ""; if (x.mode === "School Fee") return [who, bank ? "Student no. " + bank : ""]; return [who || (x.mode === "Cash" && !bank && !x.acNo ? cash : ""), [bank, d.bank ? x.acNo : ""].filter(Boolean).join("  ")]; };
   return { first, pay };
@@ -3883,7 +3890,7 @@ async function mpCanvas(d) {
   await fontsReady();
   const W = 1240, L = 60, R = W - 60, A4 = 1754, RH = 60, INK = "#17211d", MUT = "#5f6c66", HAIR = "#d9e0dc", PAY = 600, out = [];
   const { first, pay } = mpLines(d);
-  const items = []; mpModes().filter(v => d.rows.some(x => x.mode === v)).forEach(v => { const g = d.rows.filter(x => x.mode === v); items.push({ h: 86, head: v, n: g.length, sum: mpSum(g) }); g.forEach((x, i) => items.push({ h: RH, x, no: i + 1 })); });
+  const items = []; mpModes().filter(v => d.rows.some(x => mpCat(x) === v)).forEach(v => { const g = d.rows.filter(x => mpCat(x) === v); items.push({ h: 86, head: v, n: g.length, sum: mpSum(g) }); g.forEach((x, i) => items.push({ h: RH, x, no: i + 1 })); });
   const total = { h: d.month ? 150 : 100, total: true }; items.push(total);
   const TOP = 170, FOOT = 60, sets = [[]]; let y0 = TOP;
   items.forEach((it, i) => { const need = it.head ? it.h + RH : it.h; if (y0 + need > A4 - FOOT) { sets.push([]); y0 = TOP; const g = !it.head && !it.total && items.slice(0, i).reverse().find(q => q.head); if (g) { sets[sets.length - 1].push(Object.assign({}, g, { cont: true })); y0 += g.h; } } sets[sets.length - 1].push(it); y0 += it.h; });
@@ -3910,7 +3917,7 @@ const MPCOL = { "Online": "#1d5fd1", "Cash": "#13804a", "School Fee": "#c2570c",
 async function mpPicture(d) {
   await fontsReady();
   const W = 1080, L = 40, R = W - 40, RH = 68, INK = "#1b1f2a", MUT = "#667085", PALE = "#bfe3dc", GAP = 14, EDGE = 12, { first, pay } = mpLines(d, "A/c ", "Cash, by hand");
-  const groups = mpModes().map(v => ({ v, g: d.rows.filter(x => x.mode === v), c: MPCOL[v] || "#6b3d99" })).filter(q => q.g.length), tiles = groups.length > 1, all = mpSum(d.rows), cnt = n => n + " payment" + (n === 1 ? "" : "s");
+  const groups = mpModes().map((v, i) => ({ v, g: d.rows.filter(x => mpCat(x) === v), c: MPCOL[v] || (mpSalV() ? Object.values(MPCOL)[i % 4] : "#6b3d99") })).filter(q => q.g.length), tiles = groups.length > 1, all = mpSum(d.rows), cnt = n => n + " payment" + (n === 1 ? "" : "s");
   const top = tiles ? 306 : 162, H = top + 14 + groups.reduce((t, q) => t + 72 + q.g.length * RH, 0) + 22 + EDGE, c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
   const x = c.getContext("2d"); x.scale(2, 2);
   const tx = (t, px, y, size, o = {}) => { x.textAlign = o.align || "left"; x.fillStyle = o.color || INK; const f = z => x.font = (o.bold ? "700 " : "400 ") + z + "px " + LAT; f(size); let s = String(t); while (o.max && size > 15 && x.measureText(s).width > o.max) f(--size); if (o.max && x.measureText(s).width > o.max) { while (s && x.measureText(s + "…").width > o.max) s = s.slice(0, -1); s += "…"; } x.fillText(s, px, y); };
@@ -3959,7 +3966,7 @@ async function mpXl(kind) {
 function mpWaModal(kind) {
   const d = mpDoc(kind); if (!d.rows.length) return toast("Nothing to send");
   const cur = mpFilt(kind), touch = isTouch(), share = touch && canShareFiles(), wm = waMode(); let last = ""; try { last = localStorage.getItem("rg-mpwa") || ""; } catch (e) { }
-  openModal(`<h3>Send on WhatsApp<button class="x" data-a="close">×</button></h3><div style="margin-bottom:14px"${mpSalV() ? " hidden" : ""}><span class="muted" style="font-size:13px;font-weight:500">What to send (you can pick more than one)</span><div class="chips" id="mpwf" style="flex-wrap:wrap;margin-top:6px"></div></div>
+  openModal(`<h3>Send on WhatsApp<button class="x" data-a="close">×</button></h3><div style="margin-bottom:14px"><span class="muted" style="font-size:13px;font-weight:500">What to send (you can pick more than one)</span><div class="chips" id="mpwf" style="flex-wrap:wrap;margin-top:6px"></div></div>
   ${share ? "" : `<label class="f"><span>WhatsApp number (optional)</span><input type="tel" id="mpwn" value="${esc(last)}" placeholder="0300 1234567"></label>`}
   <label class="toggle" style="margin-bottom:12px"><input type="checkbox" id="mpwb" checked><span><b>Show account numbers</b><small>Untick to hide bank and mobile numbers in the picture.</small></span></label>
   ${touch ? "" : `<div class="row" style="gap:6px;margin-bottom:12px;align-items:center"><span class="muted" style="font-size:13px">Open in:</span><button class="chip ${wm === "app" ? "on" : ""}" data-a="mpWaMode" data-v="app">WhatsApp Desktop app</button><button class="chip ${wm === "web" ? "on" : ""}" data-a="mpWaMode" data-v="web">WhatsApp Web</button></div>`}
@@ -3969,7 +3976,7 @@ function mpWaModal(kind) {
 }
 function mpWaChips() {
   const f = S.mpWa.f, base = mpShown(S.mpWa.kind, "all").filter(x => x.active !== false), sel = mpSel(f), chip = (k, on) => `<button type="button" class="chip ${on ? "on" : ""}" data-a="mpWaF" data-v="${esc(k)}" aria-pressed="${on}">${esc(mpFiltName(k))}</button>`;
-  $("#mpwf").innerHTML = chip("all", f === "all") + mpModes().filter(v => base.some(x => x.mode === v)).map(v => chip(v, sel.includes(v))).join("");
+  $("#mpwf").innerHTML = chip("all", f === "all") + mpModes().filter(v => base.some(x => mpCat(x) === v)).map(v => chip(v, sel.includes(v))).join("");
 }
 async function mpWaPic() {
   const q = S.mpWa, go = $("#mpwgo"); if (!go) return; go.disabled = true;
@@ -3986,6 +3993,59 @@ function mpWaGo() {
   try { navigator.clipboard.write([new ClipboardItem({ "image/png": q.png })]).then(() => toast("Picture copied. Press Ctrl+V in WhatsApp"), bad); } catch (e) { bad(); }
   if (p) return openChat(raw);
   if (!isTouch() && waMode() === "app") { const l = document.createElement("a"); l.href = "whatsapp://"; document.body.appendChild(l); l.click(); l.remove(); } else window.open(isTouch() ? "https://wa.me/" : "https://web.whatsapp.com/", "rgwhatsapp");
+}
+
+/* ---- Bank salary: one email per bank to the person who holds that bank's phone (owner, 31 Dec 2026). To and CC belong to the bank and are kept on its salary records. ---- */
+const mpBankMail = b => { const l = mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b), x = l.find(y => y.mailTo || y.mailCc) || {}; return { to: x.mailTo || "", cc: x.mailCc || "" }; };
+/* "a@b.com; c@d.com" to "a@b.com, c@d.com"; null when one of them is not an email address */
+const mpMails = t => { const l = String(t || "").split(/[\s,;]+/).filter(Boolean); return l.every(m => /^[^@<>"'&?]+@[^@<>"'&?]+\.[^@<>"'&?.]+$/.test(m)) ? l.join(", ") : null; };
+const mpMailSets = (b, m, not) => mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b && x.id !== not && ((x.mailTo || "") !== m.to || (x.mailCc || "") !== m.cc)).map(x => ({ id: x.id, f: { mailTo: m.to, mailCc: m.cc } }));
+const MPMF = [["boxes", "1. Boxes"], ["table", "2. Table"], ["letter", "3. Simple letter"], ["urdu", "4. Roman Urdu"]];
+function mpMailDoc(b, month, fmt) {
+  const rows = mpAll().filter(x => x.mode === MPSAL && x.active !== false && (x.from || MPNOB) === b && !mpOut().i.has(mpKey(x))), n = rows.length, sum = money(mpSum(rows)), m = mLabel(month), ur = fmt === "urdu", pl = n + (n === 1 ? " salary" : " salaries");
+  const hi = "Assalam o Alaikum,", ask = ur ? `${m} ki yeh ${n === 1 ? "salary" : n + " salaries"} ${b} account se transfer kar dein.` : `Please transfer ${n === 1 ? "this salary" : "these " + n + " salaries"} for ${m} from the ${b} account.`;
+  const end = ur ? "Transfer ke baad isi email ka jawab dein aur bank ki receipt sath laga dein." : "When it is done, please reply to this email with the bank receipts.", bye = ur ? "Shukriya" : "Thank you", org = st().name || "Royal Garden";
+  const name = x => x.acTitle || mpName(x), amt = x => num(x.amount) ? money(x.amount) : ur ? "Amount nahi likhi" : "Amount not set", acc1 = x => x.acNo || (ur ? "Account number nahi likha" : "No account number"), F = "font-family:Arial,Helvetica,sans-serif;", G = "#0f5c4d";
+  const top = `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;${F}"><tr><td bgcolor="${G}" style="background:${G};color:#ffffff;padding:16px 18px;font-size:14px">${ur ? "Is bank se transfer karein" : "Transfer from"}<br><b style="font-size:21px">${esc(b)}</b><br>${esc(m)}, ${pl}</td><td bgcolor="${G}" align="right" style="background:${G};color:#ffffff;padding:16px 18px;font-size:14px">Total<br><b style="font-size:23px;color:#ffd75e;white-space:nowrap">${sum}</b></td></tr></table>`;
+  const p = t => `<p style="${F}font-size:15px;line-height:1.5;color:#1b1f2a;margin:14px 0">${t}</p>`, td = "border:1px solid #cfd8d5;padding:9px 10px;font-size:14px;color:#1b1f2a;";
+  const table = `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;${F}"><tr>${["#", ur ? "Naam" : "Name", "Bank", "Account number", "Amount"].map((h, i) => `<th bgcolor="#e6f1ee" align="${i > 3 ? "right" : "left"}" style="${td}background:#e6f1ee">${h}</th>`).join("")}</tr>${rows.map((x, i) => `<tr><td style="${td}">${i + 1}</td><td style="${td}"><b>${esc(name(x))}</b></td><td style="${td}">${esc(x.bank)}</td><td style="${td}white-space:nowrap"><b>${esc(acc1(x))}</b></td><td align="right" style="${td}white-space:nowrap"><b>${amt(x)}</b></td></tr>`).join("")}<tr><td colspan="4" bgcolor="#fff3b8" style="${td}background:#fff3b8"><b>Total</b></td><td align="right" bgcolor="#fff3b8" style="${td}background:#fff3b8;white-space:nowrap"><b>${sum}</b></td></tr></table>`;
+  const boxes = rows.map((x, i) => `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 10px;${F}"><tr><td bgcolor="#f3f8f6" style="background:#f3f8f6;border:1px solid #cfe0da;border-right:0;border-left:5px solid ${G};padding:12px 14px;color:#1b1f2a"><b style="font-size:16px">${i + 1}. ${esc(name(x))}</b><br><span style="font-size:13px;color:#5b6472">${esc(x.bank)}</span><br><b style="font-size:19px">${esc(acc1(x))}</b></td><td bgcolor="#f3f8f6" align="right" style="background:#f3f8f6;border:1px solid #cfe0da;border-left:0;padding:12px 14px"><b style="font-size:20px;color:${G};white-space:nowrap">${amt(x)}</b></td></tr></table>`).join("");
+  const letter = `<ol style="${F}font-size:15px;line-height:1.55;color:#1b1f2a;margin:14px 0;padding-left:24px">${rows.map(x => `<li style="margin-bottom:10px"><b>${esc(name(x))}</b>, ${amt(x)}<br>${esc(x.bank)} ${esc(acc1(x))}</li>`).join("")}</ol>` + p(`<b>Total: ${sum}</b>`);
+  const html = `<div style="max-width:640px">${fmt === "letter" ? p(hi) + p(esc(ask)) + letter : p(hi) + p(esc(ask)) + top + `<div style="height:12px;line-height:12px">&nbsp;</div>` + (fmt === "boxes" ? boxes : table)}${p(end)}${p(bye + ",<br><b>" + esc(org) + "</b>")}</div>`;
+  const text = [hi, "", ask, "", ...rows.flatMap((x, i) => [`${i + 1}. ${name(x)}, ${amt(x)}`, `   ${x.bank} ${acc1(x)}`.trimEnd(), ""]), "Total: " + sum, "", end, "", bye + ",", org].join("\n");
+  return { rows, n, sum, html, text, subject: `${ur ? "Salary transfer" : "Please transfer salaries"}, ${m}: ${b}, ${sum}` };
+}
+function mpMailModal() {
+  const act = b => mpActive().some(x => mpCat(x) === b), banks = mpBanks().filter(b => b !== MPNOB && act(b)); if (!banks.length) return toast("Open Edit and write \"Pay from\" for the salaries first");
+  const one = mpSel(mpFilt("list")).find(b => banks.includes(b)); let fmt = ""; try { fmt = localStorage.getItem("rg-mpmf") || ""; } catch (e) { }
+  S.mpMl = { banks, b: one || banks[0], fmt: MPMF.some(f => f[0] === fmt) ? fmt : "boxes", month: +todayISO().slice(8, 10) > 20 ? curMonth() : monthsBack(curMonth(), 1) };
+  openModal(`<h3>Email to transfer salaries<button class="x" data-a="close">×</button></h3><div id="mpml"></div>`, true); mpMailShow();
+}
+function mpMailShow() {
+  const q = S.mpMl, box = $("#mpml"); if (!q || !box) return;
+  const sent = S.mpMlSent || (S.mpMlSent = new Set()), d = q.d = mpMailDoc(q.b, q.month, q.fmt), m = mpBankMail(q.b), chip = (a, v, t, on) => `<button type="button" class="chip ${on ? "on" : ""}" data-a="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`, bad = d.rows.filter(x => !num(x.amount) || !x.acNo);
+  box.innerHTML = `<span class="muted" style="font-size:13px;font-weight:500">Bank to pay from (one email for each)</span><div class="chips" style="flex-wrap:wrap;margin:6px 0 12px">${q.banks.map(b => chip("mpMlB", b, b + (sent.has(b + q.month) ? " ✓" : ""), b === q.b)).join("")}</div>
+  <div class="f2"><label class="f"><span>To</span><input type="text" inputmode="email" id="mpmt" value="${esc(m.to)}" placeholder="name@gmail.com"></label><label class="f"><span>CC (optional)</span><input type="text" inputmode="email" id="mpmc" value="${esc(m.cc)}" placeholder="more than one: put a comma between"></label>
+  <label class="f"><span>Salary month</span><input type="month" id="mpmm" value="${esc(q.month)}"></label><div class="f"><span>Format</span><div class="chips" style="flex-wrap:wrap">${MPMF.map(([k, t]) => chip("mpMlF", k, t, k === q.fmt)).join("")}</div></div></div>
+  ${bad.length ? `<div class="note">No amount or no account number: ${bad.map(x => esc(x.acTitle || mpName(x))).join(", ")}</div>` : ""}
+  <button class="btn grn block" data-a="mpMlGo" ${d.n ? "" : "disabled"}>${isTouch() ? "Open email" : "Copy email &amp; open Gmail"}</button><p class="muted" style="font-size:13px;margin:8px 0 12px">${isTouch() ? "Your mail app opens with the email written." : "Gmail opens with To, CC and subject filled in. Click in the message, press <b>Ctrl + V</b>, check it and press Send."}</p>
+  <div style="border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 16px;overflow:auto"><div style="font-size:13px;color:#5b6472;border-bottom:1px solid var(--line);padding-bottom:8px">Subject: <b style="color:#1b1f2a">${esc(d.subject)}</b></div>${d.html}</div>`;
+  $("#mpmm").onchange = e => { if (/^\d{4}-\d{2}$/.test(e.target.value)) { q.month = e.target.value; mpMailShow(); } };
+  ["#mpmt", "#mpmc"].forEach(k => { $(k).onchange = () => mpMailKeep(true); });
+}
+/* Saves the To and CC of the bank that is open. False when an address is wrong. */
+function mpMailKeep(quiet) {
+  const q = S.mpMl, to = mpMails($("#mpmt").value), cc = mpMails($("#mpmc").value); if (to === null || cc === null) { toast("Check the email address"); return null; }
+  const l = mpMailSets(q.b, { to, cc }); if (l.length) { l.forEach(u => { const o = (S.mpList || []).find(x => x.id === u.id); if (o) Object.assign(o, u.f); }); write(() => D.updateMpMail(l)).then(ok => { if (ok && quiet) toast("Email address saved for " + q.b); }); }
+  return { to, cc };
+}
+function mpMailGo() {
+  const q = S.mpMl, m = mpMailKeep(false); if (!m) return; if (!m.to) { $("#mpmt").focus(); return toast("Write the email address in To"); }
+  const e = encodeURIComponent, d = q.d, done = () => { S.mpMlSent.add(q.b + q.month); mpMailShow(); };
+  if (isTouch()) { location.href = `mailto:${m.to.split(", ").map(e).join(",")}?${m.cc ? "cc=" + m.cc.split(", ").map(e).join(",") + "&" : ""}subject=${e(d.subject)}&body=${e(d.text.replace(/\n/g, "\r\n"))}`; return done(); }
+  const bad = () => toast("Could not copy the email. Select it below and copy it by hand.");
+  try { navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([d.html], { type: "text/html" }), "text/plain": new Blob([d.text], { type: "text/plain" }) })]).then(() => toast("Email copied. Press Ctrl+V in Gmail"), bad); } catch (x) { bad(); }
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(m.to)}${m.cc ? "&cc=" + e(m.cc) : ""}&su=${e(d.subject)}`, "_blank", "noopener"); done();
 }
 
 /* ============ Shop rent: shops list, monthly rent bills (separate from plots; not in society reports) ============ */
@@ -4824,7 +4884,11 @@ document.addEventListener("click", async e => {
     case "etPrint": etPrint(); break;
     case "etCsv": etCsv(); break;
     case "etDel": if (await ask("Delete this vehicle?", "The vehicle and its e-tag number leave the list. This cannot be undone.", "Delete", true)) { if (await write(() => D.delVehicle(id))) { closeModal(); render(true); toast("Vehicle deleted"); } } break;
-    case "mpEdit": mpEditModal(id, t.dataset.v); break;
+    case "mpEdit": mpEditModal(id, t.dataset.v, t.dataset.from); break;
+    case "mpMail": mpMailModal(); break;
+    case "mpMlB": S.mpMl.b = t.dataset.v; mpMailShow(); break;
+    case "mpMlF": S.mpMl.fmt = t.dataset.v; try { localStorage.setItem("rg-mpmf", t.dataset.v); } catch (e) { } mpMailShow(); break;
+    case "mpMlGo": mpMailGo(); break;
     case "mpPasteOpen": openModal(`<h3>Paste from sheet<button class="x" data-a="close">×</button></h3>` + mpPasteCard(), true); break;
     case "mpCopyNo": try { await navigator.clipboard.writeText(t.dataset.v); toast("Copied " + t.dataset.v); } catch (e) { toast("Could not copy. Select the number and copy it by hand."); } break;
     case "mpDel": if (await ask("Delete from the list?", "It is removed from the payment list. To only stop it for some time, untick \"Pay every month\" instead.", "Delete", true)) { if (await write(() => D.delMpPayee(id))) { closeModal(); render(true); toast("Deleted from the list"); } } break;
@@ -4835,7 +4899,7 @@ document.addEventListener("click", async e => {
     case "mpPdf": await mpPdf(t.dataset.v); break;
     case "mpImg": await mpImg(t.dataset.v); break;
     case "mpInAll": S.mpOut = null; render(true); break;
-    case "mpLf": if (mpSalV()) { S.mpLfS = t.dataset.v; render(true); break; } S.mpLf = mpTog(S.mpLf, t.dataset.v); mpOut().t.delete(t.dataset.v); render(true); break;
+    case "mpLf": if (mpSalV()) { S.mpLfS = mpTog(S.mpLfS, t.dataset.v); mpOut().t.delete(t.dataset.v); render(true); break; } S.mpLf = mpTog(S.mpLf, t.dataset.v); mpOut().t.delete(t.dataset.v); render(true); break;
     case "mpWaF": S.mpWa.f = mpTog(S.mpWa.f, t.dataset.v); mpWaChips(); mpWaPic(); break;
     case "mpWa": mpWaModal(t.dataset.v); break;
     case "mpWaMode": try { localStorage.setItem("rg-wa", t.dataset.v); } catch (e) { } document.querySelectorAll("#sheet [data-a=mpWaMode]").forEach(e => e.classList.toggle("on", e === t)); break;
@@ -4966,7 +5030,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.money && !e.isComposing) mLive(e.target);
-  const mf = e.target.closest("form[data-f=mpEdit]"); if (mf) mpDupForm(mf);
+  const mf = e.target.closest("form[data-f=mpEdit]"); if (mf) { mpDupForm(mf); if (e.target.name === "from" && mf.mailTo && mpBanks().includes(e.target.value.trim())) { const m = mpBankMail(e.target.value.trim()); mf.mailTo.value = m.to; mf.mailCc.value = m.cc; } }
   const cl = e.target.classList;
   if (cl && (cl.contains("rdIn") || cl.contains("phIn"))) { (S.draft = S.draft || {})[e.target.id] = e.target.value; if (cl.contains("rdIn")) rdInUpd(e.target); else cl.remove("bad"); return; }
   if (e.target.id === "q") { S.q = e.target.value; render(true); }
@@ -5111,8 +5175,10 @@ document.addEventListener("submit", async e => {
     const x = { code: g("code"), title: g("title"), mode: g("mode"), bank: g("bank"), acTitle: g("acTitle"), acNo: g("acNo"), from: g("from"), amount: Math.max(0, Math.round(num(fd.get("amount")))), active: !!fd.get("active"), ord: o ? num(o.ord) : (S.mpList || []).reduce((a, y) => Math.max(a, num(y.ord)), 0) + 1 };
     if (!(x.title || x.acTitle || x.bank)) return toast("Write the account title");
     if (f.dataset.busy) return; const dp = mpDupForm(f); if (dp) return toast(mpDupText(dp));
+    let more = [];
+    if (x.mode === MPSAL) { const old = mpBankMail(x.from || MPNOB), to = f.mailTo ? mpMails(f.mailTo.value) : old.to, cc = f.mailCc ? mpMails(f.mailCc.value) : old.cc; if (to === null || cc === null) return toast("Check the email address"); x.mailTo = to; x.mailCc = cc; more = mpMailSets(x.from || MPNOB, { to, cc }, id); }
     const nid = id || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    f.dataset.busy = "1"; const saved = await write(() => D.saveMpList([{ id: nid, d: x }])); delete f.dataset.busy;
+    f.dataset.busy = "1"; const saved = await write(async () => { await D.saveMpList([{ id: nid, d: x }]); if (more.length) await D.updateMpMail(more); }); delete f.dataset.busy;
     if (saved) { closeModal(); render(true); toast((x.mode === MPSAL) === mpSalV() ? "Payment saved" : "Saved under " + (x.mode === MPSAL ? "Bank salary" : "Monthly payments")); }
   }
   else if (k === "shPaste") shPasteSave(fd.get("t"));
