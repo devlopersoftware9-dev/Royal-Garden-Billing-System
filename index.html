@@ -4004,9 +4004,9 @@ function mpWaGo() {
 const mpBankMail = b => { const l = mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b), x = l.find(y => y.mailTo || y.mailCc) || {}; return { to: x.mailTo || "", cc: x.mailCc || "" }; };
 /* "a@b.com; c@d.com" to "a@b.com, c@d.com"; null when one of them is not an email address */
 const mpMails = t => { const l = String(t || "").split(/[\s,;]+/).filter(Boolean); return l.every(m => /^[^@<>"'&?]+@[^@<>"'&?]+\.[^@<>"'&?.]+$/.test(m)) ? l.join(", ") : null; };
-/* "Copy to me": one address for all banks, kept with the private email settings. It goes in CC, so the copy is the same email and he can remind from it in Gmail (owner, 31 Dec 2026). */
-const mpMailMe = () => mpMails(mcfg().copy) || "";
-const mpMailCc = m => { const seen = new Set((m.to || "").toLowerCase().split(", ")); return [m.cc, mpMailMe()].join(", ").split(", ").filter(a => a && !seen.has(a.toLowerCase()) && seen.add(a.toLowerCase())).join(", "); };
+/* BCC: written once for all banks, kept with the private email settings (owner, 31 Dec 2026). The Gmail script knows only To and CC, so the BCC address gets the same email as one of its own, right after: the others do not see it. */
+const mpMailMe = () => mpMails(mcfg().bcc) || "";
+const mpMailBcc = m => { const seen = new Set([m.to, m.cc].join(", ").toLowerCase().split(", ")); return mpMailMe().split(", ").filter(a => a && !seen.has(a.toLowerCase()) && seen.add(a.toLowerCase())).join(", "); };
 const mpMailSets = (b, m, not) => mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b && x.id !== not && ((x.mailTo || "") !== m.to || (x.mailCc || "") !== m.cc)).map(x => ({ id: x.id, f: { mailTo: m.to, mailCc: m.cc } }));
 /* The table format: chosen by the owner out of 8, 31 Dec 2026 */
 function mpMailDoc(b, month, was) {
@@ -4035,7 +4035,7 @@ function mpMailShow() {
   const d = q.d = mpMailDoc(q.b, q.month), m = mpBankMail(q.b), at = mpMailSentAt(q.b, q.month), bad = mpMailBad(d);
   box.innerHTML = `<span class="muted" style="font-size:13px;font-weight:500">Bank to pay from (one email for each)</span><div class="chips" style="flex-wrap:wrap;margin:6px 0 12px">${q.banks.map(b => `<button type="button" class="chip ${b === q.b ? "on" : ""}" data-a="mpMlB" data-v="${esc(b)}" aria-pressed="${b === q.b}">${esc(b)}${mpMailSentAt(b, q.month) ? " ✓" : ""}</button>`).join("")}</div>
   <div class="f2"><label class="f"><span>To</span><input type="text" inputmode="email" id="mpmt" value="${esc(m.to)}" placeholder="name@gmail.com"></label><label class="f"><span>CC (optional)</span><input type="text" inputmode="email" id="mpmc" value="${esc(m.cc)}" placeholder="more than one: put a comma between"></label>
-  ${limited() ? "" : `<label class="f"><span>Copy to me (goes in CC of every bank's email)</span><input type="text" inputmode="email" id="mpmy" value="${esc(mpMailMe())}" placeholder="your own Gmail"></label>`}<label class="f"><span>Salary month</span><input type="month" id="mpmm" value="${esc(q.month)}"></label></div>
+  ${limited() ? "" : `<label class="f"><span>BCC (saved for all banks)</span><input type="text" inputmode="email" id="mpmy" value="${esc(mpMailMe())}" placeholder="your own Gmail, gets a copy"></label>`}<label class="f"><span>Salary month</span><input type="month" id="mpmm" value="${esc(q.month)}"></label></div>
   <p style="margin:0 0 12px">In this email: <b>${d.n} ${d.n === 1 ? "salary" : "salaries"}, ${d.sum}</b></p>
   ${bad.length ? `<div class="note">No amount or no account number: ${bad.map(x => esc(x.acTitle || mpName(x))).join(", ")}</div>` : ""}${at ? `<div class="note" style="background:#e4f5ea;color:#0d5a34">Sent on ${esc(mpAt(at))}</div>` : ""}
   <div class="row" style="gap:8px"><button class="btn grn" style="flex:1" data-a="mpMlGo" ${d.n ? "" : "disabled"}>${at ? "Send email again" : "Send email"}</button><button class="btn" style="flex:1" data-a="mpMlPv" ${d.n ? "" : "disabled"}>Preview email</button></div>`;
@@ -4043,10 +4043,10 @@ function mpMailShow() {
   ["#mpmt", "#mpmc", "#mpmy"].filter(k => $(k)).forEach(k => { $(k).onchange = () => mpMailKeep(true); });
 }
 /* The email the way the other person gets it */
-const mpMailCard = (d, m, at) => { const line = (k, v) => `<div style="display:flex;gap:8px;padding:3px 0"><span style="width:58px;flex:none;color:#5b6472">${k}</span><span style="min-width:0;overflow-wrap:anywhere;color:#1b1f2a">${v}</span></div>`; return `<div style="border:1px solid var(--line);border-radius:10px;background:#fff;overflow:auto"><div style="background:#f6f7f9;border-bottom:1px solid var(--line);padding:12px 16px;font-size:14px"><b style="display:block;font-size:17px;color:#1b1f2a;margin-bottom:6px">${esc(d.subject)}</b>${line("From", esc(mcfg().name || st().name) + " (your Gmail)")}${line("To", m.to ? esc(m.to) : `<i style="color:#b3261e">not written yet</i>`)}${m.cc ? line("CC", esc(m.cc)) : ""}${at ? line("Sent", esc(mpAt(at))) : ""}</div><div style="padding:12px 16px">${d.html}</div></div>`; };
+const mpMailCard = (d, m, at) => { const line = (k, v) => `<div style="display:flex;gap:8px;padding:3px 0"><span style="width:58px;flex:none;color:#5b6472">${k}</span><span style="min-width:0;overflow-wrap:anywhere;color:#1b1f2a">${v}</span></div>`; return `<div style="border:1px solid var(--line);border-radius:10px;background:#fff;overflow:auto"><div style="background:#f6f7f9;border-bottom:1px solid var(--line);padding:12px 16px;font-size:14px"><b style="display:block;font-size:17px;color:#1b1f2a;margin-bottom:6px">${esc(d.subject)}</b>${line("From", esc(mcfg().name || st().name) + " (your Gmail)")}${line("To", m.to ? esc(m.to) : `<i style="color:#b3261e">not written yet</i>`)}${m.cc ? line("CC", esc(m.cc)) : ""}${m.bcc ? line("BCC", esc(m.bcc)) : ""}${at ? line("Sent", esc(mpAt(at))) : ""}</div><div style="padding:12px 16px">${d.html}</div></div>`; };
 function mpMailPreview() {
   const q = S.mpMl, m = mpMailKeep(false); if (!m) return;
-  openModal(`<h3>Preview email<button class="x" data-a="close">×</button></h3>${mpMailCard(q.d, { to: m.to, cc: mpMailCc(m) })}
+  openModal(`<h3>Preview email<button class="x" data-a="close">×</button></h3>${mpMailCard(q.d, { to: m.to, cc: m.cc, bcc: mpMailBcc(m) })}
   <div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-a="mpMlBk">Back</button><button class="btn grn" style="flex:1" data-a="mpMlGo">${mpMailSentAt(q.b, q.month) ? "Send email again" : "Send email"}</button></div>`, true);
 }
 /* Record of the emails sent (owner, 31 Dec 2026): Gmail does not keep a script's emails in Sent. Emails from before the record are shown with the salaries as they are now. */
@@ -4057,7 +4057,7 @@ function mpMailLog() {
 }
 function mpMailLogOpen() {
   const l = mpMailLog();
-  openModal(`<h3>Sent emails<button class="x" data-a="close">×</button></h3>${l.length ? l.map(x => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px"><div style="flex:1 1 260px;min-width:0"><b>${esc(x.bank)}</b> <span class="muted">${esc(mLabel(x.month))}, ${money(x.sum)}</span><div style="font-size:13.5px;overflow-wrap:anywhere">To ${esc(x.to || "not known")}${x.cc ? `<br>CC ${esc(x.cc)}` : ""}</div><div class="muted" style="font-size:13px">Sent ${esc(mpAt(x.at))}</div></div><button class="btn sm" data-a="mpLgV" data-v="${esc(x.id)}">Open email</button></div>`).join("") : `<div class="empty">No email sent yet.</div>`}`, true);
+  openModal(`<h3>Sent emails<button class="x" data-a="close">×</button></h3>${l.length ? l.map(x => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px"><div style="flex:1 1 260px;min-width:0"><b>${esc(x.bank)}</b> <span class="muted">${esc(mLabel(x.month))}, ${money(x.sum)}</span><div style="font-size:13.5px;overflow-wrap:anywhere">To ${esc(x.to || "not known")}${x.cc ? `<br>CC ${esc(x.cc)}` : ""}${x.bcc ? `<br>BCC ${esc(x.bcc)}` : ""}</div><div class="muted" style="font-size:13px">Sent ${esc(mpAt(x.at))}</div></div><button class="btn sm" data-a="mpLgV" data-v="${esc(x.id)}">Open email</button></div>`).join("") : `<div class="empty">No email sent yet.</div>`}`, true);
 }
 function mpMailLogView(id) {
   const x = mpMailLog().find(y => y.id === id); if (!x) return;
@@ -4067,7 +4067,7 @@ function mpMailLogView(id) {
 function mpMailKeep(quiet) {
   const q = S.mpMl; if (!$("#mpmt")) return mpBankMail(q.b); // from the preview
   const to = mpMails($("#mpmt").value), cc = mpMails($("#mpmc").value), my = $("#mpmy") ? mpMails($("#mpmy").value) : mpMailMe(); if (to === null || cc === null || my === null) { toast("Check the email address"); return null; }
-  if (my !== mpMailMe()) { S.mail = Object.assign({}, S.mail || {}, { copy: my }); write(() => D.saveMail(mcfg())).then(ok => { if (ok && quiet) toast(my ? "A copy of every email will come to " + my : "No copy will be sent to you"); }); }
+  if (my !== mpMailMe()) { S.mail = Object.assign({}, S.mail || {}, { bcc: my }); write(() => D.saveMail(mcfg())).then(ok => { if (ok && quiet) toast(my ? "BCC saved for all banks" : "BCC removed"); }); }
   const l = mpMailSets(q.b, { to, cc }); if (l.length) { l.forEach(u => { const o = (S.mpList || []).find(x => x.id === u.id); if (o) Object.assign(o, u.f); }); write(() => D.updateMpMail(l)).then(ok => { if (ok && quiet) toast("Email address saved for " + q.b); }); }
   return { to, cc };
 }
@@ -4082,10 +4082,12 @@ async function mpMailGo(btn) {
   try {
     if (why && !(await ask(at ? "Send again?" : "Send anyway?", esc(why), "Send", true))) return;
     if (btn && btn.isConnected) { btn.disabled = true; btn.textContent = "Sending…"; } else toast("Sending…");
-    const cc = mpMailCc(m); await mailPost({ to: m.to, cc, subject: d.subject, body: d.text, html: d.html, name: mcfg().name || st().name });
+    await mailPost({ to: m.to, cc: m.cc, subject: d.subject, body: d.text, html: d.html, name: mcfg().name || st().name });
+    let bcc = mpMailBcc(m), noCopy = "";
+    if (bcc) { const s = "Your copy (BCC). This email was sent to " + m.to + (m.cc ? ", CC " + m.cc : "") + "."; try { await mailPost({ to: bcc, subject: d.subject, body: s + "\n\n" + d.text, html: `<p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#5b6472;margin:0 0 12px">${esc(s)}</p>` + d.html, name: mcfg().name || st().name }); } catch (e) { noCopy = bcc; bcc = ""; } }
     const t = new Date().toISOString(), l = mpAll().filter(x => x.mode === MPSAL && (x.from || MPNOB) === b).map(x => ({ id: x.id, f: { mailSent: Object.assign({}, x.mailSent, { [month]: t }) } }));
     l.forEach(u => { const o = (S.mpList || []).find(x => x.id === u.id); if (o) Object.assign(o, u.f); });
-    toast("Email sent to " + m.to); const id = "mail_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), log = { kind: "mail", month, bank: b, at: t, to: m.to, cc, sum: mpSum(logRows), rows: logRows };
+    toast("Email sent to " + m.to + (noCopy ? ". The BCC copy to " + noCopy + " did not go" : "")); const id = "mail_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), log = { kind: "mail", month, bank: b, at: t, to: m.to, cc: m.cc, bcc, sum: mpSum(logRows), rows: logRows };
     (S.mpPays = S.mpPays || {})[id] = log; write(() => D.saveMpMailLog(l, id, log));
   } catch (e) { toast(/fetch|network/i.test(e.message) ? "No answer from Gmail. Ask " + m.to + " if the email came before you send again." : "Not sent: " + e.message); }
   finally { q.busy = false; if (S.mpMl === q && S.view === "mpsal") mpMailOpen(); }
@@ -4096,11 +4098,11 @@ function mpMailNoScript() {
   openModal(`<h3>Connect your Gmail first<button class="x" data-a="close">×</button></h3><p style="margin-top:0">${adm ? "To send with one click, the app needs a one-time connection to the Gmail you want to send from (about 5 minutes)." : "Only the admin login can send with one click."}</p>${adm ? `<button class="btn pri block" data-a="mailSetup">Set up now</button>` : ""}<button class="btn block" style="margin-top:8px" data-a="mpMlCp">${isTouch() ? "Open in the mail app this time" : "Copy email &amp; open Gmail this time"}</button>`);
 }
 function mpMailCopy() {
-  const q = S.mpMl, m0 = mpBankMail(q.b), m = { to: m0.to, cc: mpMailCc(m0) }, e = encodeURIComponent, d = q.d;
-  if (isTouch()) { location.href = `mailto:${m.to.split(", ").map(e).join(",")}?${m.cc ? "cc=" + m.cc.split(", ").map(e).join(",") + "&" : ""}subject=${e(d.subject)}&body=${e(d.text.replace(/\n/g, "\r\n"))}`; return; }
+  const q = S.mpMl, m = mpBankMail(q.b), bcc = mpMailBcc(m), e = encodeURIComponent, d = q.d;
+  if (isTouch()) { location.href = `mailto:${m.to.split(", ").map(e).join(",")}?${m.cc ? "cc=" + m.cc.split(", ").map(e).join(",") + "&" : ""}${bcc ? "bcc=" + bcc.split(", ").map(e).join(",") + "&" : ""}subject=${e(d.subject)}&body=${e(d.text.replace(/\n/g, "\r\n"))}`; return; }
   const bad = () => toast("Could not copy the email.");
   try { navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([d.html], { type: "text/html" }), "text/plain": new Blob([d.text], { type: "text/plain" }) })]).then(() => toast("Email copied. Press Ctrl+V in Gmail"), bad); } catch (x) { bad(); }
-  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(m.to)}${m.cc ? "&cc=" + e(m.cc) : ""}&su=${e(d.subject)}`, "_blank", "noopener");
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(m.to)}${m.cc ? "&cc=" + e(m.cc) : ""}${bcc ? "&bcc=" + e(bcc) : ""}&su=${e(d.subject)}`, "_blank", "noopener");
 }
 
 /* ============ Shop rent: shops list, monthly rent bills (separate from plots; not in society reports) ============ */
