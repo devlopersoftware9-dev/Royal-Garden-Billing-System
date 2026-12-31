@@ -3898,14 +3898,15 @@ async function mpCanvas(d) {
 const MPCOL = { "Online": "#1d5fd1", "Cash": "#13804a", "School Fee": "#c2570c", [MPSAL]: "#0b7c8c" };
 async function mpPicture(d) {
   await fontsReady();
-  const W = 1080, L = 40, R = W - 40, RH = 68, INK = "#1b1f2a", MUT = "#667085", PALE = "#bfe3dc", GAP = 14, { first, pay } = mpLines(d, "A/c ", "Cash, by hand");
+  const W = 1080, L = 40, R = W - 40, RH = 68, INK = "#1b1f2a", MUT = "#667085", PALE = "#bfe3dc", GAP = 14, EDGE = 12, { first, pay } = mpLines(d, "A/c ", "Cash, by hand");
   const groups = mpModes().map(v => ({ v, g: d.rows.filter(x => x.mode === v), c: MPCOL[v] || "#6b3d99" })).filter(q => q.g.length), tiles = groups.length > 1, all = mpSum(d.rows), cnt = n => n + " payment" + (n === 1 ? "" : "s");
-  const top = tiles ? 306 : 162, H = top + 14 + groups.reduce((t, q) => t + 72 + q.g.length * RH, 0) + 22, c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
-  const x = c.getContext("2d"); x.scale(2, 2); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+  const top = tiles ? 306 : 162, H = top + 14 + groups.reduce((t, q) => t + 72 + q.g.length * RH, 0) + 22 + EDGE, c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
+  const x = c.getContext("2d"); x.scale(2, 2);
   const tx = (t, px, y, size, o = {}) => { x.textAlign = o.align || "left"; x.fillStyle = o.color || INK; const f = z => x.font = (o.bold ? "700 " : "400 ") + z + "px " + LAT; f(size); let s = String(t); while (o.max && size > 15 && x.measureText(s).width > o.max) f(--size); if (o.max && x.measureText(s).width > o.max) { while (s && x.measureText(s + "…").width > o.max) s = s.slice(0, -1); s += "…"; } x.fillText(s, px, y); };
   const box = (px, y, w, h, fill, rad) => { x.beginPath(); x.roundRect(px, y, w, h, rad); x.fillStyle = fill; x.fill(); };
   const line = (y, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(L, y); x.lineTo(R, y); x.stroke(); };
-  const gr = x.createLinearGradient(0, 0, W, top); gr.addColorStop(0, "#0f3d3e"); gr.addColorStop(1, "#17766b"); x.fillStyle = gr; x.fillRect(0, 0, W, top);
+  const gr = x.createLinearGradient(0, 0, W, top); gr.addColorStop(0, "#0f3d3e"); gr.addColorStop(1, "#17766b"); x.fillStyle = gr; x.fillRect(0, 0, W, H); // the green of the top also goes round the page as a thin border
+  x.fillStyle = "#fff"; x.fillRect(EDGE, top, W - EDGE * 2, H - top - EDGE);
   tx(st().name + "   " + fmtDate(todayISO()), L, 54, 20, { color: PALE, max: 640 }); tx(d.title, L, 98, 38, { bold: true, color: "#fff", max: 600 }); tx("Total to pay", R, 54, 20, { color: PALE, align: "right" }); tx(money(all), R, 102, 44, { bold: true, color: "#ffd95a", align: "right" });
   if (tiles) { const w = (R - L - GAP * (groups.length - 1)) / groups.length; groups.forEach((q, i) => { const a = L + i * (w + GAP), max = w - 30; box(a, 138, w, 136, "#fff", 16); box(a + 18, 156, 44, 7, q.c, 4); tx(q.v, a + 18, 192, 19, { color: MUT, max }); tx(money(mpSum(q.g)), a + 18, 226, 27, { bold: true, color: q.c, max }); tx(cnt(q.g.length), a + 18, 256, 17, { color: MUT }); }); }
   else tx(cnt(d.rows.length), L, 134, 20, { color: PALE });
