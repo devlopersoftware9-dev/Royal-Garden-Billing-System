@@ -3860,19 +3860,24 @@ function mpDoc(kind, o = {}) {
   const month = kind === "month", m = mpMonth(), f = o.f || mpFilt(kind), rows = mpShown(kind, f).filter(x => (month || x.active !== false) && mpIn(x, f)), part = f === "all" ? "" : mpFiltName(f);
   return { month, m, rows, bank: o.bank !== false, title: (part ? (f === "due" ? "Unpaid" : part) + (part === MPSAL ? "" : " payments") : "Monthly payments") + (month ? ", " + mLabel(m) : part ? "" : " list"), file: (month ? "Monthly-payments-" + m : "Payment-list-" + todayISO()) + (part ? "-" + part.replace(/[^A-Za-z0-9]+/g, "-") : "") };
 }
-/* Draws the sheet. pages=true cuts it into A4 pages (print, PDF); otherwise one picture as tall as the list (WhatsApp). */
-async function mpCanvas(d, pages) {
+/* The two lines of the "pay to" and "office account" columns, for the A4 sheet and the picture */
+function mpLines(d, pre = "", cash = "Cash") {
+  const off = x => [x.code ? pre + x.code : "", x.from ? "Pay from " + x.from : ""].filter(Boolean).join("  ");
+  const first = x => mpBankFirst(x) ? [x.acTitle || mpName(x), [x.bank ? (x.mode === "School Fee" ? "Student no. " : "") + x.bank : "", d.bank ? x.acNo : ""].filter(Boolean).join("  ")] : [mpName(x), off(x)];
+  const pay = x => { if (mpBankFirst(x)) return [x.title || "", off(x)]; const main = mpName(x), who = x.acTitle && x.acTitle !== main ? x.acTitle : "", bank = x.bank && x.bank !== main ? x.bank : ""; if (x.mode === "School Fee") return [who, bank ? "Student no. " + bank : ""]; return [who || (x.mode === "Cash" && !bank && !x.acNo ? cash : ""), [bank, d.bank ? x.acNo : ""].filter(Boolean).join("  ")]; };
+  return { first, pay };
+}
+/* A4 pages for print and PDF. The WhatsApp picture has its own colours: mpPicture. */
+async function mpCanvas(d) {
   await fontsReady();
   const W = 1240, L = 60, R = W - 60, A4 = 1754, RH = 60, INK = "#17211d", MUT = "#5f6c66", HAIR = "#d9e0dc", PAY = 600, out = [];
-  const off = x => [x.code, x.from ? "Pay from " + x.from : ""].filter(Boolean).join("  ");
-  const first = x => mpBankFirst(x) ? [x.acTitle || mpName(x), [x.bank ? (x.mode === "School Fee" ? "Student no. " : "") + x.bank : "", d.bank ? x.acNo : ""].filter(Boolean).join("  ")] : [mpName(x), off(x)];
-  const pay = x => { if (mpBankFirst(x)) return [x.title || "", off(x)]; const main = mpName(x), who = x.acTitle && x.acTitle !== main ? x.acTitle : "", bank = x.bank && x.bank !== main ? x.bank : ""; if (x.mode === "School Fee") return [who, bank ? "Student no. " + bank : ""]; return [who || (x.mode === "Cash" && !bank && !x.acNo ? "Cash" : ""), [bank, d.bank ? x.acNo : ""].filter(Boolean).join("  ")]; };
+  const { first, pay } = mpLines(d);
   const items = []; mpModes().filter(v => d.rows.some(x => x.mode === v)).forEach(v => { const g = d.rows.filter(x => x.mode === v); items.push({ h: 86, head: v, n: g.length, sum: mpSum(g) }); g.forEach((x, i) => items.push({ h: RH, x, no: i + 1 })); });
   const total = { h: d.month ? 150 : 100, total: true }; items.push(total);
   const TOP = 170, FOOT = 60, sets = [[]]; let y0 = TOP;
-  items.forEach((it, i) => { const need = it.head ? it.h + RH : it.h; if (pages && y0 + need > A4 - FOOT) { sets.push([]); y0 = TOP; const g = !it.head && !it.total && items.slice(0, i).reverse().find(q => q.head); if (g) { sets[sets.length - 1].push(Object.assign({}, g, { cont: true })); y0 += g.h; } } sets[sets.length - 1].push(it); y0 += it.h; });
+  items.forEach((it, i) => { const need = it.head ? it.h + RH : it.h; if (y0 + need > A4 - FOOT) { sets.push([]); y0 = TOP; const g = !it.head && !it.total && items.slice(0, i).reverse().find(q => q.head); if (g) { sets[sets.length - 1].push(Object.assign({}, g, { cont: true })); y0 += g.h; } } sets[sets.length - 1].push(it); y0 += it.h; });
   sets.forEach((set, pi) => {
-    const H = pages ? A4 : y0 + FOOT, c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
+    const H = A4, c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
     const x = c.getContext("2d"); x.scale(2, 2); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
     const tx = (t, px, y, size, o = {}) => { x.textAlign = o.align || "left"; x.fillStyle = o.color || INK; const f = z => x.font = (o.bold ? "700 " : "400 ") + z + "px " + LAT; f(size); let s = String(t); while (o.max && size > 15 && x.measureText(s).width > o.max) f(--size); if (o.max && x.measureText(s).width > o.max) { while (s && x.measureText(s + "…").width > o.max) s = s.slice(0, -1); s += "…"; } x.fillText(s, px, y); };
     const line = (y, col = HAIR, w = 1.5) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(L, y); x.lineTo(R, y); x.stroke(); };
@@ -3889,9 +3894,33 @@ async function mpCanvas(d, pages) {
   });
   return out;
 }
+/* The picture for WhatsApp and Save, Picture: green top with a box per type, then the list (owner chose format 3 of 8, 31 Dec 2026). */
+const MPCOL = { "Online": "#1d5fd1", "Cash": "#13804a", "School Fee": "#c2570c", [MPSAL]: "#0b7c8c" };
+async function mpPicture(d) {
+  await fontsReady();
+  const W = 1080, L = 40, R = W - 40, RH = 68, INK = "#1b1f2a", MUT = "#667085", PALE = "#bfe3dc", GAP = 14, { first, pay } = mpLines(d, "A/c ", "Cash, by hand");
+  const groups = mpModes().map(v => ({ v, g: d.rows.filter(x => x.mode === v), c: MPCOL[v] || "#6b3d99" })).filter(q => q.g.length), tiles = groups.length > 1, all = mpSum(d.rows), cnt = n => n + " payment" + (n === 1 ? "" : "s");
+  const top = tiles ? 306 : 162, H = top + 14 + groups.reduce((t, q) => t + 72 + q.g.length * RH, 0) + 22, c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
+  const x = c.getContext("2d"); x.scale(2, 2); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+  const tx = (t, px, y, size, o = {}) => { x.textAlign = o.align || "left"; x.fillStyle = o.color || INK; const f = z => x.font = (o.bold ? "700 " : "400 ") + z + "px " + LAT; f(size); let s = String(t); while (o.max && size > 15 && x.measureText(s).width > o.max) f(--size); if (o.max && x.measureText(s).width > o.max) { while (s && x.measureText(s + "…").width > o.max) s = s.slice(0, -1); s += "…"; } x.fillText(s, px, y); };
+  const box = (px, y, w, h, fill, rad) => { x.beginPath(); x.roundRect(px, y, w, h, rad); x.fillStyle = fill; x.fill(); };
+  const line = (y, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(L, y); x.lineTo(R, y); x.stroke(); };
+  const gr = x.createLinearGradient(0, 0, W, top); gr.addColorStop(0, "#0f3d3e"); gr.addColorStop(1, "#17766b"); x.fillStyle = gr; x.fillRect(0, 0, W, top);
+  tx(st().name + "   " + fmtDate(todayISO()), L, 54, 20, { color: PALE, max: 640 }); tx(d.title, L, 98, 38, { bold: true, color: "#fff", max: 600 }); tx("Total to pay", R, 54, 20, { color: PALE, align: "right" }); tx(money(all), R, 102, 44, { bold: true, color: "#ffd95a", align: "right" });
+  if (tiles) { const w = (R - L - GAP * (groups.length - 1)) / groups.length; groups.forEach((q, i) => { const a = L + i * (w + GAP), max = w - 30; box(a, 138, w, 136, "#fff", 16); box(a + 18, 156, 44, 7, q.c, 4); tx(q.v, a + 18, 192, 19, { color: MUT, max }); tx(money(mpSum(q.g)), a + 18, 226, 27, { bold: true, color: q.c, max }); tx(cnt(q.g.length), a + 18, 256, 17, { color: MUT }); }); }
+  else tx(cnt(d.rows.length), L, 134, 20, { color: PALE });
+  let y = top + 14;
+  const two = (a, b, px, max, main) => { if (a && b) { tx(a, px, y + 29, main ? 22 : 19, { max, bold: main }); tx(b, px, y + 55, main ? 20 : 17, { max, color: main ? "#344054" : MUT }); } else tx(a || b, px, y + 41, main ? 22 : 19, { max, bold: main, color: main ? INK : MUT }); };
+  groups.forEach(q => {
+    box(L, y + 16, 8, 30, q.c, 4); tx(q.v, L + 22, y + 41, 26, { bold: true, color: q.c }); y += 58; line(y, q.c, 2.5);
+    q.g.forEach((v, i) => { tx(i + 1, L + 30, y + 41, 18, { color: MUT, align: "center" }); two(...first(v), L + 66, 420, true); two(...pay(v), 548, 300, false); tx(num(v.amount) ? money(v.amount) : "—", R - 20, y + 42, 23, { bold: true, align: "right" }); y += RH; line(y, "#e4e7ec", 1.5); });
+    y += 14;
+  });
+  return c;
+}
 async function mpPrint(kind) {
   const d = mpDoc(kind); if (!d.rows.length) return toast("Nothing to print");
-  const pa = $("#printArea"); pa.innerHTML = (await mpCanvas(d, true)).map(c => `<div class="pp one"><img src="${c.toDataURL("image/jpeg", 0.92)}" alt=""></div>`).join("");
+  const pa = $("#printArea"); pa.innerHTML = (await mpCanvas(d)).map(c => `<div class="pp one"><img src="${c.toDataURL("image/jpeg", 0.92)}" alt=""></div>`).join("");
   let ps = $("#pageSize"); if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
   ps.textContent = "@page{size:A4 portrait;margin:0}";
   await Promise.all([...pa.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => { }) : null));
@@ -3902,8 +3931,8 @@ function mpSaveModal(kind) {
   const b = (a, t, n) => `<button class="btn block" style="margin-top:8px" data-a="${a}" data-v="${kind}">${t}<span class="muted" style="font-weight:400;margin-left:8px">${n}</span></button>`;
   openModal(`<h3>Save<button class="x" data-a="close">×</button></h3><p class="muted" style="margin-top:0">${esc(d.title)} · ${d.rows.length} payments · ${money(mpSum(d.rows))}</p>${b("mpPdf", "PDF", "A4, ready to print")}${b("mpXl", "Excel", "same columns as your sheet")}${b("mpImg", "Picture", "one image")}`);
 }
-async function mpPdf(kind) { const d = mpDoc(kind), im = []; for (const c of await mpCanvas(d, true)) im.push(await canvasJpeg(c)); closeModal(); saveFile(d.file + ".pdf", makePdf(im)); }
-async function mpImg(kind) { const d = mpDoc(kind), [c] = await mpCanvas(d); const bl = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)); closeModal(); saveFile(d.file + ".jpg", bl); }
+async function mpPdf(kind) { const d = mpDoc(kind), im = []; for (const c of await mpCanvas(d)) im.push(await canvasJpeg(c)); closeModal(); saveFile(d.file + ".pdf", makePdf(im)); }
+async function mpImg(kind) { const d = mpDoc(kind), c = await mpPicture(d); const bl = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92)); closeModal(); saveFile(d.file + ".jpg", bl); }
 async function mpXl(kind) {
   const d = mpDoc(kind), l = d.rows; if (!l.length) return;
   let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
@@ -3928,7 +3957,7 @@ function mpWaModal(kind) {
 }
 async function mpWaPic() {
   const q = S.mpWa, go = $("#mpwgo"); if (!go) return; go.disabled = true;
-  const run = q.run = (q.run || 0) + 1, d = mpDoc(q.kind, { f: $("#mpwm").value, bank: $("#mpwb").checked }), [c] = await mpCanvas(d), blob = t => new Promise(r => c.toBlob(r, t, 0.92)), png = await blob("image/png"), jpg = await blob("image/jpeg");
+  const run = q.run = (q.run || 0) + 1, d = mpDoc(q.kind, { f: $("#mpwm").value, bank: $("#mpwb").checked }), c = await mpPicture(d), blob = t => new Promise(r => c.toBlob(r, t, 0.92)), png = await blob("image/png"), jpg = await blob("image/jpeg");
   if (S.mpWa !== q || q.run !== run || !$("#mpwp")) return;
   Object.assign(q, { d, png, jpg }); $("#mpwp").innerHTML = `<img class="preview" alt="${esc(d.title)}" src="${URL.createObjectURL(jpg)}" style="max-height:50vh;object-fit:contain">`; $("#mpwgo").disabled = false;
 }
