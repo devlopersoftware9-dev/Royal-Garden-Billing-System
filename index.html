@@ -433,7 +433,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prgrp: "prReport", prmaster: "prCalls", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues", shops: "shops", shoplist: "shops", mplist: "mpay", etags: "etag", salary: "salary", emps: "salary", loans: "salary" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { rdTpl: "-", rdImp: "-", rdImpGo: "-", slEdit: "salary", slDel: "salary", slF: "salary", slLf: "salary", slPrint: "salary", slCsv: "salary", slCash: "salary", slCashD: "salary", slFClr: "salary", slSlips: "salary", slSlipGo: "salary", slLang: "salary", slLangAll: "salary", slVt: "salary", slVtXl: "salary", slAcc: "salary", slAtt: "salary", slRowDel: "salary", slLoanTog: "salary", slLock: "salary", slUnlock: "salary", slDelMonth: "salary", slAddMiss: "salary", slPasteOpen: "salary", slPasteGo: "salary", slFile: "salary", slLoan: "salary", slLoanDel: "salary", etEdit: "etag", etDel: "etag", etF: "etag", etAll: "etag", etPasteOpen: "etag", etPasteGo: "etag", etCsv: "etag", etPrint: "etag", etCopy: "etag", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpPasteGo: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", rk: "recovery", npTog: "recovery", goBills: "bills", billNew: "bills", goNoPh: "plots", pf: "pending", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdFx: "rreport", rdM: "rreport", rdDay: "rreport", rdFold: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrF: "rreport", rrS: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { rdFix: "-", rdTpl: "-", rdImp: "-", rdImpGo: "-", slEdit: "salary", slDel: "salary", slF: "salary", slLf: "salary", slPrint: "salary", slCsv: "salary", slCash: "salary", slCashD: "salary", slFClr: "salary", slSlips: "salary", slSlipGo: "salary", slLang: "salary", slLangAll: "salary", slVt: "salary", slVtXl: "salary", slAcc: "salary", slAtt: "salary", slRowDel: "salary", slLoanTog: "salary", slLock: "salary", slUnlock: "salary", slDelMonth: "salary", slAddMiss: "salary", slPasteOpen: "salary", slPasteGo: "salary", slFile: "salary", slLoan: "salary", slLoanDel: "salary", etEdit: "etag", etDel: "etag", etF: "etag", etAll: "etag", etPasteOpen: "etag", etPasteGo: "etag", etCsv: "etag", etPrint: "etag", etCopy: "etag", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpPasteGo: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", rk: "recovery", npTog: "recovery", goBills: "bills", billNew: "bills", goNoPh: "plots", pf: "pending", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdFx: "rreport", rdM: "rreport", rdDay: "rreport", rdFold: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrF: "rreport", rrS: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -1029,7 +1029,7 @@ function vReadings() {
   sold.forEach(h => { const cur = readingOf(h.id, m); if (cur == null) return; const u = r2(cur - prevReading(h, m)), c = unitCheck(u, lastUnits(h, m)); units += Math.max(0, u); if (u < 0) low++; else if (c) high++; });
   const chk = low + high, left = sold.length - doneN, errN = readErrs(m).length;
   const row = x => { const id = "ri_" + x.h.id, d = (S.draft || {})[id], last = lastUnits(x.h, m), v = x.cur != null ? x.cur : d, u = v == null || v === "" || !isFinite(+v) ? null : r2(num(v) - x.prev), c = u == null ? "" : unitCheck(u, last);
-    return `<tr><td><b>${esc(x.h.no)}</b></td><td class="ow" title="${esc(x.h.owner || "")}">${esc(x.h.owner || "—")}</td><td class="r">${x.prev}</td><td>${x.cur != null ? `<button class="cin ${c ? "bad" : ""}" data-a="reading" data-id="${esc(x.h.id)}" title="Open to correct it">${x.cur}</button>` : `<input class="cin rdIn ${c ? "bad" : ""}" id="${esc(id)}" data-id="${esc(x.h.id)}" data-m="${m}" type="text" inputmode="decimal" autocomplete="off" placeholder="Type reading" value="${esc(d ?? "")}" aria-label="Reading of plot ${esc(x.h.no)}">`}</td><td class="r u"><b>${u == null ? "—" : u}</b></td><td class="r w">${u > 0 && rate ? money(u * rate) : "—"}</td><td class="r muted">${last == null ? "—" : last + " units"}</td><td class="c">${readNote(c, x.cur != null, x)}</td></tr>`; };
+    return `<tr><td><b>${esc(x.h.no)}</b></td><td class="ow" title="${esc(x.h.owner || "")}">${esc(x.h.owner || "—")}</td><td class="r">${prevCell(x.h, m, x.prev)}</td><td>${x.cur != null ? `<button class="cin ${c ? "bad" : ""}" data-a="reading" data-id="${esc(x.h.id)}" title="Open to correct it">${x.cur}</button>` : `<input class="cin rdIn ${c ? "bad" : ""}" id="${esc(id)}" data-id="${esc(x.h.id)}" data-m="${m}" type="text" inputmode="decimal" autocomplete="off" placeholder="Type reading" value="${esc(d ?? "")}" aria-label="Reading of plot ${esc(x.h.no)}">`}</td><td class="r u"><b>${u == null ? "—" : u}</b></td><td class="r w">${u > 0 && rate ? money(u * rate) : "—"}</td><td class="r muted">${last == null ? "—" : last + " units"}</td><td class="c">${readNote(c, x.cur != null, x)}</td></tr>`; };
   return `<div class="grid rrc">${uiBox("Done", `${doneN} <small>of ${sold.length}</small>`, `${left} remaining`, { bar: sold.length ? doneN / sold.length * 100 : 0 })}${uiBox("Units so far", units.toLocaleString("en-PK"), rate ? money(units * rate) + " of water" : "water rate not set")}${uiBox("Please check", String(chk), chk ? [low ? low + " lower than before" : "", high ? high + " much higher" : ""].filter(Boolean).join(", ") : "all readings look fine", chk ? { a: "rf", v: "check", c: "warn", col: "amb", on: S.rfilter === "check" } : {})}<div class="stat"><span>Month</span><input type="month" id="rm" value="${m}" aria-label="Month" style="margin-top:6px;min-height:38px;padding:5px 9px;font-size:15px"></div></div>` +
   (openIssues().length ? `<div class="note row"><span class="sp">⚠ ${openIssues().length} meter(s) need repair.</span><button class="btn sm" data-a="tab" data-v="issues">Meter issues</button></div>` : "") +
   (changed ? `<div class="note">Bills for ${mLabel(m)} were already generated, but ${changed} reading(s) were added or changed afterwards. Use "Regenerate" on the Bills tab.</div>` : "") +
@@ -1043,6 +1043,8 @@ function vReadings() {
 const readErr = (hid, m) => readingOf(hid, m) == null && ((S.readings[m] || {}).err || {})[hid] || null;
 const readErrTxt = e => `${e.v ? `<b>Sheet: ${esc(e.v)}</b> · ` : ""}${esc(e.note || "Please check")}`;
 const readErrs = m => soldHouses().filter(h => readErr(h.id, m));
+/* Previous reading; the admin can click it to correct it */
+function prevCell(h, m, prev) { const pm = isSuper() ? readMonthBefore(h.id, m) : null; return pm ? `<button class="lnk" data-a="rdFix" data-id="${esc(h.id)}" data-m="${pm}" title="${mLabel(pm)} reading. Wrong? Click to correct it">${prev}</button>` : prev; }
 /* Last cell of a readings line */
 function readNote(c, saved, x) {
   const e = x.e || {}, fl = issueFlag(x.h.id), er = saved ? null : readErr(x.h.id, S.readMonth);
@@ -1055,6 +1057,57 @@ function rdInUpd(el) {
   tr.querySelector(".u").innerHTML = `<b>${u == null ? "—" : u}</b>`; tr.querySelector(".w").textContent = u > 0 && rate ? money(u * rate) : "—";
   tr.querySelector(".c").innerHTML = readNote(c, false, { h }); el.classList.toggle("bad", !!c || (v !== "" && !okNum));
 }
+/* ---- Correct a reading that was already used on a bill (admin) ----
+   Only this plot is touched: its reading, its bill of that month, and what later bills carried forward from it. Payments and fines are kept. */
+const readMonthBefore = (hid, m) => Object.keys(S.readings).filter(x => x < m && readingOf(hid, x) != null).sort().pop() || null;
+function readFixPlan(hid, m, v, open) {
+  const h = S.houses.find(x => x.id === hid), pm = readMonthBefore(hid, m), before = pm ? readingOf(hid, pm) : open, was = readingOf(hid, m);
+  const ms = billMonths().filter(x => x >= m && S.bills[x].b && S.bills[x].b[hid]), out = []; let delta = 0, seen = false;
+  ms.forEach(x => {
+    const b = S.bills[x].b[hid], f = {};
+    if (x === m) Object.assign(f, { prev: before, curr: v, noReading: false });
+    else if (!seen) { if (num(b.prev) !== v) f.prev = v; if (!b.noReading) seen = true; } // the next reading is counted from the corrected one
+    const n = Object.assign({}, b, f); f.units = n.noReading || n.curr == null ? 0 : Math.max(0, r2(num(n.curr) - num(n.prev))); f.water = r2(f.units * num(b.unitRate));
+    f.arrears = r2(num(b.arrears) + delta); f.total = r2(num(b.marlaCharge) + f.water + f.arrears + num(b.fine));
+    delta = r2(f.total - num(b.total)); // what is paid stays, so the balance moves by the same amount
+    out.push({ m: x, b, f });
+  });
+  return { h, pm, before, was, bills: out, delta };
+}
+function readFixModal(hid, m, v) {
+  const h = S.houses.find(x => x.id === hid), cur = readingOf(hid, m), pm = readMonthBefore(hid, m); if (!h || cur == null) return;
+  openModal(`<h3>Correct ${mLabel(m)} reading<button class="x" data-a="close">×</button></h3>
+  <div class="rd-plot">Plot ${esc(h.no)}</div><div class="rd-sub">${esc(h.owner || "")}</div>
+  <form data-f="rdFix" data-id="${esc(hid)}" data-m="${m}">
+  <label class="f"><span>${pm ? `Reading before it (${mLabel(pm)})` : "Reading before it (opening reading of the plot)"}</span><input type="number" step="0.01" min="0" name="open" value="${pm ? readingOf(hid, pm) : num(h.opening)}" ${pm ? "disabled" : ""}></label>
+  <label class="f"><span>Correct ${mLabel(m)} reading (saved now: ${cur})</span><input class="readin" type="number" inputmode="decimal" step="0.01" min="0" name="v" value="${v ?? cur}" required></label>
+  <label class="f"><span>Reason (optional)</span><input type="text" name="note" placeholder="e.g. reading of another plot was typed here"></label>
+  <div id="fixinfo"></div>
+  <button class="btn pri block" id="fixgo">Save correction</button></form>`);
+  const fm = $("#sheet form[data-f=rdFix]"), upd = () => {
+    const el = $("#fixinfo"), go = $("#fixgo"), nv = fm.v.value === "" ? null : num(fm.v.value), op = num(fm.open.value); go.disabled = true; el.innerHTML = "";
+    if (nv == null) return;
+    const p = readFixPlan(hid, m, nv, op), same = nv === cur && (pm || op === num(h.opening)) && p.bills.every(x => x.f.total === num(x.b.total) && x.f.units === num(x.b.units));
+    if (nv < p.before) { el.innerHTML = `<div class="err">Lower than the reading before it (${p.before}).</div>`; return; }
+    if (same) { el.innerHTML = `<p class="muted">Nothing changed yet.</p>`; return; }
+    const d = p.delta;
+    el.innerHTML = (p.bills.length ? `<table class="tbl" style="margin-bottom:10px"><thead><tr><th>Bill</th><th>Now</th><th>After</th></tr></thead><tbody>${p.bills.map(x => `<tr><td><b>${mLabel(x.m)}</b></td><td>${num(x.b.units)} units<br>${money(x.b.total)}</td><td>${x.f.units} units<br><b>${money(x.f.total)}</b></td></tr>`).join("")}</tbody></table>
+      <div class="info">${d < 0 ? `The plot was charged ${money(-d)} too much. It comes off its balance, and if the bill is already paid it is an advance for the next bill.` : d > 0 ? `The plot owes ${money(d)} more.` : "The bill amount stays the same."} Other plots are not touched. Bills already printed or sent show the old amount.</div>` : `<div class="info">No bill was made for ${mLabel(m)} yet, only the reading changes.</div>`);
+    go.disabled = false;
+  };
+  fm.addEventListener("input", upd); upd();
+}
+async function readFixSave(form) {
+  const hid = form.dataset.id, m = form.dataset.m, v = r2(num(form.v.value)), cur = readingOf(hid, m), h = S.houses.find(x => x.id === hid); if (!h || cur == null || form.v.value === "") return;
+  const e = S.readings[m].r[hid], p = readFixPlan(hid, m, v, r2(num(form.open.value))); if (v < p.before) return;
+  const entry = { v, at: new Date().toISOString(), by: "admin", fixed: true, old: e.fixed ? e.old : cur, oldBy: (e.fixed ? e.oldBy : e.by) || "", note: String(form.note.value || "").trim() };
+  const ops = p.bills.map(x => b => b.update(doc(fs, "bills", x.m + "_" + hid), x.f));
+  if (v !== cur) ops.push(b => b.set(doc(fs, "readings", m), { month: m, r: { [hid]: entry } }, { merge: true }));
+  if (!p.pm && p.before !== num(h.opening)) ops.push(b => b.update(doc(fs, "houses", hid), { opening: p.before }));
+  if (await write(() => D.batched(ops))) { closeModal(); toast(`Plot ${h.no}: ${mLabel(m)} reading corrected to ${v}`); }
+}
+/* A reading to look at twice before it is saved: "" = fine */
+const oddUnits = (u, last) => u < 0 ? "" : unitCheck(u, last) || (last === 0 && u >= 50 ? "Last month 0" : "");
 /* ---- Readings from Excel (admin) ----
    Two columns: Plot and Reading. Good readings are saved, the others go to the Errors list (readings/{month}.err) with the reason.
    A reading that is already saved is never changed by a file. */
@@ -1089,10 +1142,13 @@ function readPlan(rows, m) {
     if (v == null) return bad("Not a number");
     const u = r2(v - prev), dot = v % 1 ? num(vs[0].replace(/[.,]/g, "")) : 0;
     if (u < 0) return bad(`Lower than previous (${prev})` + (dot >= prev && dot - prev <= 500 ? `. May be ${dot}` : ""));
-    const c = unitCheck(u, last) || (last === 0 && u >= 50 ? "last month 0" : "");
+    const c = oddUnits(u, last);
     if (c) return bad(`${u} units: ${c.charAt(0).toLowerCase() + c.slice(1)}. If it is right, type it in this list`);
     p.ok.push({ h, v, u });
   });
+  // Two wrong plots of one street, and one's reading continues the other's meter: probably written on each other's line
+  const fit = (x, y) => { const v = val(x.t), u = v == null ? -1 : r2(v - y.prev); return u >= 0 && u <= Math.max(60, 3 * num(lastUnits(y.h, m))); }, street = x => String(x.h.no).split(".")[0];
+  p.err.forEach((x, i) => p.err.slice(i + 1).forEach(y => { if (val(x.t) != null && val(y.t) != null && street(x) === street(y) && (fit(x, y) || fit(y, x))) { x.note += `. May be swapped with ${y.h.no}`; y.note += `. May be swapped with ${x.h.no}`; } }));
   return p;
 }
 async function readImport(file) {
@@ -1141,6 +1197,8 @@ async function rdInSave(el, enter) {
   if (readingOf(hid, m) != null) { if (S.draft) delete S.draft[el.id]; render(); toast("Plot " + h.no + " already has a reading. Open it to correct it."); return true; }
   const v = num(raw), prev = prevReading(h, m);
   if (v < prev && !(enter && S.lowOk === hid + "|" + raw)) { S.lowOk = enter ? hid + "|" + raw : ""; toast(`Plot ${h.no}: not saved, lower than the previous reading (${prev}). ${enter ? "Press Enter again" : "Press Enter twice in the box"} if it is correct.`); return false; }
+  const odd = oddUnits(r2(v - prev), lastUnits(h, m));
+  if (odd && !(enter && S.lowOk === hid + "|" + raw)) { S.lowOk = enter ? hid + "|" + raw : ""; toast(`Plot ${h.no}: not saved, ${r2(v - prev)} units is unusual (${odd.toLowerCase()}). ${enter ? "Press Enter again" : "Press Enter twice in the box"} if it is correct.`); return false; }
   S.lowOk = ""; if (S.draft) delete S.draft[el.id];
   const ok = await write(() => D.saveReading(m, hid, { v, at: new Date().toISOString(), by: S.mode === "reader" && !isSuper() ? "reader" : "admin" }));
   if (ok) toast("Plot " + h.no + ": " + v + " saved"); else { (S.draft = S.draft || {})[el.id] = raw; render(); }
@@ -2944,12 +3002,12 @@ function readingModal(hid) {
   openModal(`<h3><span class="muted" style="font-weight:500;font-size:14px">${mLabel(m)}</span><button class="x" data-a="close">×</button></h3>
   <div class="rd-plot">Plot ${esc(h.no)}</div>
   <div class="rd-sub">${showOwner() && h.owner ? esc(h.owner) : ""}${h.street ? (showOwner() && h.owner ? " · " : "") + "Street " + esc(h.street) : ""}${h.meter ? " · Meter " + esc(h.meter) : ""}</div>
-  ${sp ? `<div class="prevbox"><div><span>Previous reading</span><b>${prev}</b></div><div><span>Units</span><b id="runits">${cur != null ? r2(cur - prev) : "—"}</b></div></div>` : ""}
+  ${sp ? `<div class="prevbox"><div><span>Previous reading</span><b>${prev}</b>${isSuper() && !isReaderUI() && readMonthBefore(hid, m) ? `<button type="button" class="lnk" data-a="rdFix" data-id="${esc(hid)}" data-m="${readMonthBefore(hid, m)}" style="display:block;margin:4px auto 0">Wrong? Correct it</button>` : ""}</div><div><span>Units</span><b id="runits">${cur != null ? r2(cur - prev) : "—"}</b></div></div>` : ""}
   ${openIssueNote(hid)}${!isReaderUI() && readErr(hid, m) ? `<div class="note">${readErrTxt(readErr(hid, m))}</div>` : ""}
   ${locked ? `<div class="info">Reading entered: <b>${cur}</b>${e && e.at ? " on " + fmtDate(e.at.slice(0, 10)) : ""}${was}.<br>If it is wrong, ask the admin to correct it.</div>
   <div class="row"><button class="btn pri" data-a="readNext" data-id="${esc(hid)}" style="flex:2">Next plot</button><button class="btn" data-a="close" style="flex:1">Close</button></div>
   <div class="row" style="margin-top:8px"><button class="btn block" data-a="issueAdd" data-id="${esc(hid)}" style="color:var(--amb)">⚠ Note a meter problem</button></div>`
-  : `${fix ? `<div class="note">Current reading: <b>${cur}</b>${e && e.at ? " · " + fmtDate(e.at.slice(0, 10)) + (e.by === "reader" ? " by the reader" : "") : ""}${was}.<br>Enter the correct reading below.${billed ? ` Bills for ${mLabel(m)} are already made, so you will need to regenerate them.` : ""}</div>` : ""}
+  : `${fix ? `<div class="note">Current reading: <b>${cur}</b>${e && e.at ? " · " + fmtDate(e.at.slice(0, 10)) + (e.by === "reader" ? " by the reader" : "") : ""}${was}.<br>Enter the correct reading below.${billed ? ` Bills for ${mLabel(m)} are already made, the next step shows what changes on this plot's bill.` : ""}</div>` : ""}
   <form data-f="reading" data-id="${esc(hid)}">
   <label class="f"><span>${fix ? "Correct meter reading" : "New meter reading"}</span><input id="rv" class="readin" type="number" inputmode="decimal" step="0.01" name="v" value="${cur != null ? cur : ""}" placeholder="0"></label>
   ${fix ? `<label class="f"><span>Reason (optional)</span><input type="text" name="note" placeholder="e.g. reader typed 1520 instead of 1250"></label>` : ""}
@@ -2979,18 +3037,19 @@ async function saveReading(form, go) {
   }
   if (raw === "" || !isFinite(+raw)) return toast("Enter the reading");
   const v = num(raw); const h = S.houses.find(x => x.id === hid); const prev = prevReading(h, m);
-  if (v < prev && !form.dataset.ok) { form.dataset.ok = "1"; toast("The reading is lower than expected. Tap Save again if it is correct."); return; }
+  if (v < prev && form.dataset.ok !== raw) { form.dataset.ok = raw; toast("The reading is lower than expected. Tap Save again if it is correct."); return; }
+  const odd = oddUnits(r2(v - prev), lastUnits(h, m));
+  if (odd && form.dataset.ok !== raw) { form.dataset.ok = raw; toast("The reading looks unusually high. Tap Save again if it is correct."); return; }
   const cur = readingOf(hid, m), old = S.readings[m] && S.readings[m].r && S.readings[m].r[hid];
   if (cur != null && !isSuper()) { toast("Only the admin can change a reading"); return; }
   if (cur != null && v === cur) { closeModal(); return; }
+  if (cur != null && S.bills[m] && S.bills[m].b && S.bills[m].b[hid]) { readFixModal(hid, m, v); return; } // on a bill already: show what changes, for this plot only
   const entry = { v, at: new Date().toISOString(), by: S.mode === "reader" && !isSuper() ? "reader" : "admin" };
   if (cur != null) Object.assign(entry, { fixed: true, old: old && old.fixed ? old.old : cur, oldBy: (old && old.by) || "", note: String((form.note && form.note.value) || "").trim() });
   const ok = await write(() => D.saveReading(m, hid, entry));
   if (!ok) return;
   if (iss && await write(() => D.addIssue(h, m, iss))) toast("Meter problem noted for plot " + h.no);
   if (cur != null) {
-    const billed = S.bills[m] && S.bills[m].b && S.bills[m].b[hid], latest = m === latestBillMonth();
-    if (billed) { openModal(`<h3>Reading corrected<button class="x" data-a="close">×</button></h3><p>Plot <b>${esc(h.no)}</b>: ${cur} → <b>${v}</b>.</p>${latest ? `<p>Bills for <b>${mLabel(m)}</b> were already made. Regenerate them so the bill uses the corrected reading. Payments and fines are kept.</p><div class="row"><button class="btn pri" data-a="regenFor" data-m="${m}">Regenerate ${mLabel(m)} bills</button><button class="btn" data-a="close">Later</button></div>` : `<p>The ${mLabel(m)} bills are already closed, so they stay as they are. The corrected reading will be used as the "previous reading" for the next month.</p><button class="btn pri block" data-a="close">OK</button>`}`); return; }
     toast("Plot " + h.no + ": reading corrected to " + v); closeModal(); return;
   }
   toast("Plot " + h.no + ": " + v + " saved");
@@ -4583,6 +4642,7 @@ document.addEventListener("click", async e => {
     case "billNew": S.view = "bills"; S.billMonth = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "goNoPh": S.view = "houses"; S.hfilter = "nophone"; S.q = ""; S.sorts = Object.assign({}, S.sorts, { houses: { k: "bal", up: false } }); render(true); window.scrollTo(0, 0); break;
     case "srt": { const [vw, def, k] = t.dataset.v.split("|"), o = uiSortOf(vw, def); S.sorts = Object.assign({}, S.sorts, { [vw]: { k, up: o.k === k ? !o.up : k === "no" || k === "owner" || k === "street" } }); render(true); break; }
+    case "rdFix": readFixModal(id, m); break;
     case "rdTpl": await readTemplate(); break;
     case "rdImp": { const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".xlsx,.xlsm,.xls,.csv"; fi.onchange = () => { if (fi.files[0]) readImport(fi.files[0]); }; fi.click(); break; }
     case "rdImpGo": t.disabled = true; await readImportGo(); t.disabled = false; break;
@@ -4603,7 +4663,6 @@ document.addEventListener("click", async e => {
     case "crCsv": crCsv(); break;
     case "crPrint": crPrint(); break;
     case "readNext": { const m2 = S.readMonth, sold = soldHouses(), i = sold.findIndex(x => x.id === id); const nxt = sold.slice(i + 1).concat(sold.slice(0, i)).find(x => x.id !== id && readingOf(x.id, m2) == null); if (nxt) readingModal(nxt.id); else { toast("All readings are done ✓"); closeModal(); } break; }
-    case "regenFor": { closeModal(); S.billMonth = t.dataset.m; S.view = "bills"; render(true); const rb = document.querySelector('[data-a="regen"]'); if (rb) rb.click(); break; }
     case "theme": { const v = t.dataset.v; if (await write(() => D.saveSettings(Object.assign({}, st(), { theme: v })))) toast("Colours changed"); break; }
     case "themeCustom": { const v = ($("#tcustom") || {}).value; if (/^#[0-9a-f]{6}$/i.test(v || "") && await write(() => D.saveSettings(Object.assign({}, st(), { theme: v.toLowerCase() })))) toast("Colours changed"); break; }
     case "chat": chatModal(id); break;
@@ -4934,6 +4993,7 @@ document.addEventListener("submit", async e => {
     s.btns = { admin: {}, resident: {} }; BTNS.forEach(([k, , a, r]) => { if (a) s.btns.admin[k] = !!fd.get("btn_admin_" + k); if (r) s.btns.resident[k] = !!fd.get("btn_resident_" + k); });
     if (await write(() => D.saveSettings(s))) toast("Settings saved");
   } else if (k === "house") saveHouse(f);
+  else if (k === "rdFix") await readFixSave(f);
   else if (k === "reading") saveReading(f, (e.submitter && e.submitter.value) || "next");
   else if (k === "issue") { const iss = readIssue(f); if (!iss) return toast("Choose a problem or write a note"); const h = S.houses.find(x => x.id === f.dataset.id); if (await write(() => D.addIssue(h, S.readMonth, iss))) { closeModal(); toast("Plot " + h.no + ": meter problem noted"); } }
   else if (k === "pay") savePay(f);
