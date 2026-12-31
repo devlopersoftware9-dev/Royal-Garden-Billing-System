@@ -104,7 +104,7 @@ label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;fo
 .amt{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;white-space:nowrap}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;white-space:nowrap}
 .b-paid{background:var(--grn2);color:var(--grn)}
-.b-unpaid{background:var(--red2);color:var(--red)}.rderr{color:var(--amb);white-space:normal;line-height:1.35}.rderr b{display:inline!important}td .rderr{min-width:190px}
+.b-unpaid{background:var(--red2);color:var(--red)}@media(max-width:899px){.rdbar.rdx #q{flex:1 0 100%}.rdbar.rdx .btn{flex:1}}.rderr{color:var(--amb);white-space:normal;line-height:1.35}.rderr b{display:inline!important}td .rderr{min-width:190px}
 .b-part{background:var(--amb2);color:var(--amb)}
 .b-carried{background:#eceff1;color:#546e7a}
 .b-sold{background:var(--pri2);color:var(--pri)}
@@ -433,7 +433,7 @@ const can = k => isSuper() || userRights(S.me).has(k);
 const extraRights = u => { const def = ROLE_RIGHTS[u.role] || []; return Object.entries(u.rights || {}).some(([k, v]) => v && !def.includes(k)); };
 const VIEW_RIGHT = { home: "home", houses: "plots", readings: "readings", bills: "bills", pending: "pending", recovery: "recovery", rreport: "rreport", pr: "prCalls", prrep: "prReport", prdir: "prReport", prgrp: "prReport", prmaster: "prCalls", prup: "prUpload", reports: "reports", inbox: "inbox", creport: "creport", issues: "issues", shops: "shops", shoplist: "shops", mplist: "mpay", etags: "etag", salary: "salary", emps: "salary", loans: "salary" };
 const canView = v => isSuper() || (!!VIEW_RIGHT[v] && can(VIEW_RIGHT[v]));
-const ACTION_RIGHT = { slEdit: "salary", slDel: "salary", slF: "salary", slLf: "salary", slPrint: "salary", slCsv: "salary", slCash: "salary", slCashD: "salary", slFClr: "salary", slSlips: "salary", slSlipGo: "salary", slLang: "salary", slLangAll: "salary", slVt: "salary", slVtXl: "salary", slAcc: "salary", slAtt: "salary", slRowDel: "salary", slLoanTog: "salary", slLock: "salary", slUnlock: "salary", slDelMonth: "salary", slAddMiss: "salary", slPasteOpen: "salary", slPasteGo: "salary", slFile: "salary", slLoan: "salary", slLoanDel: "salary", etEdit: "etag", etDel: "etag", etF: "etag", etAll: "etag", etPasteOpen: "etag", etPasteGo: "etag", etCsv: "etag", etPrint: "etag", etCopy: "etag", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpPasteGo: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", rk: "recovery", npTog: "recovery", goBills: "bills", billNew: "bills", goNoPh: "plots", pf: "pending", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdFx: "rreport", rdM: "rreport", rdDay: "rreport", rdFold: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrF: "rreport", rrS: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
+const ACTION_RIGHT = { rdTpl: "-", rdImp: "-", rdImpGo: "-", slEdit: "salary", slDel: "salary", slF: "salary", slLf: "salary", slPrint: "salary", slCsv: "salary", slCash: "salary", slCashD: "salary", slFClr: "salary", slSlips: "salary", slSlipGo: "salary", slLang: "salary", slLangAll: "salary", slVt: "salary", slVtXl: "salary", slAcc: "salary", slAtt: "salary", slRowDel: "salary", slLoanTog: "salary", slLock: "salary", slUnlock: "salary", slDelMonth: "salary", slAddMiss: "salary", slPasteOpen: "salary", slPasteGo: "salary", slFile: "salary", slLoan: "salary", slLoanDel: "salary", etEdit: "etag", etDel: "etag", etF: "etag", etAll: "etag", etPasteOpen: "etag", etPasteGo: "etag", etCsv: "etag", etPrint: "etag", etCopy: "etag", mpPasteOpen: "mpay", mpCopyNo: "mpay", mpEdit: "mpay", mpDel: "mpay", mpPasteGo: "mpay", mpPrint: "mpay", mpXl: "mpay", mpSave: "mpay", mpPdf: "mpay", mpImg: "mpay", mpWa: "mpay", mpInAll: "mpay", mpLf: "mpay", mpWaMode: "mpay", mpWaGo: "mpay", shGen: "shops", shEdit: "shops", shDel: "shops", shBill: "shops", shBillDel: "shops", shFine: "shops", shWa: "shops", shWaAll: "shops", shPrint: "shops", shPrintAll: "shops", shPrintList: "shops", shPdf: "shops", shPdfAll: "shops", shImg: "shops", shSet: "-", prTab: "prCalls", prCall: "prCalls|prReport", prPhone: "prCalls|prUpload", prLedPrint: "prCalls|prReport", prUpFile: "prUpload", prUpGo: "prUpload", prImport: "-", prFixList: "prUpload|prReport", prFixPrint: "prUpload|prReport", prFixCsv: "prUpload|prReport", prRepPrint: "prReport", prDirPrint: "prReport", prGrpPrint: "prReport", prGrpCsv: "prReport", prGrpCo: "prReport", prExAsk: "-", prExBack: "-", prDupCheck: "-", prMf: "prCalls|prUpload|prReport", prMasterCsv: "prCalls|prUpload|prReport", prDupFix: "-", prRepTab: "prReport", prLateF: "prReport", prIdleSet: "prReport", prIdlePrint: "prReport", prIdleCsv: "prReport", prIdleGo: "prReport", prLatePrint: "prReport", prLateCsv: "prReport", prLastGo: "prReport", prLateGo: "prReport", prLastPrint: "prReport", prLastCsv: "prReport", prRepCsv: "prReport", rcvPay: "receive", pay: "receive", gen: "billsManage", regen: "billsManage", regenFor: "billsManage", arrAll: "billsManage", arr1: "billsManage", bulkFine: "billsManage", fine: "billsManage", unfine: "billsManage", dueEdit: "billsManage", dueQuick: "billsManage", delPay: "billsManage", otherMonth: "bills", waPick: "bills", emailPick: "bills", printAll: "bills", printPending: "bills", pdfAll: "bills", pdfPending: "bills", waOne: "bills", email1: "bills", print1: "bills", pdf1: "bills", img1: "bills", bill: "bills|pending|receive|proofs", rcptView: "bills|pending|receive|proofs", recv: "pending", recvCsv: "pending", recvPrint: "pending", recvSort: "pending", proof: "proofs", approveProof: "proofs", rejectProof: "proofs", addHouse: "plotsEdit", importXl: "plotsEdit", importGo: "plotsEdit", delHouse: "plotsEdit", bulkSold: "plotsEdit", editHouse: "plots|plotsEdit|recovery", backup: "backup", toReader: "readings", reading: "readings", readNext: "readings", issueAdd: "readings|issues", issPrint: "issues", issFix: "issues", visitSheet: "recovery", rk: "recovery", npTog: "recovery", goBills: "bills", billNew: "bills", goNoPh: "plots", pf: "pending", noNumSheet: "recovery|plots|plotsEdit", recCall: "recovery", goRec: "recovery", cmpCsv: "recovery", rrCsv: "rreport", jvXl: "bills", jvGet: "bills", rrPrint: "rreport", rrSum: "rreport", rdOpen: "rreport", rdFx: "rreport", rdM: "rreport", rdDay: "rreport", rdFold: "rreport", rdEd: "rcvPay", rdBy: "rreport", rdP: "rreport", rdPrint: "rreport", rdXl: "rreport", rrSumPrint: "rreport", rrOrd: "rreport", rrF: "rreport", rrS: "rreport", rrDet: "rreport", rrDetF: "rreport", rrDetPrint: "rreport", crCsv: "creport", crPrint: "creport", chat: "inbox", importBackup: "-", addStaff: "-", bulkLogins: "-", resetLogin: "-", removeLogin: "-", loginItem: "-", rightsUser: "-", theme: "-", themeCustom: "-", qrdel: "-", mailSetup: "-", mailTest: "-", mailCopy: "-", delReading: "-", issDel: "-", issOpen: "-" };
 const actOk = a => { const k = ACTION_RIGHT[a]; if (!k) return true; if (k === "-") return isSuper(); return k.split("|").some(can); };
 const limited = () => S.mode === "admin" && !isSuper();
 /* Hides every button the login has no right for (pages and pop-ups). The click guard and firestore.rules back this up. */
@@ -713,6 +713,7 @@ const D = {
   saveSettings: s => setDoc(doc(fs, "settings", "main"), s),
   saveMail: m => setDoc(doc(fs, "private", "email"), m),
   saveReading: (m, hid, entry) => setDoc(doc(fs, "readings", m), { month: m, r: { [hid]: entry } }, { merge: true }),
+  saveReadings: (m, r, err) => setDoc(doc(fs, "readings", m), Object.assign({ month: m }, Object.keys(r).length ? { r } : {}, Object.keys(err).length ? { err } : {}), { merge: true }), // never send an empty map: with merge it would replace all readings
   deleteReading: (m, hid) => updateDoc(doc(fs, "readings", m), new FieldPath("r", hid), deleteField()),
   async saveBillRun(m, meta, bills, prevM, prevIds) {
     const ops = [b => b.set(doc(fs, "billRuns", m), meta)];
@@ -1032,7 +1033,7 @@ function vReadings() {
   return `<div class="grid rrc">${uiBox("Done", `${doneN} <small>of ${sold.length}</small>`, `${left} remaining`, { bar: sold.length ? doneN / sold.length * 100 : 0 })}${uiBox("Units so far", units.toLocaleString("en-PK"), rate ? money(units * rate) + " of water" : "water rate not set")}${uiBox("Please check", String(chk), chk ? [low ? low + " lower than before" : "", high ? high + " much higher" : ""].filter(Boolean).join(", ") : "all readings look fine", chk ? { a: "rf", v: "check", c: "warn", col: "amb", on: S.rfilter === "check" } : {})}<div class="stat"><span>Month</span><input type="month" id="rm" value="${m}" aria-label="Month" style="margin-top:6px;min-height:38px;padding:5px 9px;font-size:15px"></div></div>` +
   (openIssues().length ? `<div class="note row"><span class="sp">⚠ ${openIssues().length} meter(s) need repair.</span><button class="btn sm" data-a="tab" data-v="issues">Meter issues</button></div>` : "") +
   (changed ? `<div class="note">Bills for ${mLabel(m)} were already generated, but ${changed} reading(s) were added or changed afterwards. Use "Regenerate" on the Bills tab.</div>` : "") +
-  `<div class="rdbar">${uiSeg("rf", S.rfilter, [["pending", "Remaining " + left], ["done", "Done " + doneN], ...(errN || S.rfilter === "err" ? [["err", "Errors " + errN]] : []), ...(chk || S.rfilter === "check" ? [["check", "Check " + chk]] : []), ["all", "All " + sold.length]])}<input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}"></div>
+  `<div class="rdbar rdx">${uiSeg("rf", S.rfilter, [["pending", "Remaining " + left], ["done", "Done " + doneN], ...(errN || S.rfilter === "err" ? [["err", "Errors " + errN]] : []), ...(chk || S.rfilter === "check" ? [["check", "Check " + chk]] : []), ["all", "All " + sold.length]])}<input id="q" type="search" placeholder="Search plot no. or name…" value="${esc(S.q)}">${isSuper() ? `<button class="btn sm pri" data-a="rdImp">Import Excel</button><button class="btn sm" data-a="rdTpl" title="Excel file with two columns: Plot and Reading">Template</button>` : ""}</div>
   <p class="muted dsk" style="margin:0 0 10px;font-size:13px">Type the reading and press Enter: it saves and moves to the next plot. To note a meter problem or correct a saved reading, open it with the button in its line.</p>
   ${uiTable('<th>Plot</th><th>Owner</th><th class="r">Previous</th><th>Current reading</th><th class="r">Units</th><th class="r">Water bill</th><th class="r">Last month</th><th>Check</th>', list.map(row).join(""), sold.length ? (S.rfilter === "pending" && !left ? "All readings are done ✓" : S.rfilter === "err" && !errN ? "No errors left ✓" : "No plots match this filter") : "Mark plots as sold on the Plots tab first")}
   ${uiList(list.map(x => `<div class="item" data-a="reading" data-id="${esc(x.h.id)}"><div class="hno">${esc(x.h.no)}</div><div class="m"><b>${esc(x.h.owner || "—")}</b><small>Previous: ${x.prev}${x.cur != null ? ` → Current: ${x.cur} · <b>${r2(x.cur - x.prev)} units</b>` : ""}${x.e && x.e.at ? " · " + fmtDate(x.e.at.slice(0, 10)) + (x.e.by === "reader" ? " (reader)" : "") : ""}${x.e && x.e.fixed ? ` · <b style="color:var(--amb)">corrected (was ${esc(x.e.old)})</b>` : ""}${issueFlag(x.h.id)}${readErr(x.h.id, m) ? `<span class="rderr" style="display:block">${readErrTxt(readErr(x.h.id, m))}</span>` : ""}</small></div>${x.cur != null ? (readCheck(x, m) ? '<span class="badge b-part">Check</span>' : '<span class="badge b-paid">Done</span>') : '<span class="badge b-no">Remaining</span>'}</div>`).join(""), sold.length ? "No plots match this filter" : "Mark plots as sold on the Plots tab first")}`;
@@ -1053,6 +1054,85 @@ function rdInUpd(el) {
   const v = el.value.trim(), okNum = v !== "" && isFinite(+v), u = okNum ? r2(num(v) - prevReading(h, S.readMonth)) : null, c = okNum ? unitCheck(u, lastUnits(h, S.readMonth)) : "", rate = num(st().unitRate);
   tr.querySelector(".u").innerHTML = `<b>${u == null ? "—" : u}</b>`; tr.querySelector(".w").textContent = u > 0 && rate ? money(u * rate) : "—";
   tr.querySelector(".c").innerHTML = readNote(c, false, { h }); el.classList.toggle("bad", !!c || (v !== "" && !okNum));
+}
+/* ---- Readings from Excel (admin) ----
+   Two columns: Plot and Reading. Good readings are saved, the others go to the Errors list (readings/{month}.err) with the reason.
+   A reading that is already saved is never changed by a file. */
+async function readTemplate() {
+  let X; try { X = await loadXlsx(); } catch (e) { return toast("Could not load the Excel tool. Check the internet and try again."); }
+  const ws = X.utils.aoa_to_sheet([["Plot", "Reading"], ...soldHouses().map(h => [String(h.no)])]);
+  Object.keys(ws).forEach(k => { if (/^A\d+$/.test(k)) { ws[k].t = "s"; ws[k].z = "@"; } }); // text, so that 4.10 does not become 4.1
+  ws["!cols"] = [{ wch: 12 }, { wch: 14 }];
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Readings");
+  saveFile("Water-readings-" + S.readMonth + ".xlsx", new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+}
+/* Rows of one sheet as [{ no, v }]; null when it has no plot and reading columns */
+function readRows(rows) {
+  const txt = c => String(c ?? "").trim(), hi = rows.slice(0, 20).findIndex(r => r.some(c => /plot/i.test(txt(c))) && r.some(c => /read|redd/i.test(txt(c))));
+  let ci = 0, cv = 1;
+  if (hi >= 0) { ci = rows[hi].findIndex(c => /plot/i.test(txt(c))); cv = rows[hi].findIndex((c, i) => i !== ci && /read|redd/i.test(txt(c))); if (cv < 0) return null; }
+  else if (!rows.some(r => /^\d+\.\d+[a-z]?$/i.test(txt(r[0])))) return null; // no headings: the first two columns
+  const out = rows.slice(hi + 1).map(r => ({ no: txt(r[ci]).replace(/^plot\s*/i, "").replace(/^(\d+\.\d)$/, "$10"), v: txt(r[cv]) })).filter(x => x.no && !/^total/i.test(x.no));
+  return out.length ? out : null;
+}
+/* What a file would do: ok = to save, err = for the Errors list, same / diff = already saved here, out = plots the app does not have */
+function readPlan(rows, m) {
+  const by = new Map(soldHouses().map(h => [String(h.no).toLowerCase(), h])), g = new Map(), out = [];
+  rows.forEach(x => { const h = by.get(x.no.toLowerCase()); if (!h) out.push(x); else if (g.has(h)) g.get(h).push(x.v); else g.set(h, [x.v]); });
+  const p = { ok: [], err: [], same: [], diff: [], out, absent: by.size - g.size }, val = t => { const c = t.replace(/,/g, ""); return /^\d+(\.\d+)?$/.test(c) ? r2(+c) : null; };
+  [...g].sort((a, b) => hsort(a[0], b[0])).forEach(([h, all]) => {
+    const vs = [...new Set(all.filter(Boolean))], prev = prevReading(h, m), last = lastUnits(h, m), cur = readingOf(h.id, m), v = vs.length === 1 ? val(vs[0]) : null;
+    if (cur != null) { if (vs.length) (v === cur ? p.same : p.diff).push({ h, cur, t: vs.join(" and ") }); return; }
+    const bad = note => p.err.push({ h, prev, t: vs.join(" and "), note });
+    if (!vs.length) return bad("No reading in the file");
+    if (vs.length > 1) return bad("The plot is in the file " + all.length + " times with different readings");
+    if (v == null) return bad("Not a number");
+    const u = r2(v - prev), dot = v % 1 ? num(vs[0].replace(/[.,]/g, "")) : 0;
+    if (u < 0) return bad(`Lower than previous (${prev})` + (dot >= prev && dot - prev <= 500 ? `. May be ${dot}` : ""));
+    const c = unitCheck(u, last) || (last === 0 && u >= 50 ? "last month 0" : "");
+    if (c) return bad(`${u} units: ${c.charAt(0).toLowerCase() + c.slice(1)}. If it is right, type it in this list`);
+    p.ok.push({ h, v, u });
+  });
+  return p;
+}
+async function readImport(file) {
+  const fail = (t, x) => openModal(`<h3>${t}<button class="x" data-a="close">×</button></h3><p>${x}</p>`);
+  openModal(`<h3>Reading Excel file…</h3>`);
+  let X; try { X = await loadXlsx(); } catch (e) { return fail("Could not load the Excel reader", "Check your internet connection and try again."); }
+  let rows = null, any = false;
+  try {
+    const wb = X.read(await file.arrayBuffer(), { type: "array" });
+    for (const n of wb.SheetNames) { const a = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }); if (a.some(r => r.some(c => String(c).trim()))) any = true; if ((rows = readRows(a))) break; }
+  } catch (e) { console.warn(e); return fail("This file could not be opened", "Please choose an Excel file (.xlsx, .xls or .csv)."); }
+  if (!any) return fail("The file is empty", "There is nothing written in this Excel file. Please check that it was saved, then choose it again.");
+  if (!rows) return fail("No readings found", "The file needs two columns: <b>Plot</b> and <b>Reading</b>. Use the Template button to get the right file.");
+  const m = S.readMonth, p = readPlan(rows, m);
+  if (p.out.length === rows.length) return fail("No plot of the app found in this file", "The Plot column should have plot numbers such as 4.10. Use the Template button to get the right file.");
+  S.readImp = { m, rows };
+  const names = l => l.map(x => esc(x.h.no)).join(", ");
+  openModal(`<h3>Readings for ${mLabel(m)}<button class="x" data-a="close">×</button></h3>
+  <div class="kv"><span>Will be saved</span><b style="color:var(--grn)">${p.ok.length}</b></div>
+  <div class="kv"><span>Go to the Errors list</span><b style="color:var(--amb)">${p.err.length}</b></div>
+  ${p.same.length + p.diff.length ? `<div class="kv"><span>Already saved in the app, not changed</span><b>${p.same.length + p.diff.length}</b></div>` : ""}
+  ${p.absent ? `<div class="kv"><span>Plots that are not in the file, stay remaining</span><b>${p.absent}</b></div>` : ""}
+  ${p.diff.length ? `<div class="note">The file has a different reading for ${p.diff.map(x => `${esc(x.h.no)} (saved ${x.cur}, file ${esc(x.t)})`).join(", ")}. To change one, open it in the Done list.</div>` : ""}
+  ${p.out.length ? `<div class="note">Not in the app, left out: ${p.out.map(x => esc(x.no) + (x.v ? ` (${esc(x.v)})` : "")).join(", ")}</div>` : ""}
+  ${p.err.length ? `<div style="max-height:38vh;overflow:auto;margin:10px 0"><table class="tbl"><thead><tr><th>Plot</th><th style="text-align:right">Previous</th><th>File</th><th>Error</th></tr></thead><tbody>${p.err.map(x => `<tr><td><b>${esc(x.h.no)}</b></td><td style="text-align:right">${x.prev}</td><td>${esc(x.t || "—")}</td><td><span class="rderr">${esc(x.note)}</span></td></tr>`).join("")}</tbody></table></div>` : ""}
+  <div class="row" style="margin-top:12px">${p.ok.length + p.err.length ? `<button class="btn pri" data-a="rdImpGo" style="flex:2">${p.ok.length ? `Save ${p.ok.length} readings` : "Put them in the Errors list"}</button>` : ""}<button class="btn" data-a="close" style="flex:1">${p.ok.length + p.err.length ? "Cancel" : "Close"}</button></div>`, true);
+}
+async function readImportGo() {
+  const imp = S.readImp; if (!imp) return;
+  let p = null; const at = new Date().toISOString();
+  const ok = await write(async () => {
+    p = readPlan(imp.rows, imp.m); // again, a reading may have been saved meanwhile
+    const r = {}, err = {};
+    p.ok.forEach(x => { r[x.h.id] = { v: x.v, at, by: "admin", xl: true }; err[x.h.id] = deleteField(); });
+    p.err.forEach(x => { err[x.h.id] = { v: x.t, note: x.note }; });
+    await D.saveReadings(imp.m, r, err);
+  });
+  if (!ok) return;
+  S.readImp = null; S.readMonth = imp.m; S.q = ""; S.rfilter = p.err.length ? "err" : "done"; closeModal(); render(true);
+  toast(`${p.ok.length} readings saved` + (p.err.length ? `, ${p.err.length} in the Errors list` : ""));
 }
 /* Save a reading typed in the table. A lower reading needs Enter twice, like the reading form. */
 async function rdInSave(el, enter) {
@@ -4503,6 +4583,9 @@ document.addEventListener("click", async e => {
     case "billNew": S.view = "bills"; S.billMonth = t.dataset.v; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "goNoPh": S.view = "houses"; S.hfilter = "nophone"; S.q = ""; S.sorts = Object.assign({}, S.sorts, { houses: { k: "bal", up: false } }); render(true); window.scrollTo(0, 0); break;
     case "srt": { const [vw, def, k] = t.dataset.v.split("|"), o = uiSortOf(vw, def); S.sorts = Object.assign({}, S.sorts, { [vw]: { k, up: o.k === k ? !o.up : k === "no" || k === "owner" || k === "street" } }); render(true); break; }
+    case "rdTpl": await readTemplate(); break;
+    case "rdImp": { const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".xlsx,.xlsm,.xls,.csv"; fi.onchange = () => { if (fi.files[0]) readImport(fi.files[0]); }; fi.click(); break; }
+    case "rdImpGo": t.disabled = true; await readImportGo(); t.disabled = false; break;
     case "rdErr": S.readMonth = t.dataset.m; S.rfilter = readErrs(S.readMonth).length ? "err" : "pending"; S.view = "readings"; S.q = ""; render(true); window.scrollTo(0, 0); break;
     case "rf": S.rfilter = t.dataset.v; render(true); break;
     case "itag": t.classList.toggle("on"); break;
