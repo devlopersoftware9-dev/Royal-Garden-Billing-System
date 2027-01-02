@@ -4492,6 +4492,9 @@ const SLKEEP = ["code", "name", "dept", "desig", "join", "enc", "salary", "sub",
 const slPick = e => Object.fromEntries(SLKEEP.map(k => [k, k === "salary" ? num(e[k]) : String(e[k] ?? "")]));
 /* ---- loans: one running loan per employee; what is left = pending when it was written here + added later - installments of the locked months ---- */
 const slLoanLeft = id => { const l = (S.loans || {})[id]; return l ? Math.max(0, num(l.open) + (l.adds || []).reduce((t, a) => t + num(a.amt), 0) - Object.values(l.cuts || {}).reduce((t, v) => t + num(v), 0)) : 0; };
+/* The installment of month m: none before the first month, and the new one from the month it changes */
+const slInst = (l, m) => !l || (l.from && l.from > m) ? 0 : num(l.from2 && l.from2 <= m ? l.inst2 : l.inst);
+const slLoanMonths = (l, left, m) => { let n = 0; for (let y = +m.slice(0, 4), mo = +m.slice(5, 7), i = 0; left > 0 && i < 1200; i++) { const v = slInst(l, y + "-" + pad(mo)); if (v) { left -= v; n++; } if (++mo > 12) { mo = 1; y++; } } return n; };
 const slLate = n => Math.max(0, num(n) - SLFREE) * SLLATE;
 const slRound = v => Math.floor(v + 0.5 + 1e-7);
 function slCalc(x, m) {
@@ -4500,7 +4503,7 @@ function slCalc(x, m) {
   c.earned = slRound(num(x.salary) / D * c.days); c.encash = /^nil$/i.test(x.enc || "nil") || c.days / D < 0.5 ? 0 : num(x.salary) / D;
   c.total = c.earned + c.encash + num(x.allow) + num(x.daily);
   if (!L.locked) {
-    const l = (S.loans || {})[x.eid]; c.left = slLoanLeft(x.eid); c.inst = l && !(l.from && l.from > m) ? Math.min(num(l.inst), c.left) : 0;
+    const l = (S.loans || {})[x.eid]; c.left = slLoanLeft(x.eid); c.inst = Math.min(slInst(l, m), c.left);
     c.stop = !!L.noLoan || !!x.noLoan; c.loan = c.stop ? 0 : Math.min(c.inst, Math.max(0, Math.floor(c.total - num(x.advance)))); c.short = !c.stop && c.loan < c.inst;
   } else c.inst = c.loan = num(x.loan);
   c.net = slRound((c.total - num(x.advance) - c.loan) / 10) * 10;
@@ -4785,27 +4788,29 @@ async function slEditSave(f, fd) {
 }
 /* ---- Loans ---- */
 function vLoans() {
-  const L = S.loans || {}, all = Object.keys(L).map(id => { const e = slEmp(id) || {}; return Object.assign({ id, code: e.code || "", name: e.name || "?", dept: e.dept || "" }, { l: L[id], left: slLoanLeft(id) }); }).sort(slCodeSort), q = S.q.trim().toLowerCase(), f = S.slLf || "on", run = all.filter(x => x.left > 0);
+  const m = slMonth(), L = S.loans || {}, all = Object.keys(L).map(id => { const e = slEmp(id) || {}; return Object.assign({ id, code: e.code || "", name: e.name || "?", dept: e.dept || "" }, { l: L[id], left: slLoanLeft(id) }); }).sort(slCodeSort), q = S.q.trim().toLowerCase(), f = S.slLf || "on", run = all.filter(x => x.left > 0);
   const add = `<button class="btn sm" data-a="slPasteOpen" data-v="loan">Paste from sheet</button><button class="btn sm pri" data-a="slLoan">+ Add loan</button>`;
   if (!(S.emps || []).length) return vSalary();
   if (!all.length) return `<div class="card"><h2>No loans yet</h2><p>For each employee write the total loan, what is pending today and the monthly installment. After that the app cuts the installment every month by itself.</p><div class="actions">${add}</div></div>`;
   const hit = all.filter(x => (f === "all" || (f === "on") === (x.left > 0)) && (!q || (x.code + " " + x.name + " " + x.dept).toLowerCase().includes(q))), tot = x => Math.max(num(x.l.total), 0) + (x.l.adds || []).reduce((t, a) => t + num(a.amt), 0), box = (t, v, s) => `<div class="mptile"><span>${t}</span><b>${v}</b><em>${s}</em></div>`;
-  return `<div class="mptiles sltl">${box("Loan pending", money(slSum(run, "left")), run.length + " employees")}${box("Monthly installments", money(slSum(run, x => Math.min(num(x.l.inst), x.left))), "cut every month")}</div>
+  return `<div class="mptiles sltl">${box("Loan pending", money(slSum(run, "left")), run.length + " employees")}${box("Monthly installments", money(slSum(run, x => Math.min(slInst(x.l, m), x.left))), "cut from the " + mLabel(m) + " salary")}</div>
   <div class="rdbar toolbar">${uiSeg("slLf", f, [["on", "Running " + run.length], ["off", "Finished " + (all.length - run.length)], ["all", "All " + all.length]])}<input id="q" type="search" placeholder="Search name or code…" value="${esc(S.q)}">${add}</div>
-  <div class="card slw"><table class="slt sle"><thead><tr><th>Employee</th><th class="r">Total loan</th><th class="r">Cut so far</th><th class="r">Pending</th><th class="r">Installment</th><th class="r">Months left</th><th></th></tr></thead><tbody>${hit.map(x => `<tr><td class="n"><b>${esc(x.name)}</b><small>${esc([x.code, x.dept].filter(Boolean).join(" · "))}</small></td><td class="r" data-l="Total loan">${acc(tot(x))}</td><td class="r" data-l="Cut so far">${acc(tot(x) - x.left)}</td><td class="r" data-l="Pending"><b>${acc(x.left)}</b></td><td class="r" data-l="Installment">${acc(x.l.inst)}</td><td class="r" data-l="Months left">${x.left ? Math.ceil(x.left / Math.max(1, num(x.l.inst))) : "—"}</td><td class="r act"><button class="btn sm" data-a="slLoan" data-id="${esc(x.id)}">Edit</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No loan here</td></tr>`}</tbody></table></div>
+  <div class="card slw"><table class="slt sle"><thead><tr><th>Employee</th><th class="r">Total loan</th><th class="r">Cut so far</th><th class="r">Pending</th><th class="r">Installment</th><th class="r">Months left</th><th></th></tr></thead><tbody>${hit.map(x => `<tr><td class="n"><b>${esc(x.name)}</b><small>${esc([x.code, x.dept].filter(Boolean).join(" · "))}</small></td><td class="r" data-l="Total loan">${acc(tot(x))}</td><td class="r" data-l="Cut so far">${acc(tot(x) - x.left)}</td><td class="r" data-l="Pending"><b>${acc(x.left)}</b></td><td class="r" data-l="Installment">${acc(x.l.from2 && x.l.from2 <= m ? x.l.inst2 : x.l.inst)}${x.left && x.l.from > m ? `<small>starts ${mLabel(x.l.from)}</small>` : ""}${x.left && x.l.from2 > m ? `<small>${acc(x.l.inst2)} from ${mLabel(x.l.from2)}</small>` : ""}</td><td class="r" data-l="Months left">${x.left ? slLoanMonths(x.l, x.left, m) : "—"}</td><td class="r act"><button class="btn sm" data-a="slLoan" data-id="${esc(x.id)}">Edit</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No loan here</td></tr>`}</tbody></table></div>
   <p class="muted" style="margin:0;font-size:13px">To skip one month for one employee, or for everyone at Eid, use the switch on the Salary sheet. The skipped installment is cut later; the loan just runs one month longer.</p>`;
 }
 function slLoanModal(id) {
-  const l = (S.loans || {})[id], e = slEmp(id), cuts = Object.entries((l && l.cuts) || {}).sort().reverse(), amt = (n, t, v, a = "") => `<label class="f"><span>${t}</span><input ${mAttr("0")} name="${n}" value="${mVal(v)}" ${a}></label>`, fixed = cuts.length || ((l && l.adds) || []).length;
+  const l0 = (S.loans || {})[id], l = l0 && l0.from2 && slMonths().some(x => x >= l0.from2 && slInfo(x).locked) ? Object.assign({}, l0, { inst: l0.inst2, inst2: 0, from2: "" }) : l0, e = slEmp(id), cuts = Object.entries((l && l.cuts) || {}).sort().reverse(), amt = (n, t, v, a = "") => `<label class="f"><span>${t}</span><input ${mAttr("0")} name="${n}" value="${mVal(v)}" ${a}></label>`, fixed = cuts.length || ((l && l.adds) || []).length;
   openModal(`<h3>${l ? "Loan: " + esc(e ? e.name : "") : "Add loan"}<button class="x" data-a="close">×</button></h3><form data-f="slLoan" data-id="${esc(id || "")}"><div class="f2">
   ${l ? "" : `<label class="f"><span>Employee</span><select name="eid" required><option value="">Choose…</option>${slActive().filter(x => !(S.loans || {})[x.id]).map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.code)})</option>`).join("")}</select></label>`}
   ${fixed ? `<div class="f"><span>Pending now</span><b style="font-size:20px">${money(slLoanLeft(id))}</b></div>${amt("add", "New loan given now (added)", 0)}` : amt("total", "Total loan", l && l.total) + amt("open", "Pending today", l && l.open, 'placeholder="Same as total if it is new"')}
-  ${amt("inst", "Installment every month", l && l.inst)}<label class="f"><span>Cut from month (optional)</span><input type="month" name="from" value="${esc((l && l.from) || "")}"></label></div>
+  ${amt("inst", "Installment every month", l && l.inst)}<label class="f"><span>Cut from month (optional)</span><input type="month" name="from" value="${esc((l && l.from) || "")}"></label>
+  ${amt("inst2", "New installment later (optional)", l && l.from2 && l.inst2)}<label class="f"><span>New installment from month</span><input type="month" name="from2" value="${esc((l && l.from2) || "")}"></label></div>
   ${cuts.length ? `<p class="muted" style="font-size:13px;margin-top:0">Cut so far: ${cuts.slice(0, 12).map(([m, v]) => `${mLabel(m)} ${acc(v)}`).join(", ")}</p>` : ""}<button class="btn pri block">Save</button>${l && !fixed ? `<button type="button" class="btn red block" style="margin-top:8px" data-a="slLoanDel" data-id="${esc(id)}">Delete loan</button>` : ""}</form>`);
 }
 async function slLoanSave(f, fd) {
   const id = f.dataset.id || String(fd.get("eid") || ""), l = (S.loans || {})[id], n = k => Math.round(num(fd.get(k))); if (!id) return toast("Choose the employee"); if (!n("inst")) return toast("Write the monthly installment");
-  const d = Object.assign({ adds: [], cuts: {} }, l, { inst: n("inst"), from: String(fd.get("from") || "") }, slBy());
+  const from = String(fd.get("from") || ""), from2 = String(fd.get("from2") || ""), inst2 = n("inst2"); if (!inst2 !== !from2) return toast(inst2 ? "Choose the month the new installment starts from" : "Write the new installment"); if (from2 && from && from2 <= from) return toast("The new installment must start after the first month");
+  const d = Object.assign({ adds: [], cuts: {} }, l, { inst: n("inst"), from, inst2, from2 }, slBy());
   if (fd.has("open")) { d.open = n("open") || n("total"); d.total = Math.max(n("total"), d.open); if (!d.open) return toast("Write the loan amount"); } else if (n("add")) d.adds = d.adds.concat({ on: todayISO(), amt: n("add") });
   if (f.dataset.busy) return; f.dataset.busy = "1"; const ok = await write(() => D.saveLoans([{ id, d }])); delete f.dataset.busy; if (ok) { closeModal(); render(true); toast("Loan saved"); }
 }
