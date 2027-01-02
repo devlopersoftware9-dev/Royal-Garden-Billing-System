@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Royal Garden</string>
+  <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://royal-garden-billing.web.app\"}}]</string>
+  <color name="brand">#5B3486</color>
+  <style name="Launch" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@drawable/splash</item>
+    <item name="android:statusBarColor">@color/brand</item>
+    <item name="android:navigationBarColor">@color/brand</item>
+  </style>
+</resources>

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.royalgarden.billing",
+      "sha256_cert_fingerprints": [
+        "4D:8E:BD:65:0B:77:74:E2:F6:5A:A0:77:21:E5:28:77:15:7E:70:AE:41:69:E5:EE:11:50:44:AA:96:7E:0F:7B"
+      ]
+    }
+  }
+]
